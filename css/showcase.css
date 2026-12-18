@@ -1,0 +1,379 @@
+/* Facebook-style showcase design */
+.showcase-page {
+    background: #f0f2f5; /* Facebook's background color */
+    min-height: 100vh;
+}
+
+.showcase-header {
+    background: white;
+    border-bottom: 1px solid #dddfe2;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 16px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.header-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1c1e21;
+}
+
+.back-btn {
+    background: #e4e6eb;
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.back-btn:hover {
+    background: #d8dadf;
+}
+
+/* Facebook-style feed container */
+.showcase-container {
+    max-width: 680px; /* Facebook's feed width */
+    margin: 0 auto;
+    padding: 20px 16px;
+}
+
+/* Facebook-style post creator */
+.post-creator {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.post-creator-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary-color, #1877f2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 18px;
+}
+
+.post-creator-text {
+    flex: 1;
+    background: #f0f2f5;
+    border: none;
+    border-radius: 20px;
+    padding: 12px 16px;
+    font-size: 17px;
+    cursor: pointer;
+    color: #65676b;
+    transition: background-color 0.2s;
+}
+
+.post-creator-text:hover {
+    background: #e4e6eb;
+}
+
+.post-creator-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #e4e6eb;
+}
+
+.action-button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+    border: none;
+    background: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #65676b;
+    transition: background-color 0.2s;
+}
+
+.action-button:hover {
+    background: #f0f2f5;
+}
+
+.action-button.photo-video {
+    color: #45bd62;
+}
+
+/* Facebook-style posts */
+.fb-post {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.post-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.post-user-info {
+    flex: 1;
+}
+
+.post-user-name {
+    font-weight: 600;
+    color: #050505;
+    font-size: 15px;
+}
+
+.post-time {
+    color: #65676b;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.post-caption {
+    padding: 0 16px 12px;
+    color: #050505;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.post-media {
+    max-height: 500px;
+    overflow: hidden;
+}
+
+.post-media img,
+.post-media video {
+    width: 100%;
+    height: auto;
+    max-height: 500px;
+    object-fit: contain;
+    background: #000;
+}
+
+.post-actions {
+    padding: 10px 16px;
+    border-top: 1px solid #e4e6eb;
+    display: flex;
+    gap: 12px;
+}
+
+.post-action-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    border: none;
+    background: none;
+    border-radius: 4px;
+    font-weight: 600;
+    color: #65676b;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-size: 15px;
+}
+
+.post-action-btn:hover {
+    background: #f0f2f5;
+}
+
+.post-action-btn.like {
+    color: #1877f2;
+}
+
+.post-action-btn.comment {
+    color: #65676b;
+}
+
+.post-action-btn.share {
+    color: #45bd62;
+}
+
+/* Facebook-style stats */
+.post-stats {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e4e6eb;
+    display: flex;
+    justify-content: space-between;
+    color: #65676b;
+    font-size: 15px;
+}
+
+.likes-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.comments-count:hover {
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    margin: 20px 0;
+}
+
+.empty-icon {
+    font-size: 60px;
+    color: #e4e6eb;
+    margin-bottom: 16px;
+}
+
+/* Modal for upload */
+.upload-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.upload-modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.upload-modal-header {
+    padding: 16px;
+    border-bottom: 1px solid #e4e6eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.upload-modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #050505;
+}
+
+.upload-modal-close {
+    background: none;
+    border: none;
+    font-size: 28px;
+    color: #65676b;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.upload-modal-close:hover {
+    background: #f0f2f5;
+}
+
+.upload-modal-body {
+    padding: 16px;
+}
+
+/* Upload zone */
+.upload-zone {
+    border: 2px dashed #e4e6eb;
+    border-radius: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.upload-zone:hover {
+    border-color: #1877f2;
+    background: #f0f2f5;
+}
+
+.upload-zone.dragover {
+    border-color: #1877f2;
+    background: #e7f3ff;
+}
+
+.upload-icon {
+    font-size: 48px;
+    color: #1877f2;
+    margin-bottom: 16px;
+}
+
+/* Preview in upload */
+.upload-preview {
+    margin: 20px 0;
+    text-align: center;
+}
+
+.upload-preview img,
+.upload-preview video {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .showcase-container {
+        padding: 12px;
+        max-width: 100%;
+    }
+    
+    .post-creator-actions {
+        flex-direction: column;
+    }
+    
+    .post-media {
+        max-height: 400px;
+    }
+}
