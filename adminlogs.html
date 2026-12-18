@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Logs — Vsbil</title>
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
+  
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+  <style>
+    .clickable-row {
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    
+    .clickable-row:hover {
+      background-color: var(--hover-bg, #eef3f7);
+    }
+    
+    body.dark .clickable-row:hover {
+      background-color: #333;
+    }
+    
+    #toast {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0086ca;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1000;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
+      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <h2 id="adminName">Vsbil</h2>
+    </div>
+    <div>
+      <button onclick="uploadAdminLogo()">🖼️ Logo</button>
+      <button onclick="editAdminName()">✏️ Name</button>
+      <button id="toggleDarkMode">🌓</button>
+      <button id="openMessagesBtn">
+        💬 Messages <span id="indexUnreadBadge">0</span>
+        
+      </button>
+      <div id="notificationPanel" class="hidden" style="position:absolute; top:60px; right:20px; background:white; border:1px solid #ccc; border-radius:6px; width:300px; box-shadow:0 4px 8px rgba(0,0,0,0.1); z-index:1000;">
+        <h4 style="margin:0; padding:0.75rem; background:#0086ca; color:white; border-top-left-radius:6px; border-top-right-radius:6px;">🔔 Notifications</h4>
+        <ul id="notificationList" style="list-style:none; margin:0; padding:0.5rem;"></ul>
+      </div>
+      
+      
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+  
+  <aside id="sidebar" class="collapsed">
+    <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+<a href="admin.html">🤵 Admin Dashboard</a>
+    <a href="adminsupport.html">📨 Support Requests</a>
+    <a href="adminaccounts.html">👥 Admin Accounts</a>
+    <a class="recent" href="adminlogs.html">🧾 Admin Logs</a>
+    <a href="adminsignup.html">➕ Add Admin</a>
+    <button onclick="openAddUserModal()">➕ Add User</button>
+    <button onclick="switchRole()">🔁 Switch Role</button>
+    <a href="./users.html">👥 Manage Users</a>
+    <a href="admin-ban-lift.html"> 🚫 <span>Ban Lift Requests</span>
+      <span class="counter" id="pending-requests-counter">0</span>
+    </a>
+    <a href="./adminreset.html">🔑 <span>Reset Requests</span>
+      <span class="counter" id="pending-reset-requests-counter">0</span>
+    </a>
+    <a href="./adminbanner.html">📣 System Banners</a>
+    <a href="./adminmessage.html">💬 chat users <span id="adminUnreadBadge">0</span></a>
+    
+  </aside>
+  
+  <main id="mainContent" class="full">
+    <h2>Admin Activity Logs</h2>
+    
+    <p id="logCount" style="margin-bottom:1rem;"></p>
+    
+    <div class="filters" style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+      <input type="text" id="searchInput" placeholder="Search logs..." />
+      <input type="date" id="startDate" />
+      <input type="date" id="endDate" />
+      <select id="actionType">
+        <option value="">All Actions</option>
+        <option value="created">Created</option>
+        <option value="deleted">Deleted</option>
+        <option value="updated">Updated</option>
+        <option value="demoted">Demoted</option>
+        <option value="restored">Restored</option>
+      </select>
+      <button onclick="applyFilters()">Apply Filters</button>
+    </div>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Actor</th>
+          <th>Role</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody id="logTable"></tbody>
+    </table>
+  </main>
+  
+  <footer>
+    <p>© <span id="year"></span> Vsbiller — Admin Panel</p>
+  </footer>
+  
+  <div id="toast"></div>
+  
+  <script type="module">
+    import { supabase } from './js/supabase.js';
+    
+    const admin = JSON.parse(localStorage.getItem('adminUser'));
+    if (!admin || admin.role !== 'superadmin') {
+      alert('Access denied. Superadmin only.');
+      location.href = 'adminlogin.html';
+    }
+    
+    const toast = document.getElementById('toast');
+    const logTable = document.getElementById('logTable');
+    const searchInput = document.getElementById('searchInput');
+    const logCount = document.getElementById('logCount');
+    
+    const channel = supabase
+      .channel('log-watch')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'admin_logs'
+      }, payload => {
+        // Optional: debounce reload to avoid double renders
+        if (typeof loadLogs === 'function') {
+          setTimeout(() => loadLogs(), 200);
+        }
+      })
+      .subscribe();
+    
+    
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => toast.style.opacity = '0', 3000);
+    }
+    
+    async function loadBrand() {
+      const { data } = await supabase.from('admin_config')
+        .select('*')
+        .in('key', ['admin_logo', 'admin_name']);
+      const config = Object.fromEntries(data.map(i => [i.key, i.value]));
+      document.getElementById('adminLogo').src = config.admin_logo || 'default-logo.png';
+      document.getElementById('adminName').textContent = config.admin_name || 'Vsbil';
+    }
+    
+    let allLogs = [];
+    
+    function renderLogs(logs) {
+      logTable.innerHTML = '';
+      logCount.textContent = `${logs.length} log entries`;
+      for (const log of logs) {
+        const time = new Date(log.created_at).toLocaleString();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+<td>${log.actor}</td>
+<td>${log.role}</td>
+<td>${log.action}</td>
+<td>${log.target_username}</td>
+<td>${time}</td>
+`;
+        if (log.user_id) {
+          tr.classList.add('clickable-row');
+          tr.title = `Open ${log.target_username}'s page`;
+          tr.addEventListener('click', () => {
+            window.location.href = `/user.html?uid=${log.user_id}`;
+          });
+        }
+        logTable.appendChild(tr);
+      }
+    }
+    
+    window.applyFilters = () => {
+      const query = searchInput.value.toLowerCase();
+      const startInput = document.getElementById('startDate').value;
+      const endInput = document.getElementById('endDate').value;
+      const type = document.getElementById('actionType').value.toLowerCase();
+      
+      const start = startInput ? new Date(startInput) : null;
+      const end = endInput ? new Date(endInput) : null;
+      
+      const filtered = allLogs.filter(log => {
+        const logTime = new Date(log.created_at);
+        const matchesQuery =
+          log.actor.toLowerCase().includes(query) ||
+          log.role.toLowerCase().includes(query) ||
+          log.action.toLowerCase().includes(query);
+        const matchesType = type ? log.action.toLowerCase().includes(type) : true;
+        const matchesDate =
+          (!start || logTime >= start) &&
+          (!end || logTime <= end);
+        return matchesQuery && matchesType && matchesDate;
+      });
+      
+      renderLogs(filtered);
+    };
+    
+    async function loadLogs() {
+      const { data: logs, error: logsError } = await supabase
+        .from('admin_logs')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (logsError) {
+        console.error('Failed to load logs:', logsError);
+        showToast('Error loading admin logs.');
+        return;
+      }
+      
+      const userIds = logs.map(log => log.user_id).filter(id => id);
+      const { data: users, error: usersError } = await supabase
+        .from('users')
+        .select('id, username')
+        .in('id', userIds);
+      
+      if (usersError) {
+        console.error('Failed to load users:', usersError);
+        showToast('Error loading user data.');
+        return;
+      }
+      
+      const userMap = Object.fromEntries(users.map(user => [user.id, user.username]));
+      
+      allLogs = logs.map(log => ({
+        ...log,
+        target_username: userMap[log.user_id] || 'Unknown User'
+      }));
+      
+      renderLogs(allLogs);
+    }
+    
+    window.logout = () => {
+      localStorage.removeItem('adminUser');
+      location.href = 'adminlogin.html';
+    };
+    
+    document.getElementById('year').textContent = new Date().getFullYear();
+    
+   /** document.getElementById('toggleSidebar').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+      document.getElementById('mainContent').classList.toggle('full');
+    });*/
+    
+    if (localStorage.getItem('darkMode') === 'on') {
+      document.body.classList.add('dark');
+    }
+    
+    loadBrand();
+    loadLogs();
+  </script>
+  <script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+  <script src="js/chat/all-counter.js" type="module" charset="utf-8"></script>
+</body>
+
+</html>

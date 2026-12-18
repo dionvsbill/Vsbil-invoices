@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reported Issues - Vsbil Invoice Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --secondary-color: #f8f9fa;
+            --accent-color: #ff6b35;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --text-color: #333;
+            --text-light: #666;
+            --border-color: #ddd;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 2rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: cover;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .back-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .header-content h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-content p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 2rem 0 4rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 1px;
+            background: var(--border-color);
+            border-radius: var(--radius) var(--radius) 0 0;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .tab {
+            flex: 1;
+            background: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .tab:hover {
+            background: #f8f9fa;
+        }
+
+        .tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* Report Issue Form */
+        .report-issue-form {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 134, 202, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .priority-badges {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .priority-badge {
+            flex: 1;
+            min-width: 120px;
+            padding: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .priority-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .priority-badge.selected {
+            border-color: var(--primary-color);
+            background: rgba(0, 134, 202, 0.05);
+        }
+
+        .priority-badge.low {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .priority-badge.medium {
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .priority-badge.high {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .priority-badge.critical {
+            border-left: 4px solid #dc2626;
+        }
+
+        /* Issues List */
+        .issues-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .issue-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .issue-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        .issue-card.pending {
+            border-left-color: var(--warning-color);
+        }
+
+        .issue-card.in-progress {
+            border-left-color: var(--primary-color);
+        }
+
+        .issue-card.resolved {
+            border-left-color: var(--success-color);
+        }
+
+        .issue-card.closed {
+            border-left-color: var(--text-light);
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .issue-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .issue-meta {
+            display: flex;
+            gap: 1rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .issue-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .issue-priority {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .priority-low {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .priority-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .priority-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .priority-critical {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .issue-description {
+            margin: 1rem 0;
+            color: var(--text-color);
+        }
+
+        .issue-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #0da271;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+
+        /* Status Filter */
+        .status-filter {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .status-filter-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--border-color);
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .status-filter-btn:hover {
+            border-color: var(--primary-color);
+        }
+
+        .status-filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+        }
+
+        .empty-state p {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius);
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5rem;
+            color: var(--text-color);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-light);
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .modal-close:hover {
+            color: var(--text-color);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: #2c3e50;
+            color: white;
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-color);
+            text-decoration: underline;
+        }
+
+        .copyright {
+            opacity: 0.8;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content h1 {
+                font-size: 2rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .priority-badges {
+                flex-direction: column;
+            }
+
+            .issue-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .issue-meta {
+                flex-wrap: wrap;
+            }
+
+            .issue-actions {
+                flex-wrap: wrap;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-top">
+                <a href="./user.html" class="back-button">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+            </div>
+            <div class="header-content">
+                <h1>Reported Issues</h1>
+                <p>Track and manage issues, bugs, and feature requests</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="content">
+        <div class="container">
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('my-issues')">My Issues</button>
+                <button class="tab" onclick="switchTab('all-issues')">All Issues</button>
+                <button class="tab" onclick="switchTab('report-issue')">Report New Issue</button>
+            </div>
+
+            <!-- My Issues Tab -->
+            <div id="my-issues-tab" class="tab-content">
+                <div class="status-filter">
+                    <button class="status-filter-btn active" onclick="filterIssues('all')">All</button>
+                    <button class="status-filter-btn" onclick="filterIssues('pending')">Pending</button>
+                    <button class="status-filter-btn" onclick="filterIssues('in-progress')">In Progress</button>
+                    <button class="status-filter-btn" onclick="filterIssues('resolved')">Resolved</button>
+                    <button class="status-filter-btn" onclick="filterIssues('closed')">Closed</button>
+                </div>
+
+                <div class="issues-list" id="my-issues-list">
+                    <!-- Issues will be loaded here -->
+                </div>
+            </div>
+
+            <!-- All Issues Tab -->
+            <div id="all-issues-tab" class="tab-content" style="display: none;">
+                <div class="status-filter">
+                    <button class="status-filter-btn active" onclick="filterAllIssues('all')">All</button>
+                    <button class="status-filter-btn" onclick="filterAllIssues('pending')">Pending</button>
+                    <button class="status-filter-btn" onclick="filterAllIssues('in-progress')">In Progress</button>
+                    <button class="status-filter-btn" onclick="filterAllIssues('resolved')">Resolved</button>
+                    <button class="status-filter-btn" onclick="filterAllIssues('closed')">Closed</button>
+                </div>
+
+                <div class="issues-list" id="all-issues-list">
+                    <!-- All issues will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Report Issue Tab -->
+            <div id="report-issue-tab" class="tab-content" style="display: none;">
+                <div class="report-issue-form">
+                    <div class="form-group">
+                        <label for="issue-title">Title *</label>
+                        <input type="text" id="issue-title" placeholder="Brief description of the issue" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="issue-type">Type *</label>
+                        <select id="issue-type" required>
+                            <option value="">Select issue type</option>
+                            <option value="bug">Bug</option>
+                            <option value="feature">Feature Request</option>
+                            <option value="improvement">Improvement</option>
+                            <option value="documentation">Documentation</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Priority *</label>
+                        <div class="priority-badges">
+                            <div class="priority-badge low" onclick="selectPriority('low')">
+                                <h4>Low</h4>
+                                <p>Minor issue or suggestion</p>
+                            </div>
+                            <div class="priority-badge medium" onclick="selectPriority('medium')">
+                                <h4>Medium</h4>
+                                <p>Moderate impact</p>
+                            </div>
+                            <div class="priority-badge high" onclick="selectPriority('high')">
+                                <h4>High</h4>
+                                <p>Serious problem</p>
+                            </div>
+                            <div class="priority-badge critical" onclick="selectPriority('critical')">
+                                <h4>Critical</h4>
+                                <p>System-breaking issue</p>
+                            </div>
+                        </div>
+                        <input type="hidden" id="issue-priority" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="issue-description">Description *</label>
+                        <textarea id="issue-description" rows="6" placeholder="Please provide detailed information about the issue..." required></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="issue-attachment">Attachment (Optional)</label>
+                            <input type="file" id="issue-attachment" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
+                            <small style="color: var(--text-light);">Maximum file size: 5MB</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="issue-email">Email for updates (Optional)</label>
+                            <input type="email" id="issue-email" placeholder="your@email.com">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button type="button" class="btn btn-secondary" onclick="switchTab('my-issues')">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="submitIssue()">
+                            <i class="fas fa-paper-plane"></i> Submit Issue
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Issue Detail Modal -->
+    <div id="issue-detail-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-issue-title">Issue Details</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="issue-meta" id="modal-issue-meta">
+                    <!-- Meta info will be populated here -->
+                </div>
+                <div class="issue-description" id="modal-issue-description">
+                    <!-- Description will be populated here -->
+                </div>
+                
+                <!-- Comments Section -->
+                <div style="margin-top: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">Comments</h3>
+                    <div id="issue-comments">
+                        <!-- Comments will be loaded here -->
+                    </div>
+                    
+                    <!-- Add Comment Form -->
+                    <div style="margin-top: 2rem;">
+                        <textarea id="new-comment" placeholder="Add a comment..." rows="3" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 1rem;"></textarea>
+                        <button onclick="addComment()" class="btn btn-primary">
+                            <i class="fas fa-comment"></i> Add Comment
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+                <button class="btn btn-primary" id="modal-update-btn" onclick="updateIssueStatus()">Update Status</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <p>Professional Invoice Management System</p>
+            
+            <div class="footer-links">
+                <a href="./index.html">Home</a>
+                <a href="./privacy.html">Privacy Policy</a>
+                <a href="./terms.html">Terms of Service</a>
+                <a href="./contact.html">Contact Us</a>
+                <a href="./support.html">Support</a>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2024 Vsbil Invoice Management System. All rights reserved.</p>
+                <p style="margin-top: 0.5rem; font-size: 0.8rem;">
+                    <i class="fas fa-bug"></i> Issue Tracker
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+
+        class VsbilIssuesApp {
+            constructor() {
+                this.params = new URLSearchParams(window.location.search);
+                this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
+                this.uid = this.params.get('uid') || this.activeUser?.id;
+                
+                this.currentUser = null;
+                this.issues = [];
+                this.selectedIssue = null;
+                this.currentTab = 'my-issues';
+                this.selectedPriority = null;
+                
+                this.init();
+            }
+            
+            async init() {
+                try {
+                    if (!await this.checkAuth()) {
+                        return;
+                    }
+                    
+                    await this.loadUserProfile();
+                    
+                    if (!this.currentUser) {
+                        this.redirectToLogin();
+                        return;
+                    }
+                    
+                    this.setupUI();
+                    this.setupEventListeners();
+                    
+                    await this.loadIssues();
+                    
+                    this.updateUIWithUserData();
+                    
+                } catch (error) {
+                    console.error('Issues app initialization error:', error);
+                    this.showError('Failed to load issues', 'Please refresh the page or try again later.');
+                }
+            }
+            
+            async checkAuth() {
+                try {
+                    // Try modern auth first
+                    try {
+                        const { authService } = await import('./js/auth-service.js');
+                        const authResult = await authService.checkAuth();
+                        
+                        if (authResult.authenticated && authResult.user) {
+                            this.activeUser = authResult.user;
+                            this.uid = authResult.user.id;
+                            this.currentUser = authResult.user;
+                            localStorage.setItem('activeUser', JSON.stringify(authResult.user));
+                            return true;
+                        }
+                    } catch (authError) {
+                        console.log('Auth service not available:', authError);
+                    }
+                    
+                    // Fallback to localStorage
+                    this.activeUser = JSON.parse(localStorage.getItem('activeUser')) ||
+                        JSON.parse(localStorage.getItem('vsbil-auth-user'));
+                    
+                    if (this.activeUser) {
+                        this.uid = this.activeUser.id || this.activeUser.auth_user_id || this.params.get('uid');
+                        this.currentUser = this.activeUser;
+                        return true;
+                    }
+                    
+                    // Check if user exists in database
+                    if (this.uid) {
+                        const { data: user } = await supabase
+                            .from('users')
+                            .select('*')
+                            .or(`id.eq.${this.uid},auth_user_id.eq.${this.uid}`)
+                            .maybeSingle();
+                        
+                        if (user) {
+                            this.currentUser = user;
+                            localStorage.setItem('activeUser', JSON.stringify(user));
+                            return true;
+                        }
+                    }
+                    
+                    this.redirectToLogin();
+                    return false;
+                    
+                } catch (error) {
+                    console.error('Auth check error:', error);
+                    this.redirectToLogin();
+                    return false;
+                }
+            }
+            
+            redirectToLogin() {
+                window.location.href = './login.html';
+            }
+            
+            async loadUserProfile() {
+                if (!this.uid) return;
+                
+                try {
+                    let user;
+                    
+                    if (this.activeUser?.auth_user_id) {
+                        const { data: authUser } = await supabase
+                            .from('users')
+                            .select('*')
+                            .eq('auth_user_id', this.activeUser.auth_user_id)
+                            .maybeSingle();
+                        
+                        if (authUser) user = authUser;
+                    }
+                    
+                    if (!user) {
+                        const { data: idUser } = await supabase
+                            .from('users')
+                            .select('*')
+                            .eq('id', this.uid)
+                            .maybeSingle();
+                        
+                        if (idUser) user = idUser;
+                    }
+                    
+                    if (!user && this.activeUser) {
+                        user = this.activeUser;
+                    }
+                    
+                    if (!user || user.is_deleted) {
+                        this.showUserNotFound();
+                        return;
+                    }
+                    
+                    this.currentUser = user;
+                    
+                } catch (error) {
+                    console.error('Load user profile error:', error);
+                    this.showUserNotFound();
+                }
+            }
+            
+            showUserNotFound() {
+                document.body.innerHTML = `
+                    <div class="error-container" style="padding: 2rem; text-align: center;">
+                        <h2>User Not Found</h2>
+                        <p>This user may have been deleted or does not exist.</p>
+                        <button onclick="window.location.href='/login.html'" class="btn-primary">Go to Login</button>
+                    </div>
+                `;
+            }
+            
+            showError(title, message) {
+                document.body.innerHTML = `
+                    <div class="error-container" style="padding: 2rem; text-align: center;">
+                        <h2>${title}</h2>
+                        <p>${message}</p>
+                        <button onclick="window.location.reload()" class="btn-secondary">Refresh Page</button>
+                    </div>
+                `;
+            }
+            
+            setupUI() {
+                this.updateUIWithUserData();
+            }
+            
+            updateUIWithUserData() {
+                try {
+                    // Update logo
+                    const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
+                    document.querySelectorAll('.logo').forEach(logo => {
+                        logo.src = logoUrl;
+                    });
+                    
+                    const favicon = document.getElementById('dynamicFavicon');
+                    if (favicon) favicon.href = logoUrl;
+                    
+                    const footerLogo = document.querySelector('.footer img');
+                    if (footerLogo) footerLogo.src = logoUrl;
+                    
+                    // Update username in back button if needed
+                    const backButton = document.querySelector('.back-button');
+                    if (backButton && this.currentUser) {
+                        backButton.href = `./user.html?uid=${this.uid}`;
+                    }
+                    
+                } catch (error) {
+                    console.error('UI update error:', error);
+                }
+            }
+            
+            setupEventListeners() {
+                // Priority badge selection
+                document.querySelectorAll('.priority-badge').forEach(badge => {
+                    badge.addEventListener('click', () => {
+                        this.selectPriority(badge.classList[1]);
+                    });
+                });
+                
+                // Tab switching
+                window.switchTab = (tabName) => this.switchTab(tabName);
+                
+                // Status filter buttons
+                window.filterIssues = (status) => this.filterIssues(status);
+                window.filterAllIssues = (status) => this.filterAllIssues(status);
+                
+                // Form submission
+                window.submitIssue = () => this.submitIssue();
+                
+                // Modal functions
+                window.closeModal = () => this.closeModal();
+                window.updateIssueStatus = () => this.updateIssueStatus();
+                window.addComment = () => this.addComment();
+                
+                // Set default priority
+                this.selectPriority('medium');
+            }
+            
+            async loadIssues() {
+                try {
+                    // Load user's issues
+                    const { data: userIssues, error: userError } = await supabase
+                        .from('reported_issues')
+                        .select(`
+                            *,
+                            issue_comments(*)
+                        `)
+                        .eq('reported_by', this.uid)
+                        .order('created_at', { ascending: false });
+                    
+                    if (userError) throw userError;
+                    
+                    // Load all issues (for admin view)
+                    const { data: allIssues, error: allError } = await supabase
+                        .from('reported_issues')
+                        .select(`
+                            *,
+                            issue_comments(*),
+                            users!reported_issues_reported_by_fkey(full_name, username)
+                        `)
+                        .order('created_at', { ascending: false });
+                    
+                    if (allError) throw allError;
+                    
+                    this.issues = {
+                        myIssues: userIssues || [],
+                        allIssues: allIssues || []
+                    };
+                    
+                    this.renderMyIssues();
+                    this.renderAllIssues();
+                    
+                } catch (error) {
+                    console.error('Load issues error:', error);
+                    this.showNotification('Failed to load issues', 'error');
+                    this.issues = { myIssues: [], allIssues: [] };
+                    this.renderMyIssues();
+                    this.renderAllIssues();
+                }
+            }
+            
+            renderMyIssues(issues = null) {
+                const issuesList = document.getElementById('my-issues-list');
+                if (!issuesList) return;
+                
+                const issuesToRender = issues || this.issues.myIssues;
+                
+                if (!issuesToRender || issuesToRender.length === 0) {
+                    issuesList.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <h3>No Issues Reported</h3>
+                            <p>You haven't reported any issues yet.</p>
+                            <button class="btn btn-primary" onclick="switchTab('report-issue')">
+                                <i class="fas fa-plus"></i> Report First Issue
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                issuesList.innerHTML = issuesToRender.map(issue => this.createIssueCard(issue, true)).join('');
+                
+                // Add click listeners
+                issuesToRender.forEach((issue, index) => {
+                    const issueCard = issuesList.children[index];
+                    if (issueCard) {
+                        issueCard.addEventListener('click', () => this.openIssueDetail(issue));
+                    }
+                });
+            }
+            
+            renderAllIssues(issues = null) {
+                const issuesList = document.getElementById('all-issues-list');
+                if (!issuesList) return;
+                
+                const issuesToRender = issues || this.issues.allIssues;
+                
+                if (!issuesToRender || issuesToRender.length === 0) {
+                    issuesList.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <h3>No Issues Found</h3>
+                            <p>There are no reported issues in the system.</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                issuesList.innerHTML = issuesToRender.map(issue => this.createIssueCard(issue, false)).join('');
+                
+                // Add click listeners
+                issuesToRender.forEach((issue, index) => {
+                    const issueCard = issuesList.children[index];
+                    if (issueCard) {
+                        issueCard.addEventListener('click', () => this.openIssueDetail(issue));
+                    }
+                });
+            }
+            
+            createIssueCard(issue, isMyIssue = true) {
+                const priorityClass = `priority-${issue.priority || 'medium'}`;
+                const statusClass = issue.status || 'pending';
+                const createdAt = new Date(issue.created_at);
+                const updatedAt = new Date(issue.updated_at);
+                
+                // Format dates
+                const createdStr = createdAt.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+                
+                const updatedStr = updatedAt.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric'
+                });
+                
+                // Get reporter name
+                let reporterName = 'Unknown User';
+                if (isMyIssue) {
+                    reporterName = 'You';
+                } else if (issue.users) {
+                    reporterName = issue.users.full_name || issue.users.username || 'Unknown User';
+                }
+                
+                // Get comment count
+                const commentCount = issue.issue_comments?.length || 0;
+                
+                return `
+                    <div class="issue-card ${statusClass}" data-id="${issue.id}">
+                        <div class="issue-header">
+                            <div>
+                                <div class="issue-title">${this.escapeHtml(issue.title || 'Untitled Issue')}</div>
+                                <div class="issue-meta">
+                                    <span>
+                                        <i class="fas fa-user"></i>
+                                        ${reporterName}
+                                    </span>
+                                    <span>
+                                        <i class="fas fa-calendar"></i>
+                                        ${createdStr}
+                                    </span>
+                                    <span>
+                                        <i class="fas fa-comment"></i>
+                                        ${commentCount}
+                                    </span>
+                                    <span>
+                                        <i class="fas fa-sync-alt"></i>
+                                        ${updatedStr}
+                                    </span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="issue-priority ${priorityClass}">
+                                    ${(issue.priority || 'medium').toUpperCase()}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="issue-description">
+                            ${this.escapeHtml((issue.description || '').substring(0, 200))}${(issue.description || '').length > 200 ? '...' : ''}
+                        </div>
+                        <div class="issue-actions">
+                            <span class="status-badge" style="background: ${this.getStatusColor(issue.status)}; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem;">
+                                ${this.getStatusText(issue.status)}
+                            </span>
+                            <button class="btn btn-small btn-secondary" onclick="event.stopPropagation(); window.issuesApp.openIssueDetail('${issue.id}')">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                            ${isMyIssue ? `
+                                <button class="btn btn-small btn-danger" onclick="event.stopPropagation(); window.issuesApp.deleteIssue('${issue.id}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            getStatusColor(status) {
+                switch(status) {
+                    case 'pending': return '#f59e0b';
+                    case 'in-progress': return '#0086ca';
+                    case 'resolved': return '#10b981';
+                    case 'closed': return '#6b7280';
+                    default: return '#6b7280';
+                }
+            }
+            
+            getStatusText(status) {
+                switch(status) {
+                    case 'pending': return 'Pending';
+                    case 'in-progress': return 'In Progress';
+                    case 'resolved': return 'Resolved';
+                    case 'closed': return 'Closed';
+                    default: return 'Unknown';
+                }
+            }
+            
+            switchTab(tabName) {
+                // Update tabs
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                document.querySelector(`.tab[onclick*="${tabName}"]`).classList.add('active');
+                
+                // Hide all tab contents
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.style.display = 'none';
+                });
+                
+                // Show selected tab
+                document.getElementById(`${tabName}-tab`).style.display = 'block';
+                
+                this.currentTab = tabName;
+            }
+            
+            selectPriority(priority) {
+                this.selectedPriority = priority;
+                
+                // Update UI
+                document.querySelectorAll('.priority-badge').forEach(badge => {
+                    badge.classList.remove('selected');
+                });
+                
+                const selectedBadge = document.querySelector(`.priority-badge.${priority}`);
+                if (selectedBadge) {
+                    selectedBadge.classList.add('selected');
+                }
+                
+                document.getElementById('issue-priority').value = priority;
+            }
+            
+            async submitIssue() {
+                try {
+                    const title = document.getElementById('issue-title').value.trim();
+                    const type = document.getElementById('issue-type').value;
+                    const priority = this.selectedPriority;
+                    const description = document.getElementById('issue-description').value.trim();
+                    const email = document.getElementById('issue-email').value.trim();
+                    
+                    // Validation
+                    if (!title || !type || !priority || !description) {
+                        this.showNotification('Please fill in all required fields', 'error');
+                        return;
+                    }
+                    
+                    if (description.length < 10) {
+                        this.showNotification('Description must be at least 10 characters', 'error');
+                        return;
+                    }
+                    
+                    // Prepare issue data
+                    const issueData = {
+                        title,
+                        type,
+                        priority,
+                        description,
+                        reported_by: this.uid,
+                        reported_email: email || this.currentUser?.email || null,
+                        status: 'pending',
+                        created_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString()
+                    };
+                    
+                    // Handle attachment if present
+                    const attachmentInput = document.getElementById('issue-attachment');
+                    let attachmentUrl = null;
+                    
+                    if (attachmentInput.files && attachmentInput.files[0]) {
+                        const file = attachmentInput.files[0];
+                        
+                        // Validate file size (5MB max)
+                        if (file.size > 5 * 1024 * 1024) {
+                            this.showNotification('File size must be less than 5MB', 'error');
+                            return;
+                        }
+                        
+                        // Upload file
+                        const fileExt = file.name.split('.').pop();
+                        const fileName = `${this.uid}/${Date.now()}.${fileExt}`;
+                        const filePath = `issue-attachments/${fileName}`;
+                        
+                        const { error: uploadError } = await supabase.storage
+                            .from('media')
+                            .upload(filePath, file, {
+                                cacheControl: '3600',
+                                upsert: false
+                            });
+                        
+                        if (uploadError) throw uploadError;
+                        
+                        const { data: urlData } = supabase.storage
+                            .from('media')
+                            .getPublicUrl(filePath);
+                        
+                        attachmentUrl = urlData?.publicUrl || null;
+                    }
+                    
+                    if (attachmentUrl) {
+                        issueData.attachment_url = attachmentUrl;
+                        issueData.attachment_name = attachmentInput.files[0].name;
+                    }
+                    
+                    // Save to database
+                    const { data: newIssue, error } = await supabase
+                        .from('reported_issues')
+                        .insert([issueData])
+                        .select()
+                        .single();
+                    
+                    if (error) throw error;
+                    
+                    // Clear form
+                    document.getElementById('issue-title').value = '';
+                    document.getElementById('issue-type').value = '';
+                    document.getElementById('issue-description').value = '';
+                    document.getElementById('issue-email').value = '';
+                    document.getElementById('issue-attachment').value = '';
+                    this.selectPriority('medium');
+                    
+                    // Show success message
+                    this.showNotification('Issue reported successfully!', 'success');
+                    
+                    // Switch to my issues tab
+                    this.switchTab('my-issues');
+                    
+                    // Reload issues
+                    await this.loadIssues();
+                    
+                } catch (error) {
+                    console.error('Submit issue error:', error);
+                    this.showNotification('Failed to report issue. Please try again.', 'error');
+                }
+            }
+            
+            async openIssueDetail(issueOrId) {
+                try {
+                    let issue;
+                    
+                    if (typeof issueOrId === 'string') {
+                        // Load issue by ID
+                        const { data, error } = await supabase
+                            .from('reported_issues')
+                            .select(`
+                                *,
+                                issue_comments(*,
+                                    users!issue_comments_user_id_fkey(full_name, username)
+                                ),
+                                users!reported_issues_reported_by_fkey(full_name, username, email)
+                            `)
+                            .eq('id', issueOrId)
+                            .single();
+                        
+                        if (error) throw error;
+                        issue = data;
+                    } else {
+                        issue = issueOrId;
+                    }
+                    
+                    this.selectedIssue = issue;
+                    
+                    // Update modal content
+                    document.getElementById('modal-issue-title').textContent = issue.title || 'Issue Details';
+                    
+                    // Update meta info
+                    const reporterName = issue.users?.full_name || issue.users?.username || 'Unknown User';
+                    const createdAt = new Date(issue.created_at).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    document.getElementById('modal-issue-meta').innerHTML = `
+                        <span><i class="fas fa-user"></i> ${reporterName}</span>
+                        <span><i class="fas fa-calendar"></i> ${createdAt}</span>
+                        <span><i class="fas fa-tag"></i> ${issue.type || 'Unknown'}</span>
+                        <span class="issue-priority priority-${issue.priority || 'medium'}">
+                            ${(issue.priority || 'medium').toUpperCase()}
+                        </span>
+                        <span style="background: ${this.getStatusColor(issue.status)}; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem;">
+                            ${this.getStatusText(issue.status)}
+                        </span>
+                    `;
+                    
+                    // Update description
+                    document.getElementById('modal-issue-description').innerHTML = `
+                        <h3 style="margin-bottom: 1rem;">Description</h3>
+                        <p>${this.escapeHtml(issue.description || 'No description provided.')}</p>
+                        
+                        ${issue.attachment_url ? `
+                            <div style="margin-top: 1rem;">
+                                <h4>Attachment:</h4>
+                                <a href="${issue.attachment_url}" target="_blank" class="btn btn-small btn-secondary">
+                                    <i class="fas fa-paperclip"></i> ${issue.attachment_name || 'Download Attachment'}
+                                </a>
+                            </div>
+                        ` : ''}
+                    `;
+                    
+                    // Load comments
+                    await this.loadComments(issue.id);
+                    
+                    // Show modal
+                    document.getElementById('issue-detail-modal').classList.add('show');
+                    
+                } catch (error) {
+                    console.error('Open issue detail error:', error);
+                    this.showNotification('Failed to load issue details', 'error');
+                }
+            }
+            
+            async loadComments(issueId) {
+                try {
+                    const { data: comments, error } = await supabase
+                        .from('issue_comments')
+                        .select(`
+                            *,
+                            users!issue_comments_user_id_fkey(full_name, username)
+                        `)
+                        .eq('issue_id', issueId)
+                        .order('created_at', { ascending: true });
+                    
+                    if (error) throw error;
+                    
+                    const commentsContainer = document.getElementById('issue-comments');
+                    if (!commentsContainer) return;
+                    
+                    if (!comments || comments.length === 0) {
+                        commentsContainer.innerHTML = `
+                            <div style="text-align: center; padding: 2rem; color: var(--text-light);">
+                                <i class="fas fa-comments" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+                                <p>No comments yet</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    commentsContainer.innerHTML = comments.map(comment => `
+                        <div style="margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <strong>${comment.users?.full_name || comment.users?.username || 'Unknown User'}</strong>
+                                <span style="color: var(--text-light); font-size: 0.9rem;">
+                                    ${new Date(comment.created_at).toLocaleDateString('en-US', {
+                                        month: 'short',
+                                        day: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                    })}
+                                </span>
+                            </div>
+                            <p>${this.escapeHtml(comment.comment || '')}</p>
+                        </div>
+                    `).join('');
+                    
+                } catch (error) {
+                    console.error('Load comments error:', error);
+                }
+            }
+            
+            async addComment() {
+                try {
+                    const commentInput = document.getElementById('new-comment');
+                    const comment = commentInput.value.trim();
+                    
+                    if (!comment) {
+                        this.showNotification('Please enter a comment', 'error');
+                        return;
+                    }
+                    
+                    if (!this.selectedIssue) {
+                        this.showNotification('No issue selected', 'error');
+                        return;
+                    }
+                    
+                    const commentData = {
+                        issue_id: this.selectedIssue.id,
+                        user_id: this.uid,
+                        comment: comment,
+                        created_at: new Date().toISOString()
+                    };
+                    
+                    const { error } = await supabase
+                        .from('issue_comments')
+                        .insert([commentData]);
+                    
+                    if (error) throw error;
+                    
+                    // Clear input
+                    commentInput.value = '';
+                    
+                    // Reload comments
+                    await this.loadComments(this.selectedIssue.id);
+                    
+                    // Update issue's updated_at
+                    await supabase
+                        .from('reported_issues')
+                        .update({ updated_at: new Date().toISOString() })
+                        .eq('id', this.selectedIssue.id);
+                    
+                    this.showNotification('Comment added successfully', 'success');
+                    
+                } catch (error) {
+                    console.error('Add comment error:', error);
+                    this.showNotification('Failed to add comment', 'error');
+                }
+            }
+            
+            async updateIssueStatus() {
+                try {
+                    if (!this.selectedIssue) return;
+                    
+                    // Get current status and determine next status
+                    const currentStatus = this.selectedIssue.status;
+                    let nextStatus;
+                    
+                    switch(currentStatus) {
+                        case 'pending':
+                            nextStatus = 'in-progress';
+                            break;
+                        case 'in-progress':
+                            nextStatus = 'resolved';
+                            break;
+                        case 'resolved':
+                            nextStatus = 'closed';
+                            break;
+                        case 'closed':
+                            nextStatus = 'pending';
+                            break;
+                        default:
+                            nextStatus = 'pending';
+                    }
+                    
+                    const { error } = await supabase
+                        .from('reported_issues')
+                        .update({
+                            status: nextStatus,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', this.selectedIssue.id);
+                    
+                    if (error) throw error;
+                    
+                    // Update local data
+                    this.selectedIssue.status = nextStatus;
+                    
+                    // Show success message
+                    this.showNotification(`Issue status updated to ${nextStatus}`, 'success');
+                    
+                    // Close modal
+                    this.closeModal();
+                    
+                    // Reload issues
+                    await this.loadIssues();
+                    
+                } catch (error) {
+                    console.error('Update issue status error:', error);
+                    this.showNotification('Failed to update status', 'error');
+                }
+            }
+            
+            async deleteIssue(issueId) {
+                try {
+                    if (!confirm('Are you sure you want to delete this issue? This action cannot be undone.')) {
+                        return;
+                    }
+                    
+                    // First delete all comments
+                    const { error: commentsError } = await supabase
+                        .from('issue_comments')
+                        .delete()
+                        .eq('issue_id', issueId);
+                    
+                    if (commentsError) throw commentsError;
+                    
+                    // Then delete the issue
+                    const { error: issueError } = await supabase
+                        .from('reported_issues')
+                        .delete()
+                        .eq('id', issueId);
+                    
+                    if (issueError) throw issueError;
+                    
+                    // Remove from local data
+                    this.issues.myIssues = this.issues.myIssues.filter(issue => issue.id !== issueId);
+                    this.issues.allIssues = this.issues.allIssues.filter(issue => issue.id !== issueId);
+                    
+                    // Update UI
+                    this.renderMyIssues();
+                    this.renderAllIssues();
+                    
+                    this.showNotification('Issue deleted successfully', 'success');
+                    
+                } catch (error) {
+                    console.error('Delete issue error:', error);
+                    this.showNotification('Failed to delete issue', 'error');
+                }
+            }
+            
+            filterIssues(status) {
+                // Update filter buttons
+                document.querySelectorAll('#my-issues-tab .status-filter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                event.target.classList.add('active');
+                
+                // Filter issues
+                let filteredIssues = this.issues.myIssues;
+                
+                if (status !== 'all') {
+                    filteredIssues = this.issues.myIssues.filter(issue => issue.status === status);
+                }
+                
+                this.renderMyIssues(filteredIssues);
+            }
+            
+            filterAllIssues(status) {
+                // Update filter buttons
+                document.querySelectorAll('#all-issues-tab .status-filter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                event.target.classList.add('active');
+                
+                // Filter issues
+                let filteredIssues = this.issues.allIssues;
+                
+                if (status !== 'all') {
+                    filteredIssues = this.issues.allIssues.filter(issue => issue.status === status);
+                }
+                
+                this.renderAllIssues(filteredIssues);
+            }
+            
+            closeModal() {
+                document.getElementById('issue-detail-modal').classList.remove('show');
+                this.selectedIssue = null;
+            }
+            
+            escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+            
+            showNotification(message, type) {
+                try {
+                    const notification = document.createElement('div');
+                    notification.style.cssText = `
+                        position: fixed;
+                        top: 20px;
+                        right: 20px;
+                        padding: 15px 20px;
+                        background: ${type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#0086ca'};
+                        color: white;
+                        border-radius: 8px;
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                        z-index: 1000;
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        animation: slideIn 0.3s ease;
+                    `;
+                    
+                    notification.innerHTML = `
+                        <i class="fas fa-${type === 'error' ? 'exclamation-circle' : type === 'success' ? 'check-circle' : 'info-circle'}"></i>
+                        <span>${message}</span>
+                    `;
+                    
+                    document.body.appendChild(notification);
+                    
+                    setTimeout(() => {
+                        notification.style.animation = 'slideOut 0.3s ease';
+                        setTimeout(() => {
+                            document.body.removeChild(notification);
+                        }, 300);
+                    }, 3000);
+                    
+                    // Add CSS for animations
+                    if (!document.getElementById('notification-styles')) {
+                        const style = document.createElement('style');
+                        style.id = 'notification-styles';
+                        style.textContent = `
+                            @keyframes slideIn {
+                                from { transform: translateX(100%); opacity: 0; }
+                                to { transform: translateX(0); opacity: 1; }
+                            }
+                            @keyframes slideOut {
+                                from { transform: translateX(0); opacity: 1; }
+                                to { transform: translateX(100%); opacity: 0; }
+                            }
+                        `;
+                        document.head.appendChild(style);
+                    }
+                } catch (error) {
+                    // Fallback to alert
+                    alert(message);
+                }
+            }
+        }
+        
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new VsbilIssuesApp();
+            window.issuesApp = app;
+            
+            // Make functions available globally
+            window.switchTab = (tabName) => app.switchTab(tabName);
+            window.filterIssues = (status) => app.filterIssues(status);
+            window.filterAllIssues = (status) => app.filterAllIssues(status);
+            window.submitIssue = () => app.submitIssue();
+            window.closeModal = () => app.closeModal();
+            window.updateIssueStatus = () => app.updateIssueStatus();
+            window.addComment = () => app.addComment();
+        });
+        
+        // Helper function for priority selection
+        window.selectPriority = function(priority) {
+            window.issuesApp.selectPriority(priority);
+        };
+    </script>
+</body>
+</html>

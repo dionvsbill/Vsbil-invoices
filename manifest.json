@@ -1,0 +1,37 @@
+{
+  "name": "Vsbil Invoice & Admin",
+  "short_name": "Vsbil",
+  "description": "Create, manage, and share invoices with full branding, offline support, and admin controls.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0086ca",
+  "orientation": "portrait",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/default-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/default-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/shared-invoice.html",
+      "type": "text/html",
+      "label": "Invoice Preview"
+    },
+    {
+      "src": "/adminlogin.html",
+      "type": "text/html",
+      "label": "Admin Login"
+    }
+  ],
+  "id": "/manifest.json",
+  "prefer_related_applications": false
+}

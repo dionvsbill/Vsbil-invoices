@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Support Dashboard - Vsbil</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --secondary-color: #f8f9fa;
+            --accent-color: #ff6b35;
+            --text-color: #333;
+            --text-light: #666;
+            --border-color: #ddd;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: #f5f7fa;
+        }
+
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+
+        .sidebar-header img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+        }
+
+        .sidebar-header h2 {
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .sidebar-nav {
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: var(--transition);
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .nav-item.active {
+            background: rgba(0, 134, 202, 0.2);
+            border-left-color: var(--primary-color);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            font-size: 24px;
+        }
+
+        .admin-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #4CAF50;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+        }
+
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .stat-change {
+            font-size: 14px;
+            color: #4CAF50;
+        }
+
+        .stat-change.negative {
+            color: #f44336;
+        }
+
+        .tickets-section {
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .tickets-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .ticket-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .ticket-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .ticket-info {
+            flex: 1;
+        }
+
+        .ticket-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ticket-id {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .ticket-priority {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .priority-high {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .priority-medium {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .priority-low {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+
+        .ticket-customer {
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .ticket-excerpt {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .ticket-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .ticket-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: var(--transition);
+        }
+
+        .action-btn.primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .action-btn.secondary {
+            background: #e0e0e0;
+            color: var(--text-color);
+        }
+
+        .chat-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .chat-modal.active {
+            display: flex;
+        }
+
+        .chat-modal-content {
+            background: white;
+            width: 90%;
+            max-width: 1200px;
+            height: 90vh;
+            border-radius: var(--radius);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .chat-sidebar {
+            width: 300px;
+            background: var(--secondary-color);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (max-width: 768px) {
+            .admin-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 10px 0;
+            }
+
+            .sidebar-nav {
+                display: flex;
+                overflow-x: auto;
+                padding: 10px;
+            }
+
+            .nav-item {
+                padding: 10px 15px;
+                white-space: nowrap;
+            }
+
+            .dashboard-stats {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+
+            .ticket-card {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .ticket-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .chat-modal-content {
+                flex-direction: column;
+                width: 100%;
+                height: 100%;
+            }
+
+            .chat-sidebar {
+                width: 100%;
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <img src="default-logo.png" alt="Vsbil Logo">
+                <h2>Support Admin</h2>
+                <div id="adminName">Loading...</div>
+            </div>
+            
+            <div class="sidebar-nav">
+                <a href="#" class="nav-item active" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item" onclick="showSection('tickets')">
+                    <i class="fas fa-ticket-alt"></i>
+                    All Tickets
+                </a>
+                <a href="#" class="nav-item" onclick="showSection('live')">
+                    <i class="fas fa-comments"></i>
+                    Live Chats
+                </a>
+                <a href="#" class="nav-item" onclick="showSection('knowledge')">
+                    <i class="fas fa-book"></i>
+                    Knowledge Base
+                </a>
+                <a href="#" class="nav-item" onclick="showSection('analytics')">
+                    <i class="fas fa-chart-bar"></i>
+                    Analytics
+                </a>
+                <a href="#" class="nav-item" onclick="showSection('settings')">
+                    <i class="fas fa-cog"></i>
+                    Settings
+                </a>
+                <a href="./user.html" class="nav-item">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to App
+                </a>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="header">
+                <h1>Support Admin Dashboard</h1>
+                <div class="admin-status">
+                    <div class="status-toggle">
+                        <span>Available</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="availabilityToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div id="currentChats">0 active chats</div>
+                </div>
+            </div>
+            
+            <!-- Dashboard Section -->
+            <div id="dashboardSection" class="section">
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <h3>Active Tickets</h3>
+                        <div class="stat-value" id="activeTickets">0</div>
+                        <div class="stat-change" id="ticketsChange">+0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg Response Time</h3>
+                        <div class="stat-value" id="avgResponseTime">0s</div>
+                        <div class="stat-change" id="responseChange">+0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Customer Satisfaction</h3>
+                        <div class="stat-value" id="satisfactionRate">0%</div>
+                        <div class="stat-change" id="satisfactionChange">+0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>AI Resolution Rate</h3>
+                        <div class="stat-value" id="aiResolutionRate">0%</div>
+                        <div class="stat-change" id="aiResolutionChange">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="tickets-section">
+                    <div class="section-header">
+                        <h2>Recent Tickets</h2>
+                        <div class="filters">
+                            <button class="filter-btn active" onclick="filterTickets('all')">All</button>
+                            <button class="filter-btn" onclick="filterTickets('unassigned')">Unassigned</button>
+                            <button class="filter-btn" onclick="filterTickets('awaiting')">Awaiting Reply</button>
+                        </div>
+                    </div>
+                    <div class="tickets-grid" id="recentTickets">
+                        <!-- Tickets will be loaded here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chat Modal -->
+            <div id="chatModal" class="chat-modal">
+                <div class="chat-modal-content">
+                    <div class="chat-sidebar">
+                        <div id="chatTicketInfo"></div>
+                        <div id="chatHistory"></div>
+                    </div>
+                    <div class="chat-main">
+                        <div id="chatMessages" style="flex: 1; overflow-y: auto; padding: 20px;"></div>
+                        <div style="padding: 20px; border-top: 1px solid #ddd;">
+                            <textarea id="adminReply" placeholder="Type your reply..." style="width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;"></textarea>
+                            <button onclick="sendAdminReply()" style="background: #0086ca; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Send Reply</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { supabase } from './supabase.js';
+        
+        class AdminSupportDashboard {
+            constructor() {
+                this.adminId = null;
+                this.isAvailable = true;
+                this.currentTicket = null;
+                this.activeSection = 'dashboard';
+                this.init();
+            }
+            
+            async init() {
+                await this.checkAdmin();
+                this.setupEventListeners();
+                this.loadDashboardData();
+                this.setupRealtime();
+            }
+            
+            async checkAdmin() {
+                const user = JSON.parse(localStorage.getItem('activeUser'));
+                if (!user) {
+                    window.location.href = './login.html';
+                    return;
+                }
+                
+                const { data: admin } = await supabase
+                    .from('users')
+                    .select('id, full_name, is_admin')
+                    .eq('id', user.id)
+                    .single();
+                    
+                if (!admin || !admin.is_admin) {
+                    alert('Admin access required');
+                    window.location.href = './user.html';
+                    return;
+                }
+                
+                this.adminId = admin.id;
+                document.getElementById('adminName').textContent = admin.full_name;
+                
+                // Set admin availability
+                await this.setAdminAvailability(true);
+            }
+            
+            async setAdminAvailability(available) {
+                this.isAvailable = available;
+                
+                await supabase
+                    .from('admin_support_assignments')
+                    .upsert({
+                        admin_id: this.adminId,
+                        is_available: available,
+                        updated_at: new Date().toISOString()
+                    });
+                    
+                document.getElementById('availabilityToggle').checked = available;
+            }
+            
+            setupEventListeners() {
+                // Availability toggle
+                document.getElementById('availabilityToggle').addEventListener('change', (e) => {
+                    this.setAdminAvailability(e.target.checked);
+                });
+            }
+            
+            async loadDashboardData() {
+                // Load active tickets count
+                const { count: activeCount } = await supabase
+                    .from('support_tickets')
+                    .select('*', { count: 'exact', head: true })
+                    .in('status', ['awaiting_admin', 'admin_responding']);
+                    
+                document.getElementById('activeTickets').textContent = activeCount || 0;
+                
+                // Load recent tickets
+                await this.loadRecentTickets();
+            }
+            
+            async loadRecentTickets() {
+                const { data: tickets } = await supabase
+                    .from('support_tickets')
+                    .select('*')
+                    .in('status', ['awaiting_admin', 'admin_responding'])
+                    .order('created_at', { ascending: false })
+                    .limit(10);
+                    
+                this.renderTickets(tickets || []);
+            }
+            
+            renderTickets(tickets) {
+                const container = document.getElementById('recentTickets');
+                if (!container) return;
+                
+                container.innerHTML = tickets.map(ticket => `
+                    <div class="ticket-card" onclick="adminDashboard.openTicket('${ticket.id}')">
+                        <div class="ticket-info">
+                            <div class="ticket-header">
+                                <span class="ticket-id">#${ticket.id.substring(0, 8)}</span>
+                                <span class="ticket-priority priority-${ticket.priority}">
+                                    ${ticket.priority}
+                                </span>
+                            </div>
+                            <div class="ticket-customer">${ticket.user_name}</div>
+                            <div class="ticket-excerpt">${ticket.message.substring(0, 100)}...</div>
+                            <div class="ticket-meta">
+                                <span><i class="far fa-clock"></i> ${new Date(ticket.created_at).toLocaleDateString()}</span>
+                                <span><i class="fas fa-tag"></i> ${ticket.category}</span>
+                            </div>
+                        </div>
+                        <div class="ticket-actions">
+                            ${ticket.assigned_admin_id === this.adminId ? 
+                                `<button class="action-btn primary" onclick="event.stopPropagation(); adminDashboard.openTicket('${ticket.id}')">
+                                    <i class="fas fa-comment"></i> Reply
+                                </button>` :
+                                `<button class="action-btn primary" onclick="event.stopPropagation(); adminDashboard.assignToMe('${ticket.id}')">
+                                    <i class="fas fa-hand-paper"></i> Take
+                                </button>`
+                            }
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            async openTicket(ticketId) {
+                const { data: ticket } = await supabase
+                    .from('support_tickets')
+                    .select('*')
+                    .eq('id', ticketId)
+                    .single();
+                    
+                if (!ticket) return;
+                
+                this.currentTicket = ticket;
+                
+                // Load messages
+                const { data: messages } = await supabase
+                    .from('support_messages')
+                    .select('*')
+                    .eq('ticket_id', ticketId)
+                    .order('created_at', { ascending: true });
+                    
+                this.showChatModal(messages || []);
+            }
+            
+            showChatModal(messages) {
+                const modal = document.getElementById('chatModal');
+                const messagesContainer = document.getElementById('chatMessages');
+                
+                // Render messages
+                messagesContainer.innerHTML = messages.map(msg => `
+                    <div style="margin-bottom: 15px; padding: 10px; background: ${msg.sender_type === 'admin' ? '#e3f2fd' : '#f5f5f5'}; border-radius: 10px;">
+                        <div style="font-weight: bold; margin-bottom: 5px;">
+                            ${msg.sender_type === 'user' ? this.currentTicket.user_name :
+                              msg.sender_type === 'ai' ? 'AI Assistant' : 'Support Agent'}
+                        </div>
+                        <div>${msg.message}</div>
+                        <div style="font-size: 12px; color: #666; text-align: right; margin-top: 5px;">
+                            ${new Date(msg.created_at).toLocaleTimeString()}
+                        </div>
+                    </div>
+                `).join('');
+                
+                modal.classList.add('active');
+                
+                // Scroll to bottom
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+            
+            async sendAdminReply() {
+                const replyInput = document.getElementById('adminReply');
+                const message = replyInput.value.trim();
+                
+                if (!message || !this.currentTicket) return;
+                
+                // Add admin message
+                await supabase
+                    .from('support_messages')
+                    .insert([{
+                        ticket_id: this.currentTicket.id,
+                        sender_id: this.adminId,
+                        sender_type: 'admin',
+                        message: message
+                    }]);
+                    
+                // Update ticket status
+                await supabase
+                    .from('support_tickets')
+                    .update({
+                        status: 'admin_responding',
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', this.currentTicket.id);
+                    
+                // Clear input and reload messages
+                replyInput.value = '';
+                this.openTicket(this.currentTicket.id);
+            }
+            
+            async assignToMe(ticketId) {
+                await supabase
+                    .from('support_tickets')
+                    .update({
+                        assigned_admin_id: this.adminId,
+                        status: 'admin_responding',
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', ticketId);
+                    
+                // Update admin chat count
+                await supabase.rpc('increment_admin_chats', { admin_id: this.adminId });
+                
+                this.openTicket(ticketId);
+            }
+            
+            setupRealtime() {
+                // Listen for new tickets
+                supabase
+                    .channel('admin-tickets')
+                    .on('postgres_changes',
+                        { event: 'INSERT', schema: 'public', table: 'support_tickets' },
+                        () => this.loadDashboardData()
+                    )
+                    .on('postgres_changes',
+                        { event: 'UPDATE', schema: 'public', table: 'support_tickets' },
+                        () => this.loadDashboardData()
+                    )
+                    .subscribe();
+            }
+        }
+        
+        // Initialize dashboard
+        window.adminDashboard = new AdminSupportDashboard();
+        
+        // Helper functions
+        function showSection(section) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Show/hide sections
+            document.querySelectorAll('.section').forEach(sec => {
+                sec.style.display = 'none';
+            });
+            
+            document.getElementById(section + 'Section').style.display = 'block';
+        }
+        
+        function filterTickets(filter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Implement filtering logic here
+        }
+        
+        // Close chat modal when clicking outside
+        document.getElementById('chatModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) {
+                e.currentTarget.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>

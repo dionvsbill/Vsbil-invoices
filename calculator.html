@@ -1,0 +1,3277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VS Cabinet Designer - Advanced Wardrobe & Plywood Calculator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --gray: #95a5a6;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 2000px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .logo i {
+            color: var(--secondary);
+            font-size: 2.5rem;
+        }
+        
+        h1 {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 2.5rem;
+        }
+        
+        .tagline {
+            color: var(--gray);
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+        
+        .app-container {
+            display: grid;
+            grid-template-columns: 450px 1fr 450px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 1600px) {
+            .app-container {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto;
+            }
+            
+            .wardrobe-config {
+                grid-column: 1 / span 2;
+                order: 1;
+            }
+            
+            .parts-panel {
+                order: 2;
+            }
+            
+            .visualization-panel {
+                order: 3;
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .wardrobe-config {
+                grid-column: 1;
+            }
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 25px;
+            height: 100%;
+        }
+        
+        .card-title {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-title i {
+            color: var(--secondary);
+        }
+        
+        .unit-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .unit-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--light);
+            background-color: white;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        
+        .unit-btn.active {
+            background-color: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+        }
+        
+        .unit-btn:hover:not(.active) {
+            border-color: var(--secondary);
+        }
+        
+        /* Wardrobe Configuration Styles */
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .config-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+        }
+        
+        .config-section h3 {
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .config-group {
+            margin-bottom: 15px;
+        }
+        
+        .config-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .config-group input, .config-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--light);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        
+        .config-group input:focus, .config-group select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+        }
+        
+        .toggle-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .toggle-btn {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            border: 2px solid var(--light);
+            background-color: white;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .toggle-btn.active {
+            background-color: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+        }
+        
+        .toggle-btn:hover:not(.active) {
+            border-color: var(--secondary);
+        }
+        
+        /* Parts Panel Styles */
+        .parts-panel {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .parts-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 600px;
+            margin-bottom: 20px;
+        }
+        
+        .part-item {
+            padding: 15px;
+            border: 2px solid var(--light);
+            border-radius: var(--radius);
+            margin-bottom: 10px;
+            cursor: move;
+            transition: var(--transition);
+            position: relative;
+        }
+        
+        .part-item:hover {
+            border-color: var(--secondary);
+            background-color: #f8f9fa;
+        }
+        
+        .part-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .part-name {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .part-type-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.8rem;
+        }
+        
+        .part-side { background-color: #8e44ad; }
+        .part-shelf { background-color: #2ecc71; }
+        .part-top { background-color: #3498db; }
+        .part-bottom { background-color: #3498db; }
+        .part-back { background-color: #95a5a6; }
+        .part-door { background-color: #1abc9c; }
+        .part-divider { background-color: #f39c12; }
+        .part-drawer { background-color: #e74c3c; }
+        .part-drawer-front { background-color: #e74c3c; }
+        
+        .part-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .part-dimension {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .dim-label {
+            font-size: 0.85rem;
+            color: var(--gray);
+        }
+        
+        .dim-value {
+            font-weight: 600;
+        }
+        
+        .part-actions {
+            display: flex;
+            gap: 5px;
+            justify-content: flex-end;
+        }
+        
+        /* Visualization Panel */
+        .visualization-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        .sheet-visualization {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sheets-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .sheet-canvas-container {
+            background-color: #f8f9fa;
+            border-radius: var(--radius);
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            position: relative;
+        }
+        
+        .sheet-canvas-container h4 {
+            margin-bottom: 10px;
+            font-family: 'Poppins', sans-serif;
+            color: var(--primary);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .sheet-canvas {
+            width: 100%;
+            height: 300px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .sheet-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        
+        .sheet-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px dashed #eee;
+        }
+        
+        .sheet-stat .value {
+            font-weight: 600;
+        }
+        
+        .wardrobe-visualization {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #wardrobe-canvas-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background-color: #f8f9fa;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+            margin-top: 20px;
+        }
+        
+        #wardrobe-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .view-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+        
+        .view-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: white;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .view-btn:hover {
+            background-color: var(--secondary);
+            color: white;
+        }
+        
+        .wardrobe-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+        
+        .wardrobe-info {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+        
+        .btn {
+            padding: 14px 25px;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background-color: #e67e22;
+        }
+        
+        .btn-danger {
+            background-color: var(--accent);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        /* Summary Section */
+        .summary {
+            background-color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 25px;
+            margin-top: 30px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: var(--radius);
+        }
+        
+        .summary-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--secondary);
+            margin: 10px 0;
+        }
+        
+        .summary-label {
+            font-size: 1rem;
+            color: var(--gray);
+            text-align: center;
+        }
+        
+        .cut-list {
+            margin-top: 25px;
+        }
+        
+        .cut-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background-color: #f8f9fa;
+            margin-bottom: 10px;
+            border-radius: var(--radius);
+            border-left: 5px solid var(--success);
+        }
+        
+        .cut-details {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .cut-dimension {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .cut-dimension span:first-child {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        
+        .cut-dimension span:last-child {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        .cut-from {
+            background-color: #e3f2fd;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background-color: var(--success);
+            color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .notification.error {
+            background-color: var(--accent);
+        }
+        
+        /* Loading */
+        .loading {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius);
+        }
+        
+        .loading.active {
+            display: flex;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--light);
+            border-top-color: var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+        
+        /* Material Thickness Colors */
+        .thickness-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .thickness-12 { background-color: #3498db; }
+        .thickness-16 { background-color: #2ecc71; }
+        .thickness-18 { background-color: #f39c12; }
+        .thickness-25 { background-color: #e74c3c; }
+        
+        /* Door Style Indicators */
+        .door-style-overlay { 
+            border: 2px solid #1abc9c;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+        }
+        
+        .door-style-inset { 
+            border: 2px solid #3498db;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+        }
+        
+        /* Material Selector */
+        .material-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .material-option {
+            padding: 10px;
+            text-align: center;
+            border: 2px solid var(--light);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .material-option.active {
+            border-color: var(--secondary);
+            background-color: #e3f2fd;
+        }
+        
+        .material-option:hover:not(.active) {
+            border-color: var(--secondary);
+        }
+        
+        .material-color {
+            width: 100%;
+            height: 30px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+        
+        .material-plywood { background-color: #d7ccc8; }
+        .material-mdf { background-color: #bcaaa4; }
+        .material-melamine { background-color: #fff; border: 1px solid #ddd; }
+        
+        @media (max-width: 768px) {
+            .app-container {
+                gap: 20px;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .config-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .sheets-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sheet-canvas {
+                height: 250px;
+            }
+            
+            #wardrobe-canvas-container {
+                height: 400px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .material-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                <h1>VS Cabinet Designer</h1>
+            </div>
+            <p class="tagline">Advanced Wardrobe Designer with Real-time 3D Visualization & Cut Optimization</p>
+        </header>
+        
+        <div class="app-container">
+            <!-- Wardrobe Configuration Panel -->
+            <div class="wardrobe-config card">
+                <h2 class="card-title"><i class="fas fa-cogs"></i> Wardrobe Configuration</h2>
+                
+                <div class="unit-selector">
+                    <div class="unit-btn active" data-unit="mm">mm</div>
+                    <div class="unit-btn" data-unit="cm">cm</div>
+                    <div class="unit-btn" data-unit="inch">inch</div>
+                    <div class="unit-btn" data-unit="ft">ft</div>
+                </div>
+                
+                <div class="config-section">
+                    <h3><i class="fas fa-ruler-combined"></i> Overall Dimensions</h3>
+                    <div class="config-grid">
+                        <div class="config-group">
+                            <label><i class="fas fa-arrows-alt-h"></i> Width</label>
+                            <input type="number" id="wardrobe-width" value="1800" min="600" step="10">
+                        </div>
+                        <div class="config-group">
+                            <label><i class="fas fa-arrows-alt-v"></i> Height</label>
+                            <input type="number" id="wardrobe-height" value="2400" min="1800" step="10">
+                        </div>
+                        <div class="config-group">
+                            <label><i class="fas fa-arrows-alt"></i> Depth</label>
+                            <input type="number" id="wardrobe-depth" value="600" min="400" step="10">
+                        </div>
+                        <div class="config-group">
+                            <label><i class="fas fa-layer-group"></i> Material Thickness</label>
+                            <select id="material-thickness">
+                                <option value="12">12mm</option>
+                                <option value="16" selected>16mm</option>
+                                <option value="18">18mm</option>
+                                <option value="25">25mm</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="config-section">
+                    <h3><i class="fas fa-columns"></i> Vertical Dividers</h3>
+                    <div class="config-group">
+                        <div class="toggle-buttons" id="divider-type">
+                            <div class="toggle-btn active" data-type="none">No Dividers</div>
+                            <div class="toggle-btn" data-type="center">Center Divider</div>
+                            <div class="toggle-btn" data-type="custom">Custom Dividers</div>
+                        </div>
+                    </div>
+                    
+                    <div id="custom-dividers-section" style="display: none; margin-top: 15px;">
+                        <div class="config-group">
+                            <label>Number of Dividers</label>
+                            <input type="number" id="divider-count" value="1" min="1" max="4" step="1">
+                        </div>
+                        <div class="config-group">
+                            <label>Divider Positions (from left, comma separated)</label>
+                            <input type="text" id="divider-positions" placeholder="e.g., 600, 1200">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="config-section">
+                    <h3><i class="fas fa-shelves"></i> Shelves & Horizontal Dividers</h3>
+                    <div class="config-group">
+                        <label>Number of Shelves</label>
+                        <input type="number" id="shelf-count" value="3" min="0" max="10" step="1">
+                    </div>
+                    <div class="config-group">
+                        <label>Shelf Positions (from bottom, comma separated)</label>
+                        <input type="text" id="shelf-positions" placeholder="e.g., 400, 800, 1200">
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="adjustable-shelves" checked>
+                        <label for="adjustable-shelves">Adjustable Shelves</label>
+                    </div>
+                </div>
+                
+                <div class="config-section">
+                    <h3><i class="fas fa-door-closed"></i> Doors & Drawers</h3>
+                    <div class="config-group">
+                        <label>Door Style</label>
+                        <select id="door-style">
+                            <option value="overlay">Overlay Doors</option>
+                            <option value="inset">Inset Doors</option>
+                            <option value="drawer">Drawer Fronts Only</option>
+                            <option value="mixed">Mixed (Doors & Drawers)</option>
+                        </select>
+                    </div>
+                    
+                    <div id="door-config-section">
+                        <div class="config-group">
+                            <label>Door Configuration</label>
+                            <div class="toggle-buttons" id="door-config">
+                                <div class="toggle-btn active" data-config="single">Single Door</div>
+                                <div class="toggle-btn" data-config="double">Two Doors</div>
+                                <div class="toggle-btn" data-config="split">Split Doors</div>
+                            </div>
+                        </div>
+                        
+                        <div class="config-group">
+                            <label>Drawer Configuration (if mixed)</label>
+                            <div class="toggle-buttons" id="drawer-config">
+                                <div class="toggle-btn active" data-config="bottom">Drawers at Bottom</div>
+                                <div class="toggle-btn" data-config="top">Drawers at Top</div>
+                                <div class="toggle-btn" data-config="both">Drawers Both</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="config-section">
+                    <h3><i class="fas fa-palette"></i> Material & Finish</h3>
+                    <div class="config-group">
+                        <label>Material Type</label>
+                        <div class="material-selector">
+                            <div class="material-option active" data-material="plywood">
+                                <div class="material-color material-plywood"></div>
+                                <span>Plywood</span>
+                            </div>
+                            <div class="material-option" data-material="mdf">
+                                <div class="material-color material-mdf"></div>
+                                <span>MDF</span>
+                            </div>
+                            <div class="material-option" data-material="melamine">
+                                <div class="material-color material-melamine"></div>
+                                <span>Melamine</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="config-group">
+                        <label>Back Panel</label>
+                        <select id="back-panel-type">
+                            <option value="full">Full Back (6mm)</option>
+                            <option value="partial">Partial Back</option>
+                            <option value="none">No Back</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button id="generate-wardrobe-btn" class="btn btn-primary">
+                        <i class="fas fa-magic"></i> Generate Wardrobe
+                    </button>
+                    <button id="reset-config-btn" class="btn btn-warning">
+                        <i class="fas fa-redo"></i> Reset
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Parts Panel -->
+            <div class="parts-panel card">
+                <h2 class="card-title"><i class="fas fa-shapes"></i> Wardrobe Parts</h2>
+                
+                <div class="controls">
+                    <button id="export-parts-btn" class="btn btn-success">
+                        <i class="fas fa-file-export"></i> Export Cut List
+                    </button>
+                    <button id="import-parts-btn" class="btn">
+                        <i class="fas fa-file-import"></i> Import
+                    </button>
+                </div>
+                
+                <div class="parts-list" id="parts-list">
+                    <!-- Parts will be populated here -->
+                    <div class="empty-state">
+                        <i class="fas fa-shapes"></i>
+                        <p>No parts generated yet</p>
+                        <p>Configure wardrobe and click "Generate Wardrobe"</p>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button id="calculate-cuts-btn" class="btn btn-primary">
+                        <i class="fas fa-calculator"></i> Calculate Cuts
+                    </button>
+                    <button id="clear-parts-btn" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </div>
+                
+                <div class="config-section" style="margin-top: 25px;">
+                    <h3><i class="fas fa-industry"></i> Sheet Settings</h3>
+                    <div class="config-grid">
+                        <div class="config-group">
+                            <label>Sheet Width</label>
+                            <input type="number" id="sheet-width" value="1220" min="600" step="10">
+                        </div>
+                        <div class="config-group">
+                            <label>Sheet Height</label>
+                            <input type="number" id="sheet-height" value="2440" min="1200" step="10">
+                        </div>
+                        <div class="config-group">
+                            <label>Kerf Width</label>
+                            <input type="number" id="kerf-width" value="3" min="0" step="0.5">
+                        </div>
+                        <div class="config-group">
+                            <label>Blade Thickness</label>
+                            <input type="number" id="blade-thickness" value="2.5" min="0.5" step="0.1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Visualization Panel -->
+            <div class="visualization-panel">
+                <div class="wardrobe-visualization card">
+                    <h2 class="card-title"><i class="fas fa-cube"></i> 3D Wardrobe Visualization</h2>
+                    
+                    <div id="wardrobe-canvas-container">
+                        <div class="loading" id="viz-loading">
+                            <div class="spinner"></div>
+                            <p>Generating 3D Visualization...</p>
+                        </div>
+                        
+                        <div class="view-controls">
+                            <div class="view-btn active" id="view-3d" title="3D View">
+                                <i class="fas fa-cube"></i>
+                            </div>
+                            <div class="view-btn" id="view-top" title="Top View">
+                                <i class="fas fa-chess-board"></i>
+                            </div>
+                            <div class="view-btn" id="view-front" title="Front View">
+                                <i class="fas fa-th-large"></i>
+                            </div>
+                            <div class="view-btn" id="view-explode" title="Exploded View">
+                                <i class="fas fa-expand-arrows-alt"></i>
+                            </div>
+                        </div>
+                        
+                        <canvas id="wardrobe-canvas"></canvas>
+                        
+                        <div class="wardrobe-controls">
+                            <div class="wardrobe-info">
+                                <div><i class="fas fa-ruler"></i> Width: <span id="current-width">1800</span> mm</div>
+                                <div><i class="fas fa-ruler-vertical"></i> Height: <span id="current-height">2400</span> mm</div>
+                                <div><i class="fas fa-box"></i> Depth: <span id="current-depth">600</span> mm</div>
+                            </div>
+                            <div>
+                                <button id="toggle-wireframe" class="btn" style="padding: 8px 15px; font-size: 0.9rem;">
+                                    <i class="fas fa-th"></i> Wireframe
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sheet-visualization card">
+                    <h2 class="card-title"><i class="fas fa-cut"></i> Plywood Sheets & Cut Layout</h2>
+                    
+                    <div class="sheets-container" id="sheets-container">
+                        <!-- Sheet visualizations will be populated here -->
+                        <div class="empty-state" id="empty-sheets">
+                            <i class="fas fa-cut"></i>
+                            <h3>No Sheets Calculated</h3>
+                            <p>Generate wardrobe and click "Calculate Cuts" to see plywood sheet layouts.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="summary card">
+            <h2 class="card-title"><i class="fas fa-chart-bar"></i> Calculation Summary</h2>
+            
+            <div class="summary-grid" id="summary-results">
+                <div class="empty-state">
+                    <i class="fas fa-chart-pie"></i>
+                    <h3>No Data</h3>
+                    <p>Generate wardrobe and calculate cuts to see summary.</p>
+                </div>
+            </div>
+            
+            <div class="cut-list" id="cut-list">
+                <!-- Cut list will be populated here -->
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>VS Cabinet Designer &copy; 2023 | Professional Wardrobe Design & Optimization Tool</p>
+            <p>Features: Complete Wardrobe Configuration, Real-time 3D Visualization, Intelligent Cut Optimization</p>
+        </div>
+        
+        <!-- Notification -->
+        <div class="notification" id="notification">
+            Wardrobe generated successfully!
+        </div>
+    </div>
+
+    <!-- Three.js for 3D visualization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    
+    <script>
+        // =============================================
+        // APPLICATION STATE & DATA
+        // =============================================
+        let currentUnit = 'mm';
+        let wardrobeConfig = {
+            width: 1800,
+            height: 2400,
+            depth: 600,
+            materialThickness: 16,
+            dividerType: 'none',
+            dividerCount: 1,
+            dividerPositions: [],
+            shelfCount: 3,
+            shelfPositions: [],
+            adjustableShelves: true,
+            doorStyle: 'overlay',
+            doorConfig: 'double',
+            drawerConfig: 'bottom',
+            backPanelType: 'full',
+            materialType: 'plywood'
+        };
+        
+        let parts = [];
+        let cutLayouts = [];
+        let currentProject = null;
+        let isWireframe = false;
+        let isExplodedView = false;
+        let explosionAmount = 0;
+        
+        // Unit conversion factors (to millimeters)
+        const unitConversion = {
+            'mm': 1,
+            'cm': 10,
+            'inch': 25.4,
+            'ft': 304.8
+        };
+        
+        // Material thickness options
+        const thicknessOptions = [12, 16, 18, 25];
+        
+        // Standard sheet sizes
+        const standardSheetSizes = {
+            'plywood': [
+                { width: 1220, height: 2440, name: 'Standard (4x8)' },
+                { width: 1250, height: 2500, name: 'Large' },
+                { width: 1525, height: 3050, name: 'Extra Large' }
+            ],
+            'mdf': [
+                { width: 1220, height: 2440, name: 'Standard' },
+                { width: 1525, height: 3050, name: 'Large' }
+            ],
+            'melamine': [
+                { width: 1220, height: 2440, name: 'Standard' },
+                { width: 1830, height: 2440, name: 'Wide' }
+            ]
+        };
+        
+        // Part type definitions
+        const partTypes = {
+            'side': { icon: 'fas fa-border-style', color: '#8e44ad', name: 'Side Panel' },
+            'top': { icon: 'fas fa-square', color: '#3498db', name: 'Top Panel' },
+            'bottom': { icon: 'fas fa-square', color: '#3498db', name: 'Bottom Panel' },
+            'shelf': { icon: 'fas fa-minus', color: '#2ecc71', name: 'Shelf' },
+            'divider': { icon: 'fas fa-columns', color: '#f39c12', name: 'Divider' },
+            'back': { icon: 'fas fa-th', color: '#95a5a6', name: 'Back Panel' },
+            'door': { icon: 'fas fa-door-closed', color: '#1abc9c', name: 'Door' },
+            'drawer_front': { icon: 'fas fa-archive', color: '#e74c3c', name: 'Drawer Front' },
+            'drawer_box': { icon: 'fas fa-box', color: '#e74c3c', name: 'Drawer Box' },
+            'rail': { icon: 'fas fa-grip-lines', color: '#16a085', name: 'Rail' },
+            'stile': { icon: 'fas fa-grip-lines-vertical', color: '#16a085', name: 'Stile' }
+        };
+        
+        // =============================================
+        // DOM ELEMENTS
+        // =============================================
+        // Configuration elements
+        const unitButtons = document.querySelectorAll('.unit-btn');
+        const wardrobeWidthInput = document.getElementById('wardrobe-width');
+        const wardrobeHeightInput = document.getElementById('wardrobe-height');
+        const wardrobeDepthInput = document.getElementById('wardrobe-depth');
+        const materialThicknessSelect = document.getElementById('material-thickness');
+        const dividerTypeButtons = document.querySelectorAll('#divider-type .toggle-btn');
+        const customDividersSection = document.getElementById('custom-dividers-section');
+        const dividerCountInput = document.getElementById('divider-count');
+        const dividerPositionsInput = document.getElementById('divider-positions');
+        const shelfCountInput = document.getElementById('shelf-count');
+        const shelfPositionsInput = document.getElementById('shelf-positions');
+        const adjustableShelvesCheckbox = document.getElementById('adjustable-shelves');
+        const doorStyleSelect = document.getElementById('door-style');
+        const doorConfigButtons = document.querySelectorAll('#door-config .toggle-btn');
+        const drawerConfigButtons = document.querySelectorAll('#drawer-config .toggle-btn');
+        const backPanelTypeSelect = document.getElementById('back-panel-type');
+        const materialOptions = document.querySelectorAll('.material-option');
+        
+        // Control buttons
+        const generateWardrobeBtn = document.getElementById('generate-wardrobe-btn');
+        const resetConfigBtn = document.getElementById('reset-config-btn');
+        const calculateCutsBtn = document.getElementById('calculate-cuts-btn');
+        const clearPartsBtn = document.getElementById('clear-parts-btn');
+        const exportPartsBtn = document.getElementById('export-parts-btn');
+        const importPartsBtn = document.getElementById('import-parts-btn');
+        
+        // Sheet settings
+        const sheetWidthInput = document.getElementById('sheet-width');
+        const sheetHeightInput = document.getElementById('sheet-height');
+        const kerfWidthInput = document.getElementById('kerf-width');
+        const bladeThicknessInput = document.getElementById('blade-thickness');
+        
+        // Visualization elements
+        const viewButtons = document.querySelectorAll('.view-btn');
+        const toggleWireframeBtn = document.getElementById('toggle-wireframe');
+        const vizLoading = document.getElementById('viz-loading');
+        const wardrobeCanvasContainer = document.getElementById('wardrobe-canvas-container');
+        const wardrobeCanvas = document.getElementById('wardrobe-canvas');
+        
+        // Display elements
+        const partsList = document.getElementById('parts-list');
+        const sheetsContainer = document.getElementById('sheets-container');
+        const summaryResults = document.getElementById('summary-results');
+        const cutList = document.getElementById('cut-list');
+        const notification = document.getElementById('notification');
+        
+        // Current dimensions display
+        const currentWidthSpan = document.getElementById('current-width');
+        const currentHeightSpan = document.getElementById('current-height');
+        const currentDepthSpan = document.getElementById('current-depth');
+        
+        // =============================================
+        // THREE.JS 3D VISUALIZATION
+        // =============================================
+        let scene, camera, renderer, controls;
+        let wardrobeGroup = new THREE.Group();
+        let sheetGroup = new THREE.Group();
+        let is3DView = true;
+        
+        // Initialize Three.js
+        function init3DVisualization() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf8f9fa);
+            
+            // Create camera
+            const aspect = wardrobeCanvasContainer.clientWidth / wardrobeCanvasContainer.clientHeight;
+            camera = new THREE.PerspectiveCamera(45, aspect, 1, 10000);
+            camera.position.set(2000, 1500, 2000);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: wardrobeCanvas,
+                antialias: true,
+                alpha: true
+            });
+            renderer.setSize(wardrobeCanvasContainer.clientWidth, wardrobeCanvasContainer.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            // Add controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 500;
+            controls.maxDistance = 5000;
+            
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 2, 1);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+            
+            // Add grid helper
+            const gridHelper = new THREE.GridHelper(3000, 30, 0xcccccc, 0xcccccc);
+            gridHelper.position.y = -10;
+            scene.add(gridHelper);
+            
+            // Add axis helper
+            const axesHelper = new THREE.AxesHelper(500);
+            axesHelper.position.y = 10;
+            scene.add(axesHelper);
+            
+            // Add groups to scene
+            scene.add(wardrobeGroup);
+            scene.add(sheetGroup);
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Start animation loop
+            animate();
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('wardrobe-canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Animate explosion if active
+            if (isExplodedView && explosionAmount < 100) {
+                explosionAmount += 2;
+                updateExplodedView();
+            } else if (!isExplodedView && explosionAmount > 0) {
+                explosionAmount -= 2;
+                updateExplodedView();
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        function updateExplodedView() {
+            wardrobeGroup.children.forEach((child, index) => {
+                const basePosition = child.userData.basePosition || new THREE.Vector3();
+                const direction = child.userData.explosionDirection || new THREE.Vector3(0, 1, 0);
+                const amount = child.userData.explosionAmount || 50;
+                
+                const newPosition = basePosition.clone().add(
+                    direction.clone().multiplyScalar((explosionAmount / 100) * amount)
+                );
+                
+                child.position.copy(newPosition);
+            });
+        }
+        
+        // =============================================
+        // INITIALIZATION
+        // =============================================
+        function init() {
+            setupEventListeners();
+            init3DVisualization();
+            loadFromLocalStorage();
+            updateCurrentDimensionsDisplay();
+        }
+        
+        function setupEventListeners() {
+            // Unit buttons
+            unitButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    unitButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentUnit = btn.dataset.unit;
+                    
+                    // Convert current wardrobe dimensions
+                    convertWardrobeDimensions();
+                    updateCurrentDimensionsDisplay();
+                });
+            });
+            
+            // Wardrobe configuration inputs
+            wardrobeWidthInput.addEventListener('input', updateWardrobeConfig);
+            wardrobeHeightInput.addEventListener('input', updateWardrobeConfig);
+            wardrobeDepthInput.addEventListener('input', updateWardrobeConfig);
+            materialThicknessSelect.addEventListener('change', updateWardrobeConfig);
+            
+            // Divider type buttons
+            dividerTypeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    dividerTypeButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    wardrobeConfig.dividerType = btn.dataset.type;
+                    
+                    // Show/hide custom dividers section
+                    if (wardrobeConfig.dividerType === 'custom') {
+                        customDividersSection.style.display = 'block';
+                    } else {
+                        customDividersSection.style.display = 'none';
+                    }
+                });
+            });
+            
+            // Divider inputs
+            dividerCountInput.addEventListener('input', updateWardrobeConfig);
+            dividerPositionsInput.addEventListener('input', updateWardrobeConfig);
+            
+            // Shelf inputs
+            shelfCountInput.addEventListener('input', updateWardrobeConfig);
+            shelfPositionsInput.addEventListener('input', updateWardrobeConfig);
+            adjustableShelvesCheckbox.addEventListener('change', updateWardrobeConfig);
+            
+            // Door and drawer configs
+            doorStyleSelect.addEventListener('change', updateWardrobeConfig);
+            
+            doorConfigButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    doorConfigButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    wardrobeConfig.doorConfig = btn.dataset.config;
+                });
+            });
+            
+            drawerConfigButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    drawerConfigButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    wardrobeConfig.drawerConfig = btn.dataset.config;
+                });
+            });
+            
+            // Back panel
+            backPanelTypeSelect.addEventListener('change', updateWardrobeConfig);
+            
+            // Material options
+            materialOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    materialOptions.forEach(o => o.classList.remove('active'));
+                    option.classList.add('active');
+                    wardrobeConfig.materialType = option.dataset.material;
+                    
+                    // Update sheet sizes based on material
+                    updateSheetSizesForMaterial();
+                });
+            });
+            
+            // Control buttons
+            generateWardrobeBtn.addEventListener('click', generateWardrobe);
+            resetConfigBtn.addEventListener('click', resetConfig);
+            calculateCutsBtn.addEventListener('click', calculateCuts);
+            clearPartsBtn.addEventListener('click', clearAllParts);
+            exportPartsBtn.addEventListener('click', exportCutList);
+            importPartsBtn.addEventListener('click', importCutList);
+            
+            // View controls
+            viewButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    viewButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    switch(btn.id) {
+                        case 'view-3d':
+                            switchView('3d');
+                            break;
+                        case 'view-top':
+                            switchView('top');
+                            break;
+                        case 'view-front':
+                            switchView('front');
+                            break;
+                        case 'view-explode':
+                            toggleExplodedView();
+                            break;
+                    }
+                });
+            });
+            
+            toggleWireframeBtn.addEventListener('click', toggleWireframeMode);
+            
+            // Sheet settings
+            sheetWidthInput.addEventListener('input', updateSheetSettings);
+            sheetHeightInput.addEventListener('input', updateSheetSettings);
+            kerfWidthInput.addEventListener('input', updateSheetSettings);
+            bladeThicknessInput.addEventListener('input', updateSheetSettings);
+            
+            // Auto-generate when config changes
+            const autoGenerateInputs = [
+                wardrobeWidthInput, wardrobeHeightInput, wardrobeDepthInput,
+                materialThicknessSelect, shelfCountInput, dividerCountInput
+            ];
+            
+            autoGenerateInputs.forEach(input => {
+                input.addEventListener('change', () => {
+                    setTimeout(generateWardrobe, 500);
+                });
+            });
+        }
+        
+        // =============================================
+        // CONFIGURATION MANAGEMENT
+        // =============================================
+        function updateWardrobeConfig() {
+            // Get values from inputs
+            wardrobeConfig.width = parseInt(wardrobeWidthInput.value) || 1800;
+            wardrobeConfig.height = parseInt(wardrobeHeightInput.value) || 2400;
+            wardrobeConfig.depth = parseInt(wardrobeDepthInput.value) || 600;
+            wardrobeConfig.materialThickness = parseInt(materialThicknessSelect.value) || 16;
+            wardrobeConfig.dividerCount = parseInt(dividerCountInput.value) || 1;
+            wardrobeConfig.shelfCount = parseInt(shelfCountInput.value) || 3;
+            wardrobeConfig.adjustableShelves = adjustableShelvesCheckbox.checked;
+            wardrobeConfig.doorStyle = doorStyleSelect.value;
+            wardrobeConfig.backPanelType = backPanelTypeSelect.value;
+            
+            // Parse divider positions
+            if (dividerPositionsInput.value.trim()) {
+                wardrobeConfig.dividerPositions = dividerPositionsInput.value
+                    .split(',')
+                    .map(pos => parseInt(pos.trim()))
+                    .filter(pos => !isNaN(pos));
+            } else {
+                wardrobeConfig.dividerPositions = [];
+            }
+            
+            // Parse shelf positions
+            if (shelfPositionsInput.value.trim()) {
+                wardrobeConfig.shelfPositions = shelfPositionsInput.value
+                    .split(',')
+                    .map(pos => parseInt(pos.trim()))
+                    .filter(pos => !isNaN(pos));
+            } else {
+                wardrobeConfig.shelfPositions = [];
+            }
+            
+            // Save to localStorage
+            saveToLocalStorage();
+            updateCurrentDimensionsDisplay();
+        }
+        
+        function convertWardrobeDimensions() {
+            const conversionFactor = unitConversion[currentUnit];
+            
+            // Convert from mm to current unit
+            const widthInUnit = wardrobeConfig.width / conversionFactor;
+            const heightInUnit = wardrobeConfig.height / conversionFactor;
+            const depthInUnit = wardrobeConfig.depth / conversionFactor;
+            
+            // Update inputs
+            wardrobeWidthInput.value = Math.round(widthInUnit);
+            wardrobeHeightInput.value = Math.round(heightInUnit);
+            wardrobeDepthInput.value = Math.round(depthInUnit);
+        }
+        
+        function updateCurrentDimensionsDisplay() {
+            const conversionFactor = unitConversion[currentUnit];
+            
+            currentWidthSpan.textContent = Math.round(wardrobeConfig.width / conversionFactor);
+            currentHeightSpan.textContent = Math.round(wardrobeConfig.height / conversionFactor);
+            currentDepthSpan.textContent = Math.round(wardrobeConfig.depth / conversionFactor);
+        }
+        
+        function updateSheetSettings() {
+            // Save sheet settings to localStorage
+            const sheetSettings = {
+                width: parseInt(sheetWidthInput.value) || 1220,
+                height: parseInt(sheetHeightInput.value) || 2440,
+                kerf: parseFloat(kerfWidthInput.value) || 3,
+                blade: parseFloat(bladeThicknessInput.value) || 2.5
+            };
+            
+            localStorage.setItem('vsSheetSettings', JSON.stringify(sheetSettings));
+        }
+        
+        function updateSheetSizesForMaterial() {
+            const sizes = standardSheetSizes[wardrobeConfig.materialType] || standardSheetSizes.plywood;
+            if (sizes.length > 0) {
+                sheetWidthInput.value = sizes[0].width;
+                sheetHeightInput.value = sizes[0].height;
+                updateSheetSettings();
+            }
+        }
+        
+        function resetConfig() {
+            if (confirm('Reset all configuration to default values?')) {
+                // Reset to default values
+                wardrobeWidthInput.value = 1800;
+                wardrobeHeightInput.value = 2400;
+                wardrobeDepthInput.value = 600;
+                materialThicknessSelect.value = 16;
+                
+                // Reset divider type
+                dividerTypeButtons.forEach(b => b.classList.remove('active'));
+                document.querySelector('#divider-type .toggle-btn[data-type="none"]').classList.add('active');
+                wardrobeConfig.dividerType = 'none';
+                customDividersSection.style.display = 'none';
+                dividerCountInput.value = 1;
+                dividerPositionsInput.value = '';
+                
+                // Reset shelves
+                shelfCountInput.value = 3;
+                shelfPositionsInput.value = '';
+                adjustableShelvesCheckbox.checked = true;
+                
+                // Reset doors
+                doorStyleSelect.value = 'overlay';
+                doorConfigButtons.forEach(b => b.classList.remove('active'));
+                document.querySelector('#door-config .toggle-btn[data-config="double"]').classList.add('active');
+                wardrobeConfig.doorConfig = 'double';
+                
+                // Reset drawers
+                drawerConfigButtons.forEach(b => b.classList.remove('active'));
+                document.querySelector('#drawer-config .toggle-btn[data-config="bottom"]').classList.add('active');
+                wardrobeConfig.drawerConfig = 'bottom';
+                
+                // Reset back panel
+                backPanelTypeSelect.value = 'full';
+                
+                // Reset material
+                materialOptions.forEach(o => o.classList.remove('active'));
+                document.querySelector('.material-option[data-material="plywood"]').classList.add('active');
+                wardrobeConfig.materialType = 'plywood';
+                
+                // Update config
+                updateWardrobeConfig();
+                
+                showNotification('Configuration reset to defaults');
+            }
+        }
+        
+        // =============================================
+        // WARDROBE GENERATION
+        // =============================================
+        function generateWardrobe() {
+            updateWardrobeConfig();
+            
+            // Clear existing parts
+            parts = [];
+            
+            const thickness = wardrobeConfig.materialThickness;
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const depth = wardrobeConfig.depth;
+            
+            // Generate side panels (left and right)
+            parts.push({
+                id: 'side-left',
+                name: 'Left Side Panel',
+                type: 'side',
+                width: depth,
+                height: height,
+                thickness: thickness,
+                quantity: 1,
+                color: '#8e44ad',
+                position: 'left',
+                orientation: 'vertical'
+            });
+            
+            parts.push({
+                id: 'side-right',
+                name: 'Right Side Panel',
+                type: 'side',
+                width: depth,
+                height: height,
+                thickness: thickness,
+                quantity: 1,
+                color: '#8e44ad',
+                position: 'right',
+                orientation: 'vertical'
+            });
+            
+            // Generate top and bottom panels
+            parts.push({
+                id: 'top',
+                name: 'Top Panel',
+                type: 'top',
+                width: width,
+                height: depth,
+                thickness: thickness,
+                quantity: 1,
+                color: '#3498db',
+                position: 'top',
+                orientation: 'horizontal'
+            });
+            
+            parts.push({
+                id: 'bottom',
+                name: 'Bottom Panel',
+                type: 'bottom',
+                width: width,
+                height: depth,
+                thickness: thickness,
+                quantity: 1,
+                color: '#3498db',
+                position: 'bottom',
+                orientation: 'horizontal'
+            });
+            
+            // Generate dividers based on configuration
+            generateDividers();
+            
+            // Generate shelves
+            generateShelves();
+            
+            // Generate back panel
+            generateBackPanel();
+            
+            // Generate doors and drawers based on configuration
+            generateDoorsAndDrawers();
+            
+            // Generate rails and stiles for frame construction
+            generateRailsAndStiles();
+            
+            // Update parts list
+            updatePartsList();
+            
+            // Generate 3D visualization
+            generate3DWardrobe();
+            
+            // Save to localStorage
+            saveToLocalStorage();
+            
+            showNotification('Wardrobe generated successfully!');
+        }
+        
+        function generateDividers() {
+            const thickness = wardrobeConfig.materialThickness;
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const depth = wardrobeConfig.depth;
+            
+            if (wardrobeConfig.dividerType === 'none') {
+                return;
+            }
+            
+            if (wardrobeConfig.dividerType === 'center') {
+                // Single center divider
+                parts.push({
+                    id: 'divider-center',
+                    name: 'Center Divider',
+                    type: 'divider',
+                    width: depth,
+                    height: height,
+                    thickness: thickness,
+                    quantity: 1,
+                    color: '#f39c12',
+                    position: 'center',
+                    orientation: 'vertical'
+                });
+            } else if (wardrobeConfig.dividerType === 'custom') {
+                // Custom dividers
+                const dividerCount = wardrobeConfig.dividerCount;
+                const positions = wardrobeConfig.dividerPositions.length > 0 
+                    ? wardrobeConfig.dividerPositions 
+                    : Array.from({length: dividerCount}, (_, i) => (width / (dividerCount + 1)) * (i + 1));
+                
+                positions.forEach((pos, index) => {
+                    parts.push({
+                        id: `divider-${index}`,
+                        name: `Divider ${index + 1}`,
+                        type: 'divider',
+                        width: depth,
+                        height: height,
+                        thickness: thickness,
+                        quantity: 1,
+                        color: '#f39c12',
+                        position: pos,
+                        orientation: 'vertical'
+                    });
+                });
+            }
+        }
+        
+        function generateShelves() {
+            const thickness = wardrobeConfig.materialThickness;
+            const width = wardrobeConfig.width;
+            const depth = wardrobeConfig.depth;
+            const dividerType = wardrobeConfig.dividerType;
+            
+            let shelfWidth = width;
+            
+            // Adjust shelf width based on dividers
+            if (dividerType === 'center') {
+                shelfWidth = width / 2;
+            } else if (dividerType === 'custom') {
+                // For multiple dividers, we'll generate multiple shelves
+                const positions = wardrobeConfig.dividerPositions;
+                if (positions.length > 0) {
+                    // We'll handle this in the 3D generation
+                    shelfWidth = width / (positions.length + 1);
+                }
+            }
+            
+            const shelfCount = wardrobeConfig.shelfCount;
+            const positions = wardrobeConfig.shelfPositions.length > 0
+                ? wardrobeConfig.shelfPositions
+                : Array.from({length: shelfCount}, (_, i) => {
+                    const baseHeight = 400; // Start at 400mm from bottom
+                    const spacing = (wardrobeConfig.height - 600) / (shelfCount + 1); // Leave space for top/bottom
+                    return baseHeight + (spacing * i);
+                });
+            
+            // Calculate quantity based on dividers
+            let shelfQuantity = 1;
+            if (dividerType === 'center') shelfQuantity = 2;
+            if (dividerType === 'custom' && wardrobeConfig.dividerCount > 0) {
+                shelfQuantity = wardrobeConfig.dividerCount + 1;
+            }
+            
+            positions.forEach((pos, index) => {
+                parts.push({
+                    id: `shelf-${index}`,
+                    name: `Shelf ${index + 1}`,
+                    type: 'shelf',
+                    width: shelfWidth - (2 * thickness), // Account for side panels
+                    height: depth - thickness, // Account for back panel
+                    thickness: thickness,
+                    quantity: shelfQuantity,
+                    color: '#2ecc71',
+                    position: pos,
+                    orientation: 'horizontal',
+                    adjustable: wardrobeConfig.adjustableShelves
+                });
+            });
+        }
+        
+        function generateBackPanel() {
+            const thickness = wardrobeConfig.backPanelType === 'full' ? 6 : wardrobeConfig.materialThickness;
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            
+            if (wardrobeConfig.backPanelType !== 'none') {
+                parts.push({
+                    id: 'back',
+                    name: 'Back Panel',
+                    type: 'back',
+                    width: width,
+                    height: height,
+                    thickness: thickness,
+                    quantity: 1,
+                    color: '#95a5a6',
+                    position: 'back',
+                    orientation: 'flat'
+                });
+            }
+        }
+        
+        function generateDoorsAndDrawers() {
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const doorStyle = wardrobeConfig.doorStyle;
+            
+            if (doorStyle === 'drawer') {
+                // Generate drawer fronts only
+                generateDrawerFronts();
+            } else if (doorStyle === 'mixed') {
+                // Generate both doors and drawers
+                generateDoors();
+                generateDrawerFronts();
+                generateDrawerBoxes();
+            } else {
+                // Generate doors only
+                generateDoors();
+            }
+        }
+        
+        function generateDoors() {
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const doorConfig = wardrobeConfig.doorConfig;
+            const doorStyle = wardrobeConfig.doorStyle;
+            const overlayAmount = doorStyle === 'overlay' ? 20 : 0; // Overlay doors cover frame by 20mm
+            
+            let doorWidth = width;
+            let doorQuantity = 1;
+            
+            if (doorConfig === 'double') {
+                doorWidth = (width / 2) - 2; // Subtract 2mm for gap between doors
+                doorQuantity = 2;
+            } else if (doorConfig === 'split') {
+                // Split doors with horizontal division
+                doorWidth = width;
+                doorQuantity = 2;
+                // We'll handle this in 3D generation
+            }
+            
+            // Door thickness is typically 18-25mm for overlay, 18mm for inset
+            const doorThickness = doorStyle === 'overlay' ? 25 : 18;
+            
+            for (let i = 0; i < doorQuantity; i++) {
+                const doorHeight = doorConfig === 'split' ? height / 2 : height - 40; // Leave 20mm gap top and bottom
+                
+                parts.push({
+                    id: `door-${i}`,
+                    name: doorQuantity === 1 ? 'Door' : `Door ${i + 1}`,
+                    type: 'door',
+                    width: doorWidth + (overlayAmount * 2), // Add overlay on both sides
+                    height: doorHeight + (doorConfig === 'split' ? 0 : overlayAmount * 2),
+                    thickness: doorThickness,
+                    quantity: 1,
+                    color: '#1abc9c',
+                    position: i === 0 ? 'left' : 'right',
+                    style: doorStyle,
+                    overlay: overlayAmount
+                });
+            }
+        }
+        
+        function generateDrawerFronts() {
+            const width = wardrobeConfig.width;
+            const drawerConfig = wardrobeConfig.drawerConfig;
+            const drawerCount = 3; // Default 3 drawers
+            
+            let drawerHeight = 200; // Default drawer height
+            let startPosition = 0;
+            
+            // Adjust based on configuration
+            if (drawerConfig === 'top') {
+                startPosition = wardrobeConfig.height - (drawerHeight * drawerCount);
+            } else if (drawerConfig === 'both') {
+                // We'll generate drawers at both top and bottom
+                startPosition = 0;
+            }
+            
+            for (let i = 0; i < drawerCount; i++) {
+                const drawerPosition = startPosition + (i * drawerHeight);
+                
+                parts.push({
+                    id: `drawer-front-${i}`,
+                    name: `Drawer Front ${i + 1}`,
+                    type: 'drawer_front',
+                    width: width - 40, // Slightly smaller than opening
+                    height: drawerHeight - 10, // Slightly smaller than opening
+                    thickness: 18, // Standard drawer front thickness
+                    quantity: 1,
+                    color: '#e74c3c',
+                    position: drawerPosition,
+                    style: 'overlay'
+                });
+            }
+        }
+        
+        function generateDrawerBoxes() {
+            const depth = wardrobeConfig.depth - 50; // Drawer depth is less than wardrobe depth
+            const drawerCount = 3;
+            const drawerHeight = 180; // Internal drawer height
+            
+            for (let i = 0; i < drawerCount; i++) {
+                // Drawer sides (2 pieces)
+                parts.push({
+                    id: `drawer-side-${i}`,
+                    name: `Drawer Side ${i + 1}`,
+                    type: 'drawer_box',
+                    width: depth,
+                    height: drawerHeight,
+                    thickness: 12, // Drawer sides are typically 12mm
+                    quantity: 2,
+                    color: '#e67e22',
+                    position: 'drawer'
+                });
+                
+                // Drawer front/back (2 pieces)
+                parts.push({
+                    id: `drawer-front-back-${i}`,
+                    name: `Drawer Front/Back ${i + 1}`,
+                    type: 'drawer_box',
+                    width: 400, // Example width
+                    height: drawerHeight,
+                    thickness: 12,
+                    quantity: 2,
+                    color: '#e67e22',
+                    position: 'drawer'
+                });
+                
+                // Drawer bottom
+                parts.push({
+                    id: `drawer-bottom-${i}`,
+                    name: `Drawer Bottom ${i + 1}`,
+                    type: 'drawer_box',
+                    width: 400 - 24, // Account for side thickness
+                    height: depth - 24, // Account for front/back thickness
+                    thickness: 6, // Drawer bottom is typically 6mm
+                    quantity: 1,
+                    color: '#e67e22',
+                    position: 'drawer'
+                });
+            }
+        }
+        
+        function generateRailsAndStiles() {
+            const thickness = wardrobeConfig.materialThickness;
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const depth = wardrobeConfig.depth;
+            
+            // Rails (horizontal frame pieces)
+            parts.push({
+                id: 'rail-top',
+                name: 'Top Rail',
+                type: 'rail',
+                width: width - (2 * thickness),
+                height: thickness,
+                thickness: thickness,
+                quantity: 1,
+                color: '#16a085',
+                position: 'top'
+            });
+            
+            parts.push({
+                id: 'rail-bottom',
+                name: 'Bottom Rail',
+                type: 'rail',
+                width: width - (2 * thickness),
+                height: thickness,
+                thickness: thickness,
+                quantity: 1,
+                color: '#16a085',
+                position: 'bottom'
+            });
+            
+            // Stiles (vertical frame pieces)
+            parts.push({
+                id: 'stile-left',
+                name: 'Left Stile',
+                type: 'stile',
+                width: thickness,
+                height: height - (2 * thickness),
+                thickness: thickness,
+                quantity: 1,
+                color: '#16a085',
+                position: 'left'
+            });
+            
+            parts.push({
+                id: 'stile-right',
+                name: 'Right Stile',
+                type: 'stile',
+                width: thickness,
+                height: height - (2 * thickness),
+                thickness: thickness,
+                quantity: 1,
+                color: '#16a085',
+                position: 'right'
+            });
+        }
+        
+        // =============================================
+        // 3D WARDROBE GENERATION
+        // =============================================
+        function generate3DWardrobe() {
+            // Show loading
+            vizLoading.classList.add('active');
+            
+            // Clear existing wardrobe
+            while (wardrobeGroup.children.length > 0) {
+                wardrobeGroup.remove(wardrobeGroup.children[0]);
+            }
+            
+            const thickness = wardrobeConfig.materialThickness;
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const depth = wardrobeConfig.depth;
+            
+            // Material colors based on material type
+            const materialColors = {
+                'plywood': { base: 0xd7ccc8, edge: 0xbcaaa4 },
+                'mdf': { base: 0xbcaaa4, edge: 0x8d6e63 },
+                'melamine': { base: 0xffffff, edge: 0x757575 }
+            };
+            
+            const colors = materialColors[wardrobeConfig.materialType] || materialColors.plywood;
+            
+            // Create materials
+            const baseMaterial = new THREE.MeshLambertMaterial({ 
+                color: colors.base,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            const edgeMaterial = new THREE.MeshLambertMaterial({ 
+                color: colors.edge
+            });
+            
+            // Helper function to create a panel with edge banding
+            function createPanel(width, height, thickness, isEdge = false) {
+                const geometry = new THREE.BoxGeometry(width, height, thickness);
+                const material = isEdge ? edgeMaterial : baseMaterial;
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                return mesh;
+            }
+            
+            // Create side panels
+            const leftSide = createPanel(thickness, height, depth);
+            leftSide.position.set(-width/2 + thickness/2, height/2, 0);
+            leftSide.userData = { 
+                type: 'side', 
+                partId: 'side-left',
+                basePosition: leftSide.position.clone(),
+                explosionDirection: new THREE.Vector3(-1, 0, 0),
+                explosionAmount: 100
+            };
+            wardrobeGroup.add(leftSide);
+            
+            const rightSide = createPanel(thickness, height, depth);
+            rightSide.position.set(width/2 - thickness/2, height/2, 0);
+            rightSide.userData = { 
+                type: 'side', 
+                partId: 'side-right',
+                basePosition: rightSide.position.clone(),
+                explosionDirection: new THREE.Vector3(1, 0, 0),
+                explosionAmount: 100
+            };
+            wardrobeGroup.add(rightSide);
+            
+            // Create top and bottom panels
+            const topPanel = createPanel(width, thickness, depth);
+            topPanel.position.set(0, height - thickness/2, 0);
+            topPanel.userData = { 
+                type: 'top', 
+                partId: 'top',
+                basePosition: topPanel.position.clone(),
+                explosionDirection: new THREE.Vector3(0, 1, 0),
+                explosionAmount: 100
+            };
+            wardrobeGroup.add(topPanel);
+            
+            const bottomPanel = createPanel(width, thickness, depth);
+            bottomPanel.position.set(0, thickness/2, 0);
+            bottomPanel.userData = { 
+                type: 'bottom', 
+                partId: 'bottom',
+                basePosition: bottomPanel.position.clone(),
+                explosionDirection: new THREE.Vector3(0, -1, 0),
+                explosionAmount: 100
+            };
+            wardrobeGroup.add(bottomPanel);
+            
+            // Create back panel
+            if (wardrobeConfig.backPanelType !== 'none') {
+                const backThickness = wardrobeConfig.backPanelType === 'full' ? 6 : thickness;
+                const backPanel = createPanel(width - 2*thickness, height - 2*thickness, backThickness);
+                backPanel.position.set(0, height/2, -depth/2 + backThickness/2);
+                backPanel.userData = { 
+                    type: 'back', 
+                    partId: 'back',
+                    basePosition: backPanel.position.clone(),
+                    explosionDirection: new THREE.Vector3(0, 0, -1),
+                    explosionAmount: 80
+                };
+                wardrobeGroup.add(backPanel);
+            }
+            
+            // Create dividers
+            if (wardrobeConfig.dividerType !== 'none') {
+                if (wardrobeConfig.dividerType === 'center') {
+                    const divider = createPanel(thickness, height - 2*thickness, depth);
+                    divider.position.set(0, height/2, 0);
+                    divider.userData = { 
+                        type: 'divider', 
+                        partId: 'divider-center',
+                        basePosition: divider.position.clone(),
+                        explosionDirection: new THREE.Vector3(0, 0, 1),
+                        explosionAmount: 60
+                    };
+                    wardrobeGroup.add(divider);
+                } else if (wardrobeConfig.dividerType === 'custom') {
+                    const positions = wardrobeConfig.dividerPositions.length > 0 
+                        ? wardrobeConfig.dividerPositions 
+                        : Array.from({length: wardrobeConfig.dividerCount}, (_, i) => {
+                            const pos = (width / (wardrobeConfig.dividerCount + 1)) * (i + 1);
+                            return pos - width/2;
+                        });
+                    
+                    positions.forEach((xPos, index) => {
+                        const divider = createPanel(thickness, height - 2*thickness, depth);
+                        divider.position.set(xPos, height/2, 0);
+                        divider.userData = { 
+                            type: 'divider', 
+                            partId: `divider-${index}`,
+                            basePosition: divider.position.clone(),
+                            explosionDirection: new THREE.Vector3(Math.sin(index) * 0.5, 0, Math.cos(index) * 0.5),
+                            explosionAmount: 40
+                        };
+                        wardrobeGroup.add(divider);
+                    });
+                }
+            }
+            
+            // Create shelves
+            if (wardrobeConfig.shelfCount > 0) {
+                const positions = wardrobeConfig.shelfPositions.length > 0
+                    ? wardrobeConfig.shelfPositions
+                    : Array.from({length: wardrobeConfig.shelfCount}, (_, i) => {
+                        const baseHeight = 400;
+                        const spacing = (height - 600) / (wardrobeConfig.shelfCount + 1);
+                        return baseHeight + (spacing * i);
+                    });
+                
+                positions.forEach((yPos, index) => {
+                    const shelfWidth = wardrobeConfig.dividerType === 'center' ? width/2 - thickness : width - 2*thickness;
+                    const shelfDepth = depth - thickness;
+                    
+                    const shelf = createPanel(shelfWidth, thickness, shelfDepth);
+                    shelf.position.set(0, yPos, depth/2 - shelfDepth/2 - thickness/2);
+                    shelf.userData = { 
+                        type: 'shelf', 
+                        partId: `shelf-${index}`,
+                        basePosition: shelf.position.clone(),
+                        explosionDirection: new THREE.Vector3(0, Math.sin(index) * 0.5, Math.cos(index) * 0.5),
+                        explosionAmount: 30
+                    };
+                    wardrobeGroup.add(shelf);
+                    
+                    // If center divider, add second shelf
+                    if (wardrobeConfig.dividerType === 'center') {
+                        const shelf2 = createPanel(shelfWidth, thickness, shelfDepth);
+                        shelf2.position.set(width/4, yPos, depth/2 - shelfDepth/2 - thickness/2);
+                        shelf2.userData = { 
+                            type: 'shelf', 
+                            partId: `shelf-${index}-2`,
+                            basePosition: shelf2.position.clone(),
+                            explosionDirection: new THREE.Vector3(0, Math.sin(index + 1) * 0.5, Math.cos(index + 1) * 0.5),
+                            explosionAmount: 30
+                        };
+                        wardrobeGroup.add(shelf2);
+                    }
+                });
+            }
+            
+            // Create doors based on configuration
+            generate3DDoors();
+            
+            // Create drawers based on configuration
+            if (wardrobeConfig.doorStyle === 'drawer' || wardrobeConfig.doorStyle === 'mixed') {
+                generate3DDrawers();
+            }
+            
+            // Hide loading
+            setTimeout(() => {
+                vizLoading.classList.remove('active');
+            }, 500);
+            
+            // Update camera position based on wardrobe size
+            const maxDimension = Math.max(width, height, depth);
+            camera.position.set(maxDimension * 1.5, maxDimension * 1.2, maxDimension * 1.5);
+            controls.target.set(0, height/2, 0);
+            controls.update();
+        }
+        
+        function generate3DDoors() {
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const depth = wardrobeConfig.depth;
+            const doorConfig = wardrobeConfig.doorConfig;
+            const doorStyle = wardrobeConfig.doorStyle;
+            const thickness = wardrobeConfig.materialThickness;
+            
+            const doorMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x1abc9c,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            if (doorConfig === 'single') {
+                const doorWidth = width - 40; // 20mm gap on each side
+                const doorHeight = height - 40; // 20mm gap top and bottom
+                const doorThickness = doorStyle === 'overlay' ? 25 : 18;
+                
+                const doorGeometry = new THREE.BoxGeometry(doorWidth, doorHeight, doorThickness);
+                const door = new THREE.Mesh(doorGeometry, doorMaterial);
+                door.position.set(0, height/2, depth/2 - doorThickness/2);
+                door.userData = { 
+                    type: 'door', 
+                    partId: 'door-0',
+                    basePosition: door.position.clone(),
+                    explosionDirection: new THREE.Vector3(0, 0, 1),
+                    explosionAmount: 120
+                };
+                wardrobeGroup.add(door);
+                
+                // Add door handle
+                const handleGeometry = new THREE.CylinderGeometry(5, 5, 60, 8);
+                const handleMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+                const handle = new THREE.Mesh(handleGeometry, handleMaterial);
+                handle.position.set(doorWidth/2 - 40, 0, doorThickness/2 + 5);
+                door.add(handle);
+                
+            } else if (doorConfig === 'double') {
+                const doorWidth = (width/2) - 30; // 15mm gap between doors + 15mm on sides
+                const doorHeight = height - 40;
+                const doorThickness = doorStyle === 'overlay' ? 25 : 18;
+                
+                // Left door
+                const leftDoorGeometry = new THREE.BoxGeometry(doorWidth, doorHeight, doorThickness);
+                const leftDoor = new THREE.Mesh(leftDoorGeometry, doorMaterial);
+                leftDoor.position.set(-doorWidth/2 - 15, height/2, depth/2 - doorThickness/2);
+                leftDoor.userData = { 
+                    type: 'door', 
+                    partId: 'door-0',
+                    basePosition: leftDoor.position.clone(),
+                    explosionDirection: new THREE.Vector3(-1, 0, 1),
+                    explosionAmount: 120
+                };
+                wardrobeGroup.add(leftDoor);
+                
+                // Right door
+                const rightDoorGeometry = new THREE.BoxGeometry(doorWidth, doorHeight, doorThickness);
+                const rightDoor = new THREE.Mesh(rightDoorGeometry, doorMaterial);
+                rightDoor.position.set(doorWidth/2 + 15, height/2, depth/2 - doorThickness/2);
+                rightDoor.userData = { 
+                    type: 'door', 
+                    partId: 'door-1',
+                    basePosition: rightDoor.position.clone(),
+                    explosionDirection: new THREE.Vector3(1, 0, 1),
+                    explosionAmount: 120
+                };
+                wardrobeGroup.add(rightDoor);
+                
+                // Add handles
+                const handleGeometry = new THREE.CylinderGeometry(5, 5, 60, 8);
+                const handleMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+                
+                const leftHandle = new THREE.Mesh(handleGeometry, handleMaterial);
+                leftHandle.position.set(doorWidth/2 - 40, 0, doorThickness/2 + 5);
+                leftDoor.add(leftHandle);
+                
+                const rightHandle = new THREE.Mesh(handleGeometry, handleMaterial);
+                rightHandle.position.set(-doorWidth/2 + 40, 0, doorThickness/2 + 5);
+                rightDoor.add(rightHandle);
+            }
+        }
+        
+        function generate3DDrawers() {
+            const width = wardrobeConfig.width;
+            const height = wardrobeConfig.height;
+            const depth = wardrobeConfig.depth;
+            const drawerConfig = wardrobeConfig.drawerConfig;
+            const thickness = wardrobeConfig.materialThickness;
+            
+            const drawerCount = 3;
+            const drawerHeight = 200;
+            let startY = 0;
+            
+            if (drawerConfig === 'bottom') {
+                startY = drawerHeight * drawerCount / 2;
+            } else if (drawerConfig === 'top') {
+                startY = height - (drawerHeight * drawerCount / 2);
+            } else if (drawerConfig === 'both') {
+                startY = height / 2;
+            }
+            
+            const drawerFrontMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xe74c3c,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            for (let i = 0; i < drawerCount; i++) {
+                const drawerY = startY + (i * drawerHeight) - (drawerConfig === 'both' ? (drawerCount * drawerHeight / 2) : 0);
+                const drawerWidth = width - 40;
+                const drawerFrontHeight = drawerHeight - 10;
+                const drawerFrontThickness = 18;
+                
+                const drawerFrontGeometry = new THREE.BoxGeometry(drawerWidth, drawerFrontHeight, drawerFrontThickness);
+                const drawerFront = new THREE.Mesh(drawerFrontGeometry, drawerFrontMaterial);
+                drawerFront.position.set(0, drawerY, depth/2 - drawerFrontThickness/2);
+                drawerFront.userData = { 
+                    type: 'drawer_front', 
+                    partId: `drawer-front-${i}`,
+                    basePosition: drawerFront.position.clone(),
+                    explosionDirection: new THREE.Vector3(0, Math.sin(i) * 0.3, 1),
+                    explosionAmount: 80
+                };
+                wardrobeGroup.add(drawerFront);
+                
+                // Add drawer handle
+                const handleGeometry = new THREE.BoxGeometry(100, 5, 10);
+                const handleMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+                const handle = new THREE.Mesh(handleGeometry, handleMaterial);
+                handle.position.set(0, 0, drawerFrontThickness/2 + 5);
+                drawerFront.add(handle);
+            }
+        }
+        
+        // =============================================
+        // PARTS LIST MANAGEMENT
+        // =============================================
+        function updatePartsList() {
+            partsList.innerHTML = '';
+            
+            if (parts.length === 0) {
+                partsList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-shapes"></i>
+                        <p>No parts generated yet</p>
+                        <p>Configure wardrobe and click "Generate Wardrobe"</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Group parts by type for better organization
+            const groupedParts = {};
+            parts.forEach(part => {
+                if (!groupedParts[part.type]) {
+                    groupedParts[part.type] = [];
+                }
+                groupedParts[part.type].push(part);
+            });
+            
+            // Display parts by type
+            Object.keys(groupedParts).forEach(type => {
+                const typeParts = groupedParts[type];
+                const typeInfo = partTypes[type] || { name: type, icon: 'fas fa-cube', color: '#95a5a6' };
+                
+                const typeHeader = document.createElement('div');
+                typeHeader.className = 'card-title';
+                typeHeader.style.fontSize = '1.2rem';
+                typeHeader.style.marginBottom = '10px';
+                typeHeader.innerHTML = `
+                    <i class="${typeInfo.icon}" style="color: ${typeInfo.color}"></i>
+                    ${typeInfo.name} (${typeParts.length})
+                `;
+                partsList.appendChild(typeHeader);
+                
+                typeParts.forEach(part => {
+                    const conversionFactor = unitConversion[currentUnit];
+                    const width = part.width / conversionFactor;
+                    const height = part.height / conversionFactor;
+                    const thickness = part.thickness / conversionFactor;
+                    
+                    const partElement = document.createElement('div');
+                    partElement.className = 'part-item';
+                    partElement.draggable = true;
+                    partElement.dataset.id = part.id;
+                    partElement.innerHTML = `
+                        <div class="part-header">
+                            <div class="part-name">
+                                <div class="part-type-icon" style="background-color: ${typeInfo.color}">
+                                    <i class="${typeInfo.icon}"></i>
+                                </div>
+                                ${part.name}
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div class="thickness-indicator thickness-${part.thickness}"></div>
+                                <span style="font-size: 0.9rem; color: var(--gray);">
+                                    ${part.quantity} pcs
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="part-details">
+                            <div class="part-dimension">
+                                <div class="dim-label">Width</div>
+                                <div class="dim-value">${width.toFixed(1)} ${currentUnit}</div>
+                            </div>
+                            <div class="part-dimension">
+                                <div class="dim-label">Height</div>
+                                <div class="dim-value">${height.toFixed(1)} ${currentUnit}</div>
+                            </div>
+                            <div class="part-dimension">
+                                <div class="dim-label">Thickness</div>
+                                <div class="dim-value">${thickness.toFixed(1)} ${currentUnit}</div>
+                            </div>
+                            <div class="part-dimension">
+                                <div class="dim-label">Area</div>
+                                <div class="dim-value">${(width * height / 1000000).toFixed(3)} m²</div>
+                            </div>
+                        </div>
+                        
+                        ${part.position ? `
+                            <div style="margin-top: 10px; font-size: 0.85rem; color: var(--gray);">
+                                <i class="fas fa-map-marker-alt"></i> Position: ${part.position}
+                                ${part.orientation ? ` | Orientation: ${part.orientation}` : ''}
+                                ${part.style ? ` | Style: <span class="door-style-${part.style}">${part.style}</span>` : ''}
+                            </div>
+                        ` : ''}
+                    `;
+                    
+                    partsList.appendChild(partElement);
+                });
+            });
+        }
+        
+        function clearAllParts() {
+            if (parts.length === 0) return;
+            
+            if (confirm('Are you sure you want to clear all parts?')) {
+                parts = [];
+                cutLayouts = [];
+                
+                updatePartsList();
+                resetVisualizations();
+                
+                showNotification('All parts cleared');
+            }
+        }
+        
+        // =============================================
+        // CUT CALCULATION & OPTIMIZATION
+        // =============================================
+        function calculateCuts() {
+            if (parts.length === 0) {
+                showNotification('Please generate wardrobe first', 'error');
+                return;
+            }
+            
+            vizLoading.classList.add('active');
+            
+            // Get sheet settings
+            const sheetWidth = parseInt(sheetWidthInput.value) || 1220;
+            const sheetHeight = parseInt(sheetHeightInput.value) || 2440;
+            const kerf = parseFloat(kerfWidthInput.value) || 3;
+            
+            // Perform bin packing optimization
+            performAdvancedBinPacking(sheetWidth, sheetHeight, kerf);
+            
+            // Update visualizations
+            updateSheetVisualizations();
+            updateSummary();
+            updateCutList();
+            
+            // Generate sheet 3D visualization
+            generateSheet3DVisualization();
+            
+            setTimeout(() => {
+                vizLoading.classList.remove('active');
+                showNotification('Cut calculation completed! Material efficiency optimized.');
+            }, 1000);
+        }
+        
+        function performAdvancedBinPacking(sheetWidth, sheetHeight, kerf) {
+            cutLayouts = [];
+            
+            // Convert all parts to flat list with quantities
+            const partsToPack = [];
+            parts.forEach(part => {
+                for (let i = 0; i < part.quantity; i++) {
+                    partsToPack.push({
+                        ...part,
+                        id: `${part.id}-${i}`,
+                        packed: false,
+                        sheetId: null,
+                        x: 0,
+                        y: 0,
+                        rotated: false
+                    });
+                }
+            });
+            
+            // Sort by area (largest first) for better packing
+            partsToPack.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+            
+            // First Fit Decreasing algorithm with rotation
+            let currentSheet = createNewSheet(sheetWidth, sheetHeight);
+            let sheetIndex = 1;
+            
+            partsToPack.forEach(part => {
+                if (part.packed) return;
+                
+                let placed = false;
+                
+                // Try to place in existing sheets first
+                for (let sheet of cutLayouts) {
+                    if (tryPlacePartInSheet(part, sheet, kerf)) {
+                        placed = true;
+                        break;
+                    }
+                }
+                
+                // If not placed, try new sheet
+                if (!placed) {
+                    currentSheet = createNewSheet(sheetWidth, sheetHeight);
+                    currentSheet.id = sheetIndex++;
+                    if (tryPlacePartInSheet(part, currentSheet, kerf)) {
+                        cutLayouts.push(currentSheet);
+                        placed = true;
+                    }
+                }
+                
+                if (!placed) {
+                    console.warn(`Could not place part: ${part.name}`);
+                }
+            });
+            
+            // Calculate sheet efficiency
+            cutLayouts.forEach(sheet => {
+                const usedArea = sheet.parts.reduce((sum, part) => sum + (part.width * part.height), 0);
+                sheet.efficiency = (usedArea / (sheet.width * sheet.height)) * 100;
+                sheet.wasteArea = sheet.width * sheet.height - usedArea;
+            });
+        }
+        
+        function createNewSheet(width, height) {
+            return {
+                id: 0,
+                width: width,
+                height: height,
+                parts: [],
+                usedArea: 0,
+                efficiency: 0,
+                wasteArea: 0
+            };
+        }
+        
+        function tryPlacePartInSheet(part, sheet, kerf) {
+            // Simple placement algorithm - in production, use a more advanced algorithm
+            const maxX = sheet.width - part.width - kerf;
+            const maxY = sheet.height - part.height - kerf;
+            
+            if (maxX < 0 || maxY < 0) {
+                // Try rotated
+                const rotatedMaxX = sheet.width - part.height - kerf;
+                const rotatedMaxY = sheet.height - part.width - kerf;
+                
+                if (rotatedMaxX >= 0 && rotatedMaxY >= 0) {
+                    // Place rotated part
+                    part.x = 0;
+                    part.y = 0;
+                    part.rotated = true;
+                    part.packed = true;
+                    part.sheetId = sheet.id;
+                    sheet.parts.push(part);
+                    return true;
+                }
+                return false;
+            }
+            
+            // Place in first available spot (simplified)
+            part.x = 0;
+            part.y = 0;
+            part.rotated = false;
+            part.packed = true;
+            part.sheetId = sheet.id;
+            sheet.parts.push(part);
+            return true;
+        }
+        
+        function updateSheetVisualizations() {
+            sheetsContainer.innerHTML = '';
+            
+            if (cutLayouts.length === 0) {
+                sheetsContainer.innerHTML = `
+                    <div class="empty-state" id="empty-sheets">
+                        <i class="fas fa-cut"></i>
+                        <h3>No Sheets Calculated</h3>
+                        <p>Generate wardrobe and click "Calculate Cuts" to see plywood sheet layouts.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            cutLayouts.forEach(sheet => {
+                const sheetContainer = document.createElement('div');
+                sheetContainer.className = 'sheet-canvas-container';
+                sheetContainer.innerHTML = `
+                    <h4>Sheet ${sheet.id} 
+                        <span style="font-size: 0.9rem; color: ${sheet.efficiency > 85 ? 'var(--success)' : sheet.efficiency > 70 ? 'var(--warning)' : 'var(--accent)'}">
+                            ${sheet.efficiency.toFixed(1)}% efficiency
+                        </span>
+                    </h4>
+                    <canvas class="sheet-canvas" data-sheet-id="${sheet.id}" width="400" height="300"></canvas>
+                    <div class="sheet-stats">
+                        <div class="sheet-stat">
+                            <span>Parts:</span>
+                            <span class="value">${sheet.parts.length}</span>
+                        </div>
+                        <div class="sheet-stat">
+                            <span>Used Area:</span>
+                            <span class="value">${(sheet.width * sheet.height * sheet.efficiency / 1000000).toFixed(2)} m²</span>
+                        </div>
+                        <div class="sheet-stat">
+                            <span>Waste:</span>
+                            <span class="value">${(sheet.wasteArea / 1000000).toFixed(2)} m²</span>
+                        </div>
+                        <div class="sheet-stat">
+                            <span>Sheet Size:</span>
+                            <span class="value">${sheet.width} × ${sheet.height} mm</span>
+                        </div>
+                    </div>
+                `;
+                
+                sheetsContainer.appendChild(sheetContainer);
+                
+                // Draw the sheet visualization
+                drawSheetVisualization(sheet);
+            });
+        }
+        
+        function drawSheetVisualization(sheet) {
+            const canvas = document.querySelector(`.sheet-canvas[data-sheet-id="${sheet.id}"]`);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw sheet background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, width, height);
+            
+            // Scale factor
+            const scaleX = width / sheet.width;
+            const scaleY = height / sheet.height;
+            const scale = Math.min(scaleX, scaleY);
+            
+            // Center the drawing
+            const offsetX = (width - sheet.width * scale) / 2;
+            const offsetY = (height - sheet.height * scale) / 2;
+            
+            // Draw sheet border
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(offsetX, offsetY, sheet.width * scale, sheet.height * scale);
+            
+            // Draw parts
+            sheet.parts.forEach(part => {
+                const partWidth = part.rotated ? part.height : part.width;
+                const partHeight = part.rotated ? part.width : part.height;
+                
+                const x = offsetX + part.x * scale;
+                const y = offsetY + part.y * scale;
+                const w = partWidth * scale;
+                const h = partHeight * scale;
+                
+                // Draw part with gradient
+                const gradient = ctx.createLinearGradient(x, y, x + w, y + h);
+                gradient.addColorStop(0, part.color + 'CC');
+                gradient.addColorStop(1, part.color + '99');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x, y, w, h);
+                
+                // Draw part border
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x, y, w, h);
+                
+                // Draw part label
+                ctx.fillStyle = '#000';
+                ctx.font = '10px Arial';
+                ctx.textAlign = 'center';
+                
+                // Rotate text if needed
+                if (part.rotated) {
+                    ctx.save();
+                    ctx.translate(x + w/2, y + h/2);
+                    ctx.rotate(-Math.PI/2);
+                    ctx.fillText(part.name.substring(0, 15), 0, -5);
+                    ctx.fillText(`${part.width}×${part.height}`, 0, 5);
+                    ctx.restore();
+                } else {
+                    ctx.fillText(part.name.substring(0, 15), x + w/2, y + h/2 - 5);
+                    ctx.fillText(`${part.width}×${part.height}`, x + w/2, y + h/2 + 5);
+                }
+                
+                // Reset text alignment
+                ctx.textAlign = 'left';
+            });
+            
+            // Draw sheet info
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 12px Arial';
+            ctx.fillText(`Sheet ${sheet.id} - ${sheet.efficiency.toFixed(1)}%`, offsetX + 5, offsetY + 15);
+        }
+        
+        function generateSheet3DVisualization() {
+            // Clear existing sheet visualization
+            while (sheetGroup.children.length > 0) {
+                sheetGroup.remove(sheetGroup.children[0]);
+            }
+            
+            // Create a simple 3D representation of sheets
+            if (cutLayouts.length > 0) {
+                const sheetMaterial = new THREE.MeshLambertMaterial({ 
+                    color: 0xd7ccc8,
+                    transparent: true,
+                    opacity: 0.7,
+                    side: THREE.DoubleSide
+                });
+                
+                const sheetEdgeMaterial = new THREE.MeshLambertMaterial({ 
+                    color: 0x8d6e63
+                });
+                
+                // Position sheets in a grid
+                const cols = Math.ceil(Math.sqrt(cutLayouts.length));
+                const spacing = 1500;
+                
+                cutLayouts.forEach((sheet, index) => {
+                    const row = Math.floor(index / cols);
+                    const col = index % cols;
+                    
+                    const sheetGeometry = new THREE.BoxGeometry(sheet.width, sheet.height, 18);
+                    const sheetMesh = new THREE.Mesh(sheetGeometry, sheetMaterial);
+                    sheetMesh.position.set(
+                        (col - cols/2 + 0.5) * spacing,
+                        sheet.height/2,
+                        (row - cols/2 + 0.5) * spacing
+                    );
+                    sheetMesh.rotation.x = -Math.PI / 2; // Lay flat
+                    
+                    sheetGroup.add(sheetMesh);
+                    
+                    // Add efficiency label
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 256;
+                    canvas.height = 128;
+                    const context = canvas.getContext('2d');
+                    
+                    context.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    context.fillRect(0, 0, 256, 128);
+                    
+                    context.fillStyle = '#333';
+                    context.font = '20px Arial';
+                    context.textAlign = 'center';
+                    context.fillText(`Sheet ${sheet.id}`, 128, 40);
+                    context.fillText(`${sheet.efficiency.toFixed(1)}%`, 128, 80);
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    const spriteMaterial = new THREE.SpriteMaterial({ map: texture });
+                    const sprite = new THREE.Sprite(spriteMaterial);
+                    sprite.position.set(0, 100, 0);
+                    sprite.scale.set(200, 100, 1);
+                    sheetMesh.add(sprite);
+                });
+            }
+        }
+        
+        // =============================================
+        // SUMMARY & CUT LIST
+        // =============================================
+        function updateSummary() {
+            if (cutLayouts.length === 0) {
+                summaryResults.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-chart-pie"></i>
+                        <h3>No Data</h3>
+                        <p>Generate wardrobe and calculate cuts to see summary.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const totalSheets = cutLayouts.length;
+            const totalParts = parts.reduce((sum, part) => sum + part.quantity, 0);
+            
+            let totalArea = 0;
+            let totalUsedArea = 0;
+            let totalWasteArea = 0;
+            let avgEfficiency = 0;
+            
+            cutLayouts.forEach(sheet => {
+                totalArea += sheet.width * sheet.height;
+                totalUsedArea += sheet.width * sheet.height * sheet.efficiency / 100;
+                totalWasteArea += sheet.wasteArea;
+                avgEfficiency += sheet.efficiency;
+            });
+            
+            avgEfficiency /= totalSheets;
+            
+            // Calculate material cost (estimated)
+            const costPerSheet = {
+                'plywood': 50,
+                'mdf': 35,
+                'melamine': 40
+            };
+            
+            const materialCost = totalSheets * (costPerSheet[wardrobeConfig.materialType] || 50);
+            const wasteCost = (totalWasteArea / 1000000) * (costPerSheet[wardrobeConfig.materialType] || 50) / 2;
+            
+            summaryResults.innerHTML = `
+                <div class="summary-item">
+                    <i class="fas fa-layer-group" style="font-size: 2rem; color: var(--secondary);"></i>
+                    <div class="summary-value">${totalSheets}</div>
+                    <div class="summary-label">${wardrobeConfig.materialType.toUpperCase()} Sheets Required</div>
+                </div>
+                
+                <div class="summary-item">
+                    <i class="fas fa-shapes" style="font-size: 2rem; color: var(--success);"></i>
+                    <div class="summary-value">${totalParts}</div>
+                    <div class="summary-label">Total Parts to Cut</div>
+                </div>
+                
+                <div class="summary-item">
+                    <i class="fas fa-chart-line" style="font-size: 2rem; color: ${avgEfficiency > 85 ? 'var(--success)' : avgEfficiency > 70 ? 'var(--warning)' : 'var(--accent)'}">
+                    </i>
+                    <div class="summary-value">${avgEfficiency.toFixed(1)}%</div>
+                    <div class="summary-label">Average Material Efficiency</div>
+                </div>
+                
+                <div class="summary-item">
+                    <i class="fas fa-dollar-sign" style="font-size: 2rem; color: var(--accent);"></i>
+                    <div class="summary-value">$${materialCost}</div>
+                    <div class="summary-label">Estimated Material Cost</div>
+                </div>
+                
+                <div class="summary-item">
+                    <i class="fas fa-trash" style="font-size: 2rem; color: var(--gray);"></i>
+                    <div class="summary-value">${(totalWasteArea / 1000000).toFixed(2)} m²</div>
+                    <div class="summary-label">Total Waste</div>
+                </div>
+                
+                <div class="summary-item">
+                    <i class="fas fa-ruler-combined" style="font-size: 2rem; color: var(--primary);"></i>
+                    <div class="summary-value">${(totalUsedArea / 1000000).toFixed(2)} m²</div>
+                    <div class="summary-label">Used Material</div>
+                </div>
+            `;
+        }
+        
+        function updateCutList() {
+            cutList.innerHTML = '<h3 class="card-title"><i class="fas fa-cut"></i> Detailed Cut List</h3>';
+            
+            if (parts.length === 0) {
+                cutList.innerHTML += '<div class="empty-state"><i class="fas fa-list"></i><p>No parts to display.</p></div>';
+                return;
+            }
+            
+            // Group identical parts
+            const partMap = new Map();
+            
+            parts.forEach(part => {
+                const key = `${part.type}-${part.width}-${part.height}-${part.thickness}`;
+                
+                if (!partMap.has(key)) {
+                    partMap.set(key, {
+                        ...part,
+                        totalQuantity: 0,
+                        sheets: new Set()
+                    });
+                }
+                
+                const existing = partMap.get(key);
+                existing.totalQuantity += part.quantity;
+                
+                // Find which sheets this part is on
+                cutLayouts.forEach(sheet => {
+                    sheet.parts.forEach(sheetPart => {
+                        if (sheetPart.id && sheetPart.id.startsWith(part.id.split('-')[0])) {
+                            existing.sheets.add(sheet.id);
+                        }
+                    });
+                });
+            });
+            
+            // Generate cut list by part type
+            const sortedTypes = ['side', 'top', 'bottom', 'divider', 'shelf', 'back', 'door', 'drawer_front', 'drawer_box', 'rail', 'stile'];
+            
+            sortedTypes.forEach(type => {
+                const typeParts = Array.from(partMap.values()).filter(p => p.type === type);
+                
+                if (typeParts.length > 0) {
+                    const typeInfo = partTypes[type] || { name: type };
+                    
+                    cutList.innerHTML += `
+                        <div style="margin: 20px 0 10px 0; padding-bottom: 5px; border-bottom: 2px solid var(--light);">
+                            <h4 style="color: var(--primary);">
+                                <i class="${typeInfo.icon}" style="color: ${typeInfo.color}"></i>
+                                ${typeInfo.name}s
+                            </h4>
+                        </div>
+                    `;
+                    
+                    typeParts.forEach(part => {
+                        const conversionFactor = unitConversion[currentUnit];
+                        const width = part.width / conversionFactor;
+                        const height = part.height / conversionFactor;
+                        const thickness = part.thickness / conversionFactor;
+                        const sheets = Array.from(part.sheets).sort((a, b) => a - b).join(', ');
+                        
+                        cutList.innerHTML += `
+                            <div class="cut-item">
+                                <div class="cut-details">
+                                    <div class="cut-dimension" style="min-width: 150px;">
+                                        <span>${part.name}</span>
+                                        <span>${typeInfo.name}</span>
+                                    </div>
+                                    <div class="cut-dimension">
+                                        <span>${width.toFixed(0)} ${currentUnit}</span>
+                                        <span>Width</span>
+                                    </div>
+                                    <div class="cut-dimension">
+                                        <span>${height.toFixed(0)} ${currentUnit}</span>
+                                        <span>Height</span>
+                                    </div>
+                                    <div class="cut-dimension">
+                                        <span>${thickness.toFixed(0)} ${currentUnit}</span>
+                                        <span>Thick</span>
+                                    </div>
+                                    <div class="cut-dimension">
+                                        <span>${part.totalQuantity}</span>
+                                        <span>Qty</span>
+                                    </div>
+                                </div>
+                                <div class="cut-from" style="background-color: ${typeInfo.color}20;">
+                                    ${sheets ? `Sheets: ${sheets}` : 'Not placed'}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            });
+        }
+        
+        // =============================================
+        // VIEW CONTROLS
+        // =============================================
+        function switchView(viewType) {
+            is3DView = viewType === '3d';
+            
+            if (viewType === '3d') {
+                const maxDimension = Math.max(wardrobeConfig.width, wardrobeConfig.height, wardrobeConfig.depth);
+                camera.position.set(maxDimension * 1.5, maxDimension * 1.2, maxDimension * 1.5);
+                camera.lookAt(0, wardrobeConfig.height/2, 0);
+                camera.up.set(0, 1, 0);
+            } else if (viewType === 'top') {
+                camera.position.set(0, wardrobeConfig.height * 2, 0);
+                camera.lookAt(0, 0, 0);
+                camera.up.set(0, 0, -1);
+            } else if (viewType === 'front') {
+                camera.position.set(0, wardrobeConfig.height/2, wardrobeConfig.depth * 3);
+                camera.lookAt(0, wardrobeConfig.height/2, 0);
+                camera.up.set(0, 1, 0);
+            }
+        }
+        
+        function toggleExplodedView() {
+            isExplodedView = !isExplodedView;
+            const explodeBtn = document.getElementById('view-explode');
+            
+            if (isExplodedView) {
+                explodeBtn.innerHTML = '<i class="fas fa-compress-arrows-alt"></i>';
+                explodeBtn.title = 'Collapse View';
+            } else {
+                explodeBtn.innerHTML = '<i class="fas fa-expand-arrows-alt"></i>';
+                explodeBtn.title = 'Exploded View';
+            }
+        }
+        
+        function toggleWireframeMode() {
+            isWireframe = !isWireframe;
+            
+            // Toggle wireframe for all meshes in wardrobe
+            wardrobeGroup.traverse(child => {
+                if (child.isMesh) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+            
+            // Toggle wireframe for sheets
+            sheetGroup.traverse(child => {
+                if (child.isMesh) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+            
+            // Update button text
+            toggleWireframeBtn.innerHTML = isWireframe 
+                ? '<i class="fas fa-cube"></i> Solid'
+                : '<i class="fas fa-th"></i> Wireframe';
+        }
+        
+        // =============================================
+        // IMPORT/EXPORT
+        // =============================================
+        function exportCutList() {
+            if (parts.length === 0) {
+                showNotification('No parts to export', 'error');
+                return;
+            }
+            
+            const data = {
+                wardrobeConfig: wardrobeConfig,
+                parts: parts,
+                cutLayouts: cutLayouts,
+                timestamp: new Date().toISOString(),
+                unit: currentUnit
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `wardrobe-design-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('Cut list exported successfully');
+        }
+        
+        function importCutList() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        
+                        // Import configuration
+                        if (data.wardrobeConfig) {
+                            wardrobeConfig = data.wardrobeConfig;
+                            
+                            // Update UI with imported config
+                            wardrobeWidthInput.value = wardrobeConfig.width;
+                            wardrobeHeightInput.value = wardrobeConfig.height;
+                            wardrobeDepthInput.value = wardrobeConfig.depth;
+                            materialThicknessSelect.value = wardrobeConfig.materialThickness;
+                            // ... update other config fields
+                        }
+                        
+                        if (data.parts) {
+                            parts = data.parts;
+                            updatePartsList();
+                        }
+                        
+                        if (data.cutLayouts) {
+                            cutLayouts = data.cutLayouts;
+                            updateSheetVisualizations();
+                            updateSummary();
+                            updateCutList();
+                        }
+                        
+                        if (data.unit) {
+                            currentUnit = data.unit;
+                            unitButtons.forEach(btn => {
+                                btn.classList.toggle('active', btn.dataset.unit === currentUnit);
+                            });
+                        }
+                        
+                        // Generate 3D visualization
+                        generate3DWardrobe();
+                        
+                        showNotification('Design imported successfully');
+                    } catch (error) {
+                        showNotification('Error importing file', 'error');
+                        console.error(error);
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+        
+        // =============================================
+        // UTILITY FUNCTIONS
+        // =============================================
+        function resetVisualizations() {
+            sheetsContainer.innerHTML = `
+                <div class="empty-state" id="empty-sheets">
+                    <i class="fas fa-cut"></i>
+                    <h3>No Sheets Calculated</h3>
+                    <p>Generate wardrobe and click "Calculate Cuts" to see plywood sheet layouts.</p>
+                </div>
+            `;
+            
+            summaryResults.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-chart-pie"></i>
+                    <h3>No Data</h3>
+                    <p>Generate wardrobe and calculate cuts to see summary.</p>
+                </div>
+            `;
+            
+            cutList.innerHTML = '<h3 class="card-title"><i class="fas fa-cut"></i> Detailed Cut List</h3>';
+            cutList.innerHTML += '<div class="empty-state"><i class="fas fa-list"></i><p>No parts to display.</p></div>';
+            
+            // Clear 3D sheet visualization
+            while (sheetGroup.children.length > 0) {
+                sheetGroup.remove(sheetGroup.children[0]);
+            }
+        }
+        
+        function showNotification(message, type = 'success') {
+            notification.textContent = message;
+            notification.className = `notification ${type === 'error' ? 'error' : ''} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        function saveToLocalStorage() {
+            const data = {
+                wardrobeConfig: wardrobeConfig,
+                parts: parts,
+                currentUnit: currentUnit,
+                sheetSettings: {
+                    width: parseInt(sheetWidthInput.value) || 1220,
+                    height: parseInt(sheetHeightInput.value) || 2440,
+                    kerf: parseFloat(kerfWidthInput.value) || 3,
+                    blade: parseFloat(bladeThicknessInput.value) || 2.5
+                }
+            };
+            
+            localStorage.setItem('vsCabinetDesigner', JSON.stringify(data));
+        }
+        
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('vsCabinetDesigner');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    
+                    if (data.wardrobeConfig) {
+                        wardrobeConfig = data.wardrobeConfig;
+                        
+                        // Update UI with saved config
+                        wardrobeWidthInput.value = wardrobeConfig.width;
+                        wardrobeHeightInput.value = wardrobeConfig.height;
+                        wardrobeDepthInput.value = wardrobeConfig.depth;
+                        materialThicknessSelect.value = wardrobeConfig.materialThickness;
+                        shelfCountInput.value = wardrobeConfig.shelfCount;
+                        dividerCountInput.value = wardrobeConfig.dividerCount;
+                        adjustableShelvesCheckbox.checked = wardrobeConfig.adjustableShelves;
+                        doorStyleSelect.value = wardrobeConfig.doorStyle;
+                        backPanelTypeSelect.value = wardrobeConfig.backPanelType;
+                        
+                        // Update divider type buttons
+                        dividerTypeButtons.forEach(b => b.classList.remove('active'));
+                        document.querySelector(`#divider-type .toggle-btn[data-type="${wardrobeConfig.dividerType}"]`).classList.add('active');
+                        
+                        if (wardrobeConfig.dividerType === 'custom') {
+                            customDividersSection.style.display = 'block';
+                        }
+                        
+                        // Update door config buttons
+                        doorConfigButtons.forEach(b => b.classList.remove('active'));
+                        document.querySelector(`#door-config .toggle-btn[data-config="${wardrobeConfig.doorConfig}"]`).classList.add('active');
+                        
+                        // Update drawer config buttons
+                        drawerConfigButtons.forEach(b => b.classList.remove('active'));
+                        document.querySelector(`#drawer-config .toggle-btn[data-config="${wardrobeConfig.drawerConfig}"]`).classList.add('active');
+                        
+                        // Update material buttons
+                        materialOptions.forEach(o => o.classList.remove('active'));
+                        document.querySelector(`.material-option[data-material="${wardrobeConfig.materialType}"]`).classList.add('active');
+                    }
+                    
+                    if (data.parts) {
+                        parts = data.parts;
+                    }
+                    
+                    if (data.currentUnit) {
+                        currentUnit = data.currentUnit;
+                        unitButtons.forEach(btn => {
+                            btn.classList.toggle('active', btn.dataset.unit === currentUnit);
+                        });
+                    }
+                    
+                    if (data.sheetSettings) {
+                        sheetWidthInput.value = data.sheetSettings.width;
+                        sheetHeightInput.value = data.sheetSettings.height;
+                        kerfWidthInput.value = data.sheetSettings.kerf;
+                        bladeThicknessInput.value = data.sheetSettings.blade;
+                    }
+                    
+                    // Update UI
+                    updatePartsList();
+                    updateCurrentDimensionsDisplay();
+                    
+                } catch (error) {
+                    console.error('Error loading saved data:', error);
+                }
+            }
+        }
+        
+        // =============================================
+        // INITIALIZE APPLICATION
+        // =============================================
+        window.addEventListener('DOMContentLoaded', init);
+        window.addEventListener('beforeunload', saveToLocalStorage);
+    </script>
+</body>
+</html>

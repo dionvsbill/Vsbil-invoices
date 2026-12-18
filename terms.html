@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Service - Vsbil Invoice Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --secondary-color: #f8f9fa;
+            --accent-color: #ff6b35;
+            --text-color: #333;
+            --text-light: #666;
+            --border-color: #ddd;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: #f5f7fa;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: cover;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 1rem;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .content {
+            padding: 3rem 0;
+            background: white;
+        }
+
+        .content-section {
+            margin-bottom: 2.5rem;
+            padding: 2rem;
+            background: var(--secondary-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .content-section h2 {
+            color: var(--primary-color);
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 1.8rem;
+        }
+
+        .content-section h3 {
+            color: var(--text-color);
+            margin: 1.5rem 0 1rem;
+            font-size: 1.4rem;
+        }
+
+        .content-section p {
+            margin-bottom: 1rem;
+            color: var(--text-light);
+        }
+
+        .content-section ul, .content-section ol {
+            margin: 1rem 0 1rem 2rem;
+        }
+
+        .content-section li {
+            margin-bottom: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .content-section strong {
+            color: var(--text-color);
+        }
+
+        .highlight-box {
+            background: rgba(0, 134, 202, 0.1);
+            border-left: 4px solid var(--primary-color);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+
+        .warning-box {
+            background: rgba(255, 107, 53, 0.1);
+            border-left: 4px solid var(--accent-color);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+
+        .toc-nav {
+            position: sticky;
+            top: 20px;
+            background: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .toc-nav h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .toc-nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-nav li {
+            margin-bottom: 0.5rem;
+        }
+
+        .toc-nav a {
+            color: var(--text-light);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: var(--transition);
+        }
+
+        .toc-nav a:hover {
+            color: var(--primary-color);
+            background: rgba(0, 134, 202, 0.1);
+        }
+
+        .footer {
+            background: #2c3e50;
+            color: white;
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-color);
+            text-decoration: underline;
+        }
+
+        .copyright {
+            opacity: 0.8;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        .accept-terms {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, rgba(0, 134, 202, 0.1), rgba(255, 107, 53, 0.1));
+            border-radius: var(--radius);
+        }
+
+        .accept-terms .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: var(--primary-color);
+            color: white;
+            text-decoration: none;
+            border-radius: 30px;
+            font-weight: 600;
+            margin-top: 1rem;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .accept-terms .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .content-section {
+                padding: 1.5rem;
+            }
+            
+            .back-button {
+                position: relative;
+                left: 0;
+                top: 0;
+                transform: none;
+                display: inline-flex;
+                margin-bottom: 1rem;
+            }
+            
+            .toc-nav {
+                position: relative;
+                top: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.5rem 0;
+            }
+            
+            .content {
+                padding: 2rem 0;
+            }
+            
+            .footer-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="./user.html" class="back-button">
+                <i class="fas fa-arrow-left"></i> Back to App
+            </a>
+            <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+            <h1>Terms of Service</h1>
+            <p>Please read these terms carefully before using Vsbil Invoice Management System.</p>
+        </div>
+    </header>
+
+    <main class="content">
+        <div class="container">
+            <div class="toc-nav">
+                <h3><i class="fas fa-list"></i> Table of Contents</h3>
+                <ul>
+                    <li><a href="#agreement"><i class="fas fa-file-contract"></i> 1. Agreement to Terms</a></li>
+                    <li><a href="#eligibility"><i class="fas fa-user-check"></i> 2. Eligibility</a></li>
+                    <li><a href="#account"><i class="fas fa-user-circle"></i> 3. Account Registration</a></li>
+                    <li><a href="#services"><i class="fas fa-concierge-bell"></i> 4. Services Description</a></li>
+                    <li><a href="#fees"><i class="fas fa-credit-card"></i> 5. Fees and Payments</a></li>
+                    <li><a href="#usage"><i class="fas fa-chart-line"></i> 6. Acceptable Use</a></li>
+                    <li><a href="#prohibited"><i class="fas fa-ban"></i> 7. Prohibited Activities</a></li>
+                    <li><a href="#content"><i class="fas fa-copyright"></i> 8. User Content</a></li>
+                    <li><a href="#intellectual"><i class="fas fa-brain"></i> 9. Intellectual Property</a></li>
+                    <li><a href="#termination"><i class="fas fa-power-off"></i> 10. Termination</a></li>
+                    <li><a href="#disclaimer"><i class="fas fa-exclamation-triangle"></i> 11. Disclaimer</a></li>
+                    <li><a href="#liability"><i class="fas fa-balance-scale"></i> 12. Limitation of Liability</a></li>
+                    <li><a href="#indemnification"><i class="fas fa-shield-alt"></i> 13. Indemnification</a></li>
+                    <li><a href="#disputes"><i class="fas fa-gavel"></i> 14. Dispute Resolution</a></li>
+                    <li><a href="#changes"><i class="fas fa-sync-alt"></i> 15. Changes to Terms</a></li>
+                    <li><a href="#contact"><i class="fas fa-envelope"></i> 16. Contact Information</a></li>
+                </ul>
+            </div>
+
+            <div class="content-section" id="agreement">
+                <h2>1. Agreement to Terms</h2>
+                <p>By accessing or using Vsbil Invoice Management System ("the Service"), you agree to be bound by these Terms of Service ("Terms"). If you disagree with any part of the terms, you may not access the Service.</p>
+                
+                <div class="highlight-box">
+                    <p><strong>Important:</strong> These Terms constitute a legally binding agreement between you and Vsbil Inc. ("we," "us," or "our").</p>
+                </div>
+            </div>
+
+            <div class="content-section" id="eligibility">
+                <h2>2. Eligibility</h2>
+                <p>To use the Service, you must:</p>
+                <ul>
+                    <li>Be at least 18 years of age or the age of majority in your jurisdiction</li>
+                    <li>Have the legal capacity to enter into a binding contract</li>
+                    <li>Not be barred from receiving services under applicable law</li>
+                    <li>Use the Service only for legitimate business purposes</li>
+                </ul>
+                
+                <p>By using the Service, you represent and warrant that you meet all eligibility requirements.</p>
+            </div>
+
+            <div class="content-section" id="account">
+                <h2>3. Account Registration</h2>
+                <h3>Account Creation</h3>
+                <p>You must create an account to access most features of the Service. You agree to:</p>
+                <ul>
+                    <li>Provide accurate, current, and complete information</li>
+                    <li>Maintain and promptly update your account information</li>
+                    <li>Maintain the security of your password and account</li>
+                    <li>Accept responsibility for all activities under your account</li>
+                    <li>Notify us immediately of any unauthorized use</li>
+                </ul>
+                
+                <h3>Account Security</h3>
+                <p>You are solely responsible for safeguarding your account credentials. We are not liable for any losses arising from unauthorized access to your account.</p>
+                
+                <div class="warning-box">
+                    <p><strong>Warning:</strong> Do not share your account credentials with anyone. Use strong passwords and enable two-factor authentication if available.</p>
+                </div>
+            </div>
+
+            <div class="content-section" id="services">
+                <h2>4. Services Description</h2>
+                <p>Vsbil provides cloud-based invoice management services including:</p>
+                <ul>
+                    <li>Invoice creation and management</li>
+                    <li>Client and customer management</li>
+                    <li>Payment tracking and reminders</li>
+                    <li>Financial reporting and analytics</li>
+                    <li>Tax calculation and compliance tools</li>
+                    <li>Multi-currency support</li>
+                </ul>
+                
+                <p>We reserve the right to modify, suspend, or discontinue any part of the Service at any time without prior notice.</p>
+            </div>
+
+            <div class="content-section" id="fees">
+                <h2>5. Fees and Payments</h2>
+                <h3>Subscription Plans</h3>
+                <p>The Service is offered under various subscription plans:</p>
+                <ul>
+                    <li><strong>Free Tier:</strong> Limited features for small businesses</li>
+                    <li><strong>Pro Tier:</strong> Advanced features for growing businesses</li>
+                    <li><strong>Business Tier:</strong> Full features for established businesses</li>
+                    <li><strong>Enterprise Tier:</strong> Custom solutions for large organizations</li>
+                </ul>
+                
+                <h3>Payment Terms</h3>
+                <p>By subscribing to a paid plan, you agree to:</p>
+                <ul>
+                    <li>Pay all applicable fees in advance</li>
+                    <li>Provide valid payment information</li>
+                    <li>Authorize recurring charges for subscription renewals</li>
+                    <li>Accept that fees are non-refundable except as required by law</li>
+                </ul>
+                
+                <h3>Price Changes</h3>
+                <p>We may change subscription fees with 30 days' notice. Continued use after price changes constitutes acceptance of new rates.</p>
+            </div>
+
+            <div class="content-section" id="usage">
+                <h2>6. Acceptable Use</h2>
+                <p>You agree to use the Service only for lawful purposes and in accordance with these Terms. You must not:</p>
+                <ul>
+                    <li>Violate any applicable laws or regulations</li>
+                    <li>Infringe upon the rights of others</li>
+                    <li>Interfere with or disrupt the Service</li>
+                    <li>Attempt to gain unauthorized access</li>
+                    <li>Use the Service for fraudulent activities</li>
+                </ul>
+            </div>
+
+            <div class="content-section" id="prohibited">
+                <h2>7. Prohibited Activities</h2>
+                <p>You specifically agree not to:</p>
+                <ul>
+                    <li>Create fake invoices or engage in fraudulent billing</li>
+                    <li>Use the Service for money laundering or illegal transactions</li>
+                    <li>Send spam or unsolicited communications</li>
+                    <li>Upload viruses or malicious code</li>
+                    <li>Reverse engineer or decompile the Service</li>
+                    <li>Use automated systems to access the Service</li>
+                    <li>Share account access with unauthorized users</li>
+                </ul>
+                
+                <div class="warning-box">
+                    <p><strong>Consequences:</strong> Violation of these prohibitions may result in immediate account termination and legal action.</p>
+                </div>
+            </div>
+
+            <div class="content-section" id="content">
+                <h2>8. User Content</h2>
+                <h3>Ownership</h3>
+                <p>You retain ownership of all content you upload to the Service ("User Content"), including invoices, client data, and business information.</p>
+                
+                <h3>License Grant</h3>
+                <p>By uploading User Content, you grant us a worldwide, non-exclusive, royalty-free license to:</p>
+                <ul>
+                    <li>Store, process, and display your content</li>
+                    <li>Use your content to provide the Service</li>
+                    <li>Backup and secure your content</li>
+                    <li>Create aggregated, anonymized data for analytics</li>
+                </ul>
+                
+                <h3>Content Standards</h3>
+                <p>You are solely responsible for your User Content and ensure it:</p>
+                <ul>
+                    <li>Does not violate any laws</li>
+                    <li>Does not infringe intellectual property rights</li>
+                    <li>Is accurate and complete</li>
+                    <li>Complies with applicable tax regulations</li>
+                </ul>
+            </div>
+
+            <div class="content-section" id="intellectual">
+                <h2>9. Intellectual Property</h2>
+                <h3>Our Rights</h3>
+                <p>All rights, title, and interest in the Service, including software, design, trademarks, and documentation, are owned by Vsbil Inc. or our licensors.</p>
+                
+                <h3>Your Rights</h3>
+                <p>We grant you a limited, non-exclusive, non-transferable license to use the Service for your business purposes, subject to these Terms.</p>
+                
+                <h3>Restrictions</h3>
+                <p>You may not:</p>
+                <ul>
+                    <li>Copy, modify, or create derivative works</li>
+                    <li>Distribute, sublicense, or transfer the Service</li>
+                    <li>Remove copyright or proprietary notices</li>
+                    <li>Use our trademarks without permission</li>
+                </ul>
+            </div>
+
+            <div class="content-section" id="termination">
+                <h2>10. Termination</h2>
+                <h3>By You</h3>
+                <p>You may terminate your account at any time by contacting support or using account settings. Termination does not entitle you to refunds.</p>
+                
+                <h3>By Us</h3>
+                <p>We may suspend or terminate your access if:</p>
+                <ul>
+                    <li>You violate these Terms</li>
+                    <li>You fail to pay fees when due</li>
+                    <li>Required by law or court order</li>
+                    <li>You engage in fraudulent activities</li>
+                </ul>
+                
+                <h3>Effect of Termination</h3>
+                <p>Upon termination:</p>
+                <ul>
+                    <li>Your right to use the Service ends immediately</li>
+                    <li>We may delete your data after 30 days</li>
+                    <li>You remain liable for all charges incurred</li>
+                    <li>Sections that should survive will remain in effect</li>
+                </ul>
+            </div>
+
+            <div class="content-section" id="disclaimer">
+                <h2>11. Disclaimer</h2>
+                <p>The Service is provided "as is" and "as available" without warranties of any kind, either express or implied. We disclaim all warranties including:</p>
+                <ul>
+                    <li>Merchantability or fitness for a particular purpose</li>
+                    <li>Non-infringement of third-party rights</li>
+                    <li>Continuous or error-free operation</li>
+                    <li>Accuracy or completeness of content</li>
+                    <li>Security against unauthorized access</li>
+                </ul>
+                
+                <div class="highlight-box">
+                    <p><strong>Note:</strong> We do not provide legal, financial, or tax advice. You should consult with professionals for such matters.</p>
+                </div>
+            </div>
+
+            <div class="content-section" id="liability">
+                <h2>12. Limitation of Liability</h2>
+                <p>To the maximum extent permitted by law, we shall not be liable for:</p>
+                <ul>
+                    <li>Any indirect, incidental, or consequential damages</li>
+                    <li>Loss of profits, revenue, or data</li>
+                    <li>Business interruption or downtime</li>
+                    <li>Costs of substitute goods or services</li>
+                </ul>
+                
+                <p>Our total liability for any claim shall not exceed the amount you paid us in the last 12 months.</p>
+                
+                <div class="warning-box">
+                    <p><strong>Important:</strong> Some jurisdictions do not allow limitations of liability, so these limitations may not apply to you.</p>
+                </div>
+            </div>
+
+            <div class="content-section" id="indemnification">
+                <h2>13. Indemnification</h2>
+                <p>You agree to indemnify and hold harmless Vsbil Inc., its officers, directors, employees, and agents from any claims, damages, or expenses arising from:</p>
+                <ul>
+                    <li>Your use of the Service</li>
+                    <li>Your violation of these Terms</li>
+                    <li>Your infringement of third-party rights</li>
+                    <li>Your violation of applicable laws</li>
+                    <li>Your User Content</li>
+                </ul>
+            </div>
+
+            <div class="content-section" id="disputes">
+                <h2>14. Dispute Resolution</h2>
+                <h3>Governing Law</h3>
+                <p>These Terms are governed by the laws of Ghana, without regard to conflict of law principles.</p>
+                
+                <h3>Arbitration</h3>
+                <p>Any dispute shall be resolved through binding arbitration in Accra, Ghana, in accordance with the Ghana Arbitration Act.</p>
+                
+                <h3>Class Action Waiver</h3>
+                <p>You waive any right to participate in class actions or class arbitrations.</p>
+            </div>
+
+            <div class="content-section" id="changes">
+                <h2>15. Changes to Terms</h2>
+                <p>We may modify these Terms at any time. We will provide notice of material changes by:</p>
+                <ul>
+                    <li>Posting the updated Terms on our website</li>
+                    <li>Sending email notifications to registered users</li>
+                    <li>Displaying notices within the Service</li>
+                </ul>
+                
+                <p>Your continued use after changes constitutes acceptance of the modified Terms.</p>
+            </div>
+
+            <div class="content-section" id="contact">
+                <h2>16. Contact Information</h2>
+                <p>For questions about these Terms, please contact us:</p>
+                <ul>
+                    <li><strong>Email:</strong> legal@vsbil.com</li>
+                    <li><strong>Mail:</strong> Vsbil Inc., Legal Department, 123 Business Street, Accra, Ghana</li>
+                    <li><strong>Phone:</strong> +233 24 123 4567</li>
+                    <li><strong>Hours:</strong> Monday-Friday, 9:00 AM - 5:00 PM GMT</li>
+                </ul>
+            </div>
+
+            <div class="accept-terms">
+                <h3><i class="fas fa-handshake"></i> Agreement Confirmation</h3>
+                <p>By using Vsbil Invoice Management System, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service.</p>
+                
+                <div>
+                    <button class="btn" onclick="window.location.href='./user.html'">
+                        <i class="fas fa-check-circle"></i> I Understand and Agree
+                    </button>
+                    <button class="btn" onclick="window.print()" style="background: var(--text-light); margin-left: 10px;">
+                        <i class="fas fa-print"></i> Print Terms
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <p>Professional Invoice Management System</p>
+            
+            <div class="footer-links">
+                <a href="./index.html">Home</a>
+                <a href="./privacy.html">Privacy Policy</a>
+                <a href="./terms.html">Terms of Service</a>
+                <a href="./contact.html">Contact Us</a>
+                <a href="./support.html">Support</a>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2024 Vsbil Invoice Management System. All rights reserved.</p>
+                <p style="margin-top: 0.5rem; font-size: 0.8rem;">Version 2.1 • Effective December 2024</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Smooth scrolling for TOC links
+        document.addEventListener('DOMContentLoaded', function() {
+            const customLogo = localStorage.getItem('customLogo');
+            const favicon = document.getElementById('dynamicFavicon');
+            
+            if (customLogo) {
+                const logo = document.querySelector('.logo');
+                if (logo) logo.src = customLogo;
+                if (favicon) favicon.href = customLogo;
+                
+                const footerLogo = document.querySelector('.footer img');
+                if (footerLogo) footerLogo.src = customLogo;
+            }
+            
+            // TOC navigation
+            document.querySelectorAll('.toc-nav a').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+                    
+                    if (targetElement) {
+                        // Update active link
+                        document.querySelectorAll('.toc-nav a').forEach(link => {
+                            link.classList.remove('active');
+                        });
+                        this.classList.add('active');
+                        
+                        // Scroll to target
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+            
+            // Highlight current section in TOC while scrolling
+            window.addEventListener('scroll', function() {
+                const sections = document.querySelectorAll('.content-section');
+                const navLinks = document.querySelectorAll('.toc-nav a');
+                
+                let current = '';
+                
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.clientHeight;
+                    
+                    if (scrollY >= (sectionTop - 200)) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${current}`) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+            
+            // Print functionality
+            window.printTerms = function() {
+                window.print();
+            };
+        });
+    </script>
+</body>
+</html>

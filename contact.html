@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Vsbil Invoice Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --secondary-color: #f8f9fa;
+            --accent-color: #ff6b35;
+            --text-color: #333;
+            --text-light: #666;
+            --border-color: #ddd;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .logo {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 1rem;
+            border: 3px solid var(--primary-color);
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary-color);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .back-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .content {
+            padding: 3rem 0;
+        }
+
+        .contact-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .contact-info {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .contact-form {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .section-title {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 1.8rem;
+        }
+
+        .contact-method {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border-radius: var(--radius);
+            background: var(--secondary-color);
+            transition: var(--transition);
+        }
+
+        .contact-method:hover {
+            transform: translateX(10px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .contact-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .contact-details h3 {
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .contact-details p {
+            color: var(--text-light);
+            margin-bottom: 0.3rem;
+        }
+
+        .contact-details a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .contact-details a:hover {
+            text-decoration: underline;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: var(--transition);
+            background: white;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 134, 202, 0.1);
+        }
+
+        textarea.form-control {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 134, 202, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .map-section {
+            margin-top: 3rem;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .map-container {
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-top: 1.5rem;
+            height: 400px;
+            background: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .map-placeholder {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+        }
+
+        .business-hours {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(0, 134, 202, 0.1);
+            border-radius: var(--radius);
+        }
+
+        .hours-list {
+            list-style: none;
+            padding: 0;
+            margin: 1rem 0;
+        }
+
+        .hours-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .hours-list li:last-child {
+            border-bottom: none;
+        }
+
+        .footer {
+            background: rgba(44, 62, 80, 0.95);
+            color: white;
+            padding: 3rem 0;
+            text-align: center;
+            margin-top: 3rem;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-color);
+            text-decoration: underline;
+        }
+
+        .copyright {
+            opacity: 0.8;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 992px) {
+            .contact-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .contact-info,
+            .contact-form,
+            .map-section {
+                padding: 1.5rem;
+            }
+            
+            .back-button {
+                position: relative;
+                left: 0;
+                top: 0;
+                transform: none;
+                display: inline-flex;
+                margin-bottom: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.5rem 0;
+            }
+            
+            .content {
+                padding: 2rem 0;
+            }
+            
+            .footer-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="./user.html" class="back-button">
+                <i class="fas fa-arrow-left"></i> Back to App
+            </a>
+            <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+            <h1>Contact Us</h1>
+            <p>We're here to help! Get in touch with our team for any questions or support.</p>
+        </div>
+    </header>
+
+    <main class="content">
+        <div class="container">
+            <div id="alert" class="alert" style="display: none;"></div>
+
+            <div class="contact-container">
+                <div class="contact-info">
+                    <h2 class="section-title"><i class="fas fa-info-circle"></i> Contact Information</h2>
+                    
+                    <div class="contact-method">
+                        <div class="contact-icon">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Customer Support</h3>
+                            <p><strong>Email:</strong> <a href="mailto:support@vsbil.com">support@vsbil.com</a></p>
+                            <p><strong>Phone:</strong> <a href="tel:+233241234567">+233 24 123 4567</a></p>
+                            <p><strong>Response Time:</strong> Within 24 hours</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-method">
+                        <div class="contact-icon">
+                            <i class="fas fa-sales"></i>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Sales Inquiries</h3>
+                            <p><strong>Email:</strong> <a href="mailto:sales@vsbil.com">sales@vsbil.com</a></p>
+                            <p><strong>Phone:</strong> <a href="tel:+233241234568">+233 24 123 4568</a></p>
+                            <p><strong>For:</strong> Pricing, plans, and demos</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-method">
+                        <div class="contact-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Technical Support</h3>
+                            <p><strong>Email:</strong> <a href="mailto:tech@vsbil.com">tech@vsbil.com</a></p>
+                            <p><strong>Phone:</strong> <a href="tel:+233241234569">+233 24 123 4569</a></p>
+                            <p><strong>For:</strong> Technical issues and bugs</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-method">
+                        <div class="contact-icon">
+                            <i class="fas fa-balance-scale"></i>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Legal & Privacy</h3>
+                            <p><strong>Email:</strong> <a href="mailto:legal@vsbil.com">legal@vsbil.com</a></p>
+                            <p><strong>For:</strong> Legal questions, GDPR, privacy</p>
+                        </div>
+                    </div>
+                    
+                    <div class="business-hours">
+                        <h3><i class="fas fa-clock"></i> Business Hours</h3>
+                        <ul class="hours-list">
+                            <li><span>Monday - Friday</span><span>9:00 AM - 6:00 PM GMT</span></li>
+                            <li><span>Saturday</span><span>10:00 AM - 2:00 PM GMT</span></li>
+                            <li><span>Sunday</span><span>Closed</span></li>
+                            <li><span>Emergency Support</span><span>24/7 via email</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="contact-form">
+                    <h2 class="section-title"><i class="fas fa-paper-plane"></i> Send us a Message</h2>
+                    <form id="contactForm">
+                        <div class="form-group">
+                            <label class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" id="name" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Email Address *</label>
+                            <input type="email" class="form-control" id="email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Subject *</label>
+                            <select class="form-control" id="subject" required>
+                                <option value="">Select a subject</option>
+                                <option value="general">General Inquiry</option>
+                                <option value="support">Technical Support</option>
+                                <option value="sales">Sales Question</option>
+                                <option value="billing">Billing Issue</option>
+                                <option value="feature">Feature Request</option>
+                                <option value="bug">Report a Bug</option>
+                                <option value="partnership">Partnership Opportunity</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Message *</label>
+                            <textarea class="form-control" id="message" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                <input type="checkbox" id="newsletter" checked>
+                                Subscribe to our newsletter for updates and tips
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="submit-btn" id="submitBtn">
+                            <i class="fas fa-paper-plane"></i>
+                            <span>Send Message</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="map-section">
+                <h2 class="section-title"><i class="fas fa-map-marker-alt"></i> Our Location</h2>
+                
+                <div class="contact-method" style="background: transparent; padding: 0 0 1rem 0;">
+                    <div class="contact-icon" style="background: var(--accent-color);">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="contact-details">
+                        <h3>Vsbil Headquarters</h3>
+                        <p><strong>Address:</strong> 123 Business Street, East Legon, Accra, Ghana</p>
+                        <p><strong>Postal Code:</strong> GA-123-4567</p>
+                        <p><strong>Landmark:</strong> Near Accra Mall, Opposite Standard Chartered Bank</p>
+                    </div>
+                </div>
+                
+                <div class="map-container">
+                    <div class="map-placeholder">
+                        <i class="fas fa-map" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
+                        <h3>Interactive Map</h3>
+                        <p>Map loading... In a production environment, this would show Google Maps.</p>
+                        <p style="margin-top: 1rem; font-size: 0.9rem;">
+                            <i class="fas fa-info-circle"></i>
+                            Actual map integration requires Google Maps API key
+                        </p>
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
+                    <a href="https://maps.google.com/?q=123+Business+Street,+Accra,+Ghana" target="_blank" 
+                       style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--primary-color); color: white; text-decoration: none; border-radius: 30px;">
+                        <i class="fas fa-directions"></i> Get Directions
+                    </a>
+                    <button onclick="copyAddress()" 
+                       style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--secondary-color); border: 2px solid var(--border-color); color: var(--text-color); border-radius: 30px; cursor: pointer;">
+                        <i class="fas fa-copy"></i> Copy Address
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <p>Professional Invoice Management System</p>
+            
+            <div class="footer-links">
+                <a href="./index.html">Home</a>
+                <a href="./privacy.html">Privacy Policy</a>
+                <a href="./terms.html">Terms of Service</a>
+                <a href="./contact.html">Contact Us</a>
+                <a href="./support.html">Support</a>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2024 Vsbil Invoice Management System. All rights reserved.</p>
+                <p style="margin-top: 0.5rem; font-size: 0.8rem;">
+                    <i class="fas fa-phone"></i> +233 24 123 4567 • 
+                    <i class="fas fa-envelope"></i> info@vsbil.com
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const customLogo = localStorage.getItem('customLogo');
+            const favicon = document.getElementById('dynamicFavicon');
+            
+            if (customLogo) {
+                const logos = document.querySelectorAll('.logo');
+                logos.forEach(logo => {
+                    if (logo) logo.src = customLogo;
+                });
+                if (favicon) favicon.href = customLogo;
+                
+                const footerLogo = document.querySelector('.footer img');
+                if (footerLogo) footerLogo.src = customLogo;
+            }
+            
+            // Contact form submission
+            const contactForm = document.getElementById('contactForm');
+            const alertDiv = document.getElementById('alert');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            contactForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Get form data
+                const formData = {
+                    name: document.getElementById('name').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    phone: document.getElementById('phone').value.trim(),
+                    subject: document.getElementById('subject').value,
+                    message: document.getElementById('message').value.trim(),
+                    newsletter: document.getElementById('newsletter').checked,
+                    timestamp: new Date().toISOString()
+                };
+                
+                // Validate
+                if (!formData.name || !formData.email || !formData.subject || !formData.message) {
+                    showAlert('Please fill in all required fields.', 'error');
+                    return;
+                }
+                
+                if (!isValidEmail(formData.email)) {
+                    showAlert('Please enter a valid email address.', 'error');
+                    return;
+                }
+                
+                // Show loading
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+                
+                try {
+                    // In a real application, you would send this to your backend
+                    // For demo purposes, we'll simulate an API call
+                    await simulateApiCall(formData);
+                    
+                    // Show success
+                    showAlert('Thank you! Your message has been sent. We\'ll respond within 24 hours.', 'success');
+                    
+                    // Reset form
+                    contactForm.reset();
+                    document.getElementById('newsletter').checked = true;
+                    
+                } catch (error) {
+                    showAlert('Sorry, there was an error sending your message. Please try again or email us directly.', 'error');
+                } finally {
+                    // Reset button
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i><span>Send Message</span>';
+                }
+            });
+            
+            function isValidEmail(email) {
+                const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return re.test(email);
+            }
+            
+            function showAlert(message, type) {
+                alertDiv.textContent = message;
+                alertDiv.className = `alert alert-${type}`;
+                alertDiv.style.display = 'block';
+                
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    alertDiv.style.display = 'none';
+                }, 5000);
+            }
+            
+            function simulateApiCall(data) {
+                return new Promise((resolve) => {
+                    // Simulate network delay
+                    setTimeout(() => {
+                        console.log('Contact form submitted:', data);
+                        
+                        // In a real app, you would:
+                        // 1. Send data to your backend API
+                        // 2. Store in database
+                        // 3. Send email notification
+                        // 4. Create support ticket
+                        
+                        resolve({ success: true });
+                    }, 1500);
+                });
+            }
+            
+            // Copy address to clipboard
+            window.copyAddress = function() {
+                const address = "123 Business Street, East Legon, Accra, Ghana, GA-123-4567";
+                navigator.clipboard.writeText(address).then(() => {
+                    const originalText = event.target.innerHTML;
+                    event.target.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                    event.target.style.background = 'var(--success-color)';
+                    event.target.style.color = 'white';
+                    
+                    setTimeout(() => {
+                        event.target.innerHTML = originalText;
+                        event.target.style.background = 'var(--secondary-color)';
+                        event.target.style.color = 'var(--text-color)';
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Failed to copy: ', err);
+                    alert('Failed to copy address. Please copy manually.');
+                });
+            };
+        });
+    </script>
+</body>
+</html>

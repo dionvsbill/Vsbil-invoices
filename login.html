@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Login — Vsbil</title>
+  <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+  <style>
+    :root {
+      --primary: #0086ca;
+      --primary-dark: #0069a0;
+      --primary-light: #e6f4ff;
+      --secondary: #2d3436;
+      --accent: #ff6b35;
+      --success: #28a745;
+      --warning: #ffc107;
+      --error: #dc3545;
+      --light: #f8f9fa;
+      --dark: #212529;
+      --gray: #6c757d;
+      --gray-light: #adb5bd;
+      --border: #dee2e6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.15);
+      --radius: 16px;
+      --radius-sm: 8px;
+      --radius-lg: 24px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-fast: all 0.2s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI', Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    .login-wrapper {
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+      animation: fadeInUp 0.6s ease-out;
+    }
+
+    .login-card {
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      padding: 48px 40px;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .login-card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-5px);
+    }
+
+    .card-header {
+      text-align: center;
+      margin-bottom: 36px;
+      position: relative;
+    }
+
+    .logo-wrapper {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+
+    .logo-outer {
+      width: 90px;
+      height: 90px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 25px rgba(0, 134, 202, 0.3);
+    }
+
+    .logo-outer::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(45deg, #667eea, #764ba2, #0086ca);
+      border-radius: 50%;
+      z-index: -1;
+      animation: rotate 20s linear infinite;
+    }
+
+    .logo-img {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: white;
+      padding: 4px;
+    }
+
+    .header-title {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-subtitle {
+      color: var(--gray);
+      font-size: 16px;
+      font-weight: 400;
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: var(--light);
+      border-radius: var(--radius-sm);
+      margin-bottom: 30px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 16px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gray);
+      cursor: pointer;
+      transition: var(--transition-fast);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .auth-tab:hover {
+      color: var(--primary);
+      background: rgba(0, 134, 202, 0.05);
+    }
+
+    .auth-tab.active {
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    }
+
+    .auth-tab.active::after {
+      display: none;
+    }
+
+    .tab-icon {
+      font-size: 18px;
+    }
+
+    .auth-form {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .auth-form.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: var(--secondary);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .form-label .optional {
+      color: var(--gray);
+      font-weight: 400;
+      font-size: 12px;
+    }
+
+    .input-container {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gray-light);
+      font-size: 20px;
+      transition: var(--transition-fast);
+      z-index: 1;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 18px 18px 18px 54px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-weight: 500;
+      transition: var(--transition-fast);
+      background: white;
+      color: var(--dark);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(0, 134, 202, 0.15);
+      padding-left: 52px;
+    }
+
+    .form-input:focus + .input-icon {
+      color: var(--primary);
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    .form-input.error {
+      border-color: var(--error);
+      background: #fff5f5;
+    }
+
+    .password-wrapper {
+      position: relative;
+    }
+
+    .password-actions {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .password-toggle {
+      background: none;
+      border: none;
+      color: var(--gray-light);
+      cursor: pointer;
+      font-size: 20px;
+      padding: 6px;
+      border-radius: 4px;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .password-toggle:hover {
+      color: var(--primary);
+      background: rgba(0, 134, 202, 0.1);
+    }
+
+    .password-strength {
+      margin-top: 12px;
+    }
+
+    .strength-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 3px;
+      transition: var(--transition);
+    }
+
+    .strength-text {
+      font-size: 12px;
+      color: var(--gray);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .strength-text.weak { color: var(--error); }
+    .strength-text.fair { color: var(--warning); }
+    .strength-text.good { color: var(--primary); }
+    .strength-text.strong { color: var(--success); }
+
+    .strength-fill.weak { background: var(--error); }
+    .strength-fill.fair { background: var(--warning); }
+    .strength-fill.good { background: var(--primary); }
+    .strength-fill.strong { background: var(--success); }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      margin-bottom: 24px;
+    }
+
+    .remember-me {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--gray);
+      cursor: pointer;
+    }
+
+    .custom-checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-fast);
+    }
+
+    .custom-checkbox.checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .custom-checkbox.checked::after {
+      content: '✓';
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .forgot-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: var(--transition-fast);
+    }
+
+    .forgot-link:hover {
+      color: var(--primary-dark);
+      text-decoration: underline;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: 0.5s;
+    }
+
+    .submit-btn:hover::before {
+      left: 100%;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0, 134, 202, 0.3);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-icon {
+      font-size: 20px;
+    }
+
+    .btn-spinner {
+      animation: spin 1s linear infinite;
+    }
+
+    .social-login {
+      margin: 32px 0;
+    }
+
+    .social-divider {
+      display: flex;
+      align-items: center;
+      margin: 24px 0;
+      color: var(--gray);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .social-divider::before,
+    .social-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .social-divider span {
+      padding: 0 16px;
+    }
+
+    .social-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .social-btn {
+      padding: 16px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: white;
+      color: var(--dark);
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 15px;
+    }
+
+    .social-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .social-btn.google:hover {
+      border-color: #DB4437;
+      color: #DB4437;
+    }
+
+    .social-btn.facebook:hover {
+      border-color: #4267B2;
+      color: #4267B2;
+    }
+
+    .social-icon {
+      font-size: 20px;
+    }
+
+    .social-btn.google .social-icon { color: #DB4437; }
+    .social-btn.facebook .social-icon { color: #4267B2; }
+
+    .messages {
+      margin: 20px 0;
+    }
+
+    .alert {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      animation: slideIn 0.3s ease;
+    }
+
+    .alert-error {
+      background: #fff5f5;
+      border: 1px solid #ffcdd2;
+      color: var(--error);
+    }
+
+    .alert-success {
+      background: #f0fff4;
+      border: 1px solid #c6f6d5;
+      color: var(--success);
+    }
+
+    .alert-warning {
+      background: #fffaf0;
+      border: 1px solid #feebc8;
+      color: #c05621;
+    }
+
+    .alert-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .alert-content {
+      flex: 1;
+    }
+
+    .alert-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .legacy-notice {
+      background: linear-gradient(135deg, #fffaf0, #fff5eb);
+      border: 2px dashed #feebc8;
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      margin: 24px 0;
+      text-align: center;
+    }
+
+    .legacy-notice h4 {
+      color: #c05621;
+      margin-bottom: 8px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .legacy-notice p {
+      color: #805ad5;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-bottom: 16px;
+    }
+
+    .footer-link {
+      color: var(--gray);
+      text-decoration: none;
+      font-size: 14px;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-link:hover {
+      color: var(--primary);
+    }
+
+    .copyright {
+      color: var(--gray-light);
+      font-size: 13px;
+    }
+
+    .login-help {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: white;
+      border-radius: 50%;
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      transition: var(--transition);
+      z-index: 100;
+    }
+
+    .login-help:hover {
+      transform: scale(1.1) rotate(5deg);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .help-icon {
+      font-size: 24px;
+      color: var(--primary);
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 36px 24px;
+      }
+      
+      .header-title {
+        font-size: 28px;
+      }
+      
+      .social-buttons {
+        grid-template-columns: 1fr;
+      }
+      
+      .footer-links {
+        flex-direction: column;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="card-header">
+        <div class="logo-wrapper">
+          <div class="logo-outer">
+            <img src="default-logo.png" alt="Vsbil Logo" class="logo-img" id="siteLogo">
+          </div>
+        </div>
+        <h1 class="header-title">Secure Access</h1>
+        <p class="header-subtitle">Sign in to your Vsbil account</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="modernTab">
+          <i class="fas fa-rocket tab-icon"></i>
+          Modern Login
+        </button>
+        <button class="auth-tab" id="legacyTab">
+          <i class="fas fa-history tab-icon"></i>
+          Legacy Login
+        </button>
+      </div>
+
+      <!-- Modern Login Form -->
+      <form class="auth-form active" id="modernForm">
+        <div class="form-group">
+          <label class="form-label">
+            Email
+            <span class="optional">Modern accounts only</span>
+          </label>
+          <div class="input-container">
+            <i class="fas fa-user input-icon"></i>
+            <input 
+              type="text" 
+              id="modernIdentifier" 
+              class="form-input" 
+              placeholder="Enter your email" 
+              required
+              autocomplete="username"
+              spellcheck="false"
+            >
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-container password-wrapper">
+            <i class="fas fa-lock input-icon"></i>
+            <input 
+              type="password" 
+              id="modernPassword" 
+              class="form-input" 
+              placeholder="Enter your password" 
+              required
+              autocomplete="current-password"
+              spellcheck="false"
+            >
+            <div class="password-actions">
+              <button type="button" class="password-toggle" id="toggleModernPassword" aria-label="Show password">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="form-footer">
+            <label class="remember-me" for="rememberMe">
+              <div class="custom-checkbox" id="rememberCheckbox"></div>
+              <input type="checkbox" id="rememberMe" style="display: none;">
+              <span>Remember me</span>
+            </label>
+            <a href="./forgot-password.html" class="forgot-link">Forgot password?</a>
+          </div>
+        </div>
+
+        <div class="messages" id="modernMessages"></div>
+
+        <button type="submit" class="submit-btn" id="modernSubmitBtn">
+          <i class="fas fa-sign-in-alt btn-icon"></i>
+          <span>Sign In Securely</span>
+        </button>
+
+        <div class="social-login">
+          <div class="social-divider">
+            <span>Or continue with</span>
+          </div>
+          <div class="social-buttons">
+            <button type="button" class="social-btn google" id="googleLoginBtn">
+              <i class="fab fa-google social-icon"></i>
+              Google
+            </button>
+            <button type="button" class="social-btn facebook" id="facebookLoginBtn">
+              <i class="fab fa-facebook-f social-icon"></i>
+              Facebook
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-footer">
+          <p style="margin-bottom: 16px; color: var(--gray);">
+            New to Vsbil? 
+            <a href="./signup.html" style="color: var(--primary); font-weight: 600; text-decoration: none;">
+              Create an account
+            </a>
+          </p>
+          <div class="footer-links">
+            <a href="./invoice-login.html" class="footer-link">
+              <i class="fas fa-file-invoice"></i>
+              Invoice Login
+            </a>
+            <a href="./support.html" class="footer-link">
+              <i class="fas fa-question-circle"></i>
+              Help Center
+            </a>
+            <a href="./privacy.html" class="footer-link">
+              <i class="fas fa-shield-alt"></i>
+              Privacy
+            </a>
+          </div>
+          <p class="copyright">
+            © 2024 Vsbil Invoice System. All rights reserved.
+          </p>
+        </div>
+      </form>
+
+      <!-- Legacy Login Form -->
+      <form class="auth-form" id="legacyForm">
+        <div class="legacy-notice">
+          <h4>
+            <i class="fas fa-exclamation-triangle"></i>
+            Legacy User Notice
+          </h4>
+          <p>For users who created accounts before November 2024</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Username or Phone Number
+            <span class="optional">Legacy format only</span>
+          </label>
+          <div class="input-container">
+            <i class="fas fa-user-circle input-icon"></i>
+            <input 
+              type="text" 
+              id="legacyIdentifier" 
+              class="form-input" 
+              placeholder="Enter username or phone number" 
+              required
+              autocomplete="username"
+              spellcheck="false"
+            >
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-container password-wrapper">
+            <i class="fas fa-key input-icon"></i>
+            <input 
+              type="password" 
+              id="legacyPassword" 
+              class="form-input" 
+              placeholder="Enter your legacy password" 
+              required
+              autocomplete="current-password"
+              spellcheck="false"
+            >
+            <div class="password-actions">
+              <button type="button" class="password-toggle" id="toggleLegacyPassword" aria-label="Show password">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="messages" id="legacyMessages"></div>
+
+        <button type="submit" class="submit-btn" id="legacySubmitBtn">
+          <i class="fas fa-unlock-alt btn-icon"></i>
+          <span>Legacy Sign In</span>
+        </button>
+
+        <div class="auth-footer">
+          <p style="margin-bottom: 16px; color: var(--gray);">
+            Want to upgrade? 
+            <a href="./migrate-account.html" style="color: var(--primary); font-weight: 600; text-decoration: none;">
+              Migrate to modern account
+            </a>
+          </p>
+          <div class="footer-links">
+            <a href="./support.html" class="footer-link">
+              <i class="fas fa-life-ring"></i>
+              Legacy Support
+            </a>
+            <a href="./usermessage.html" class="footer-link">
+              <i class="fas fa-comments"></i>
+              Contact Admin
+            </a>
+          </div>
+          <p class="copyright">
+            Legacy system maintained for backward compatibility
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="login-help" title="Get help with login">
+    <i class="fas fa-question help-icon"></i>
+  </div>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script type="module">
+  import { authService } from './js/auth-service.js';
+
+  // DOM Elements
+  const modernTab = document.getElementById('modernTab');
+  const legacyTab = document.getElementById('legacyTab');
+  const modernForm = document.getElementById('modernForm');
+  const legacyForm = document.getElementById('legacyForm');
+  const modernIdentifier = document.getElementById('modernIdentifier');
+  const modernPassword = document.getElementById('modernPassword');
+  const toggleModernPassword = document.getElementById('toggleModernPassword');
+  const modernSubmitBtn = document.getElementById('modernSubmitBtn');
+  const modernMessages = document.getElementById('modernMessages');
+  const googleLoginBtn = document.getElementById('googleLoginBtn');
+  const facebookLoginBtn = document.getElementById('facebookLoginBtn');
+  const legacyIdentifier = document.getElementById('legacyIdentifier');
+  const legacyPassword = document.getElementById('legacyPassword');
+  const toggleLegacyPassword = document.getElementById('toggleLegacyPassword');
+  const legacySubmitBtn = document.getElementById('legacySubmitBtn');
+  const legacyMessages = document.getElementById('legacyMessages');
+  const rememberCheckbox = document.getElementById('rememberCheckbox');
+  const rememberMe = document.getElementById('rememberMe');
+
+  let currentForm = 'modern';
+  let passwordVisibility = {
+    modern: false,
+    legacy: false
+  };
+
+  // Initialize
+  document.addEventListener('DOMContentLoaded', async () => {
+    // Check auth status using authService
+    const { authenticated, user } = await authService.checkAuth();
+    if (authenticated) {
+      redirectUser(user);
+    }
+
+    // Load remembered username
+    const rememberedUser = localStorage.getItem('vsbil-remembered-user');
+    if (rememberedUser) {
+      modernIdentifier.value = rememberedUser;
+      rememberCheckbox.classList.add('checked');
+      rememberMe.checked = true;
+    }
+
+    // Focus on first input
+    modernIdentifier.focus();
+
+    // Add help button event
+    document.querySelector('.login-help').addEventListener('click', () => {
+      window.open('./support.html', '_blank');
+    });
+  });
+
+  // Tab switching
+  modernTab.addEventListener('click', () => switchTab('modern'));
+  legacyTab.addEventListener('click', () => switchTab('legacy'));
+
+  function switchTab(tab) {
+    currentForm = tab;
+    
+    // Update tabs
+    modernTab.classList.toggle('active', tab === 'modern');
+    legacyTab.classList.toggle('active', tab === 'legacy');
+    
+    // Update forms
+    modernForm.classList.toggle('active', tab === 'modern');
+    legacyForm.classList.toggle('active', tab === 'legacy');
+    
+    // Clear messages
+    clearMessages();
+    
+    // Focus on appropriate input
+    if (tab === 'modern') {
+      modernIdentifier.focus();
+    } else {
+      legacyIdentifier.focus();
+    }
+  }
+
+  // Password visibility toggle
+  toggleModernPassword.addEventListener('click', () => togglePasswordVisibility('modern'));
+  toggleLegacyPassword.addEventListener('click', () => togglePasswordVisibility('legacy'));
+
+  function togglePasswordVisibility(form) {
+    const isModern = form === 'modern';
+    const passwordInput = isModern ? modernPassword : legacyPassword;
+    const toggleButton = isModern ? toggleModernPassword : toggleLegacyPassword;
+    
+    passwordVisibility[form] = !passwordVisibility[form];
+    
+    const type = passwordVisibility[form] ? 'text' : 'password';
+    const icon = passwordVisibility[form] ? 'fa-eye-slash' : 'fa-eye';
+    
+    passwordInput.type = type;
+    toggleButton.innerHTML = `<i class="fas ${icon}"></i>`;
+    toggleButton.setAttribute('aria-label', passwordVisibility[form] ? 'Hide password' : 'Show password');
+  }
+
+  // Remember me checkbox
+  rememberCheckbox.addEventListener('click', () => {
+    rememberCheckbox.classList.toggle('checked');
+    rememberMe.checked = !rememberMe.checked;
+  });
+
+  // Clear messages
+  function clearMessages() {
+    modernMessages.innerHTML = '';
+    legacyMessages.innerHTML = '';
+  }
+
+  // Show message
+  function showMessage(form, message, type = 'error', title = null) {
+    const container = form === 'modern' ? modernMessages : legacyMessages;
+    const icon = type === 'error' ? 'fa-exclamation-circle' : 
+                 type === 'success' ? 'fa-check-circle' : 
+                 'fa-exclamation-triangle';
+    
+    const alertClass = `alert alert-${type}`;
+    
+    const messageHTML = `
+      <div class="${alertClass}">
+        <i class="fas ${icon} alert-icon"></i>
+        <div class="alert-content">
+          ${title ? `<div class="alert-title">${title}</div>` : ''}
+          <div>${message}</div>
+        </div>
+      </div>
+    `;
+    
+    container.innerHTML = messageHTML;
+    
+    // Auto-remove success messages after 5 seconds
+    if (type === 'success') {
+      setTimeout(() => {
+        const alert = container.querySelector('.alert');
+        if (alert) {
+          alert.style.opacity = '0';
+          alert.style.transform = 'translateX(-20px)';
+          setTimeout(() => alert.remove(), 300);
+        }
+      }, 5000);
+    }
+  }
+
+  // Show loading state
+  function setLoading(form, isLoading) {
+    const submitBtn = form === 'modern' ? modernSubmitBtn : legacySubmitBtn;
+    const btnText = form === 'modern' ? 'Sign In Securely' : 'Legacy Sign In';
+    
+    if (isLoading) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <i class="fas fa-spinner btn-spinner btn-icon"></i>
+        <span>Authenticating...</span>
+      `;
+    } else {
+      submitBtn.disabled = false;
+      const icon = form === 'modern' ? 'fa-sign-in-alt' : 'fa-unlock-alt';
+      submitBtn.innerHTML = `
+        <i class="fas ${icon} btn-icon"></i>
+        <span>${btnText}</span>
+      `;
+    }
+  }
+
+  // Redirect user based on type
+  function redirectUser(user) {
+    if (user.is_legacy || !user.auth_user_id) {
+      window.location.href = `./user.html?uid=${user.id}`;
+    } else {
+      // Store user ID in localStorage for set-password page
+      localStorage.setItem('setPasswordUserId', user.id);
+      window.location.href = './user.html';
+    }
+  }
+
+  // Modern form submission - FIXED VERSION
+  modernForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const identifier = modernIdentifier.value.trim();
+    const password = modernPassword.value.trim();
+    
+    if (!identifier || !password) {
+      showMessage('modern', 'Please enter both identifier and password');
+      modernForm.classList.add('shake');
+      setTimeout(() => modernForm.classList.remove('shake'), 500);
+      return;
+    }
+
+    setLoading('modern', true);
+    
+    try {
+      const result = await authService.login(identifier, password);
+      
+      if (result.success) {
+        // Remember username if checked
+        if (rememberMe.checked) {
+          localStorage.setItem('vsbil-remembered-user', identifier);
+        } else {
+          localStorage.removeItem('vsbil-remembered-user');
+        }
+        
+        // Store user data in multiple locations for compatibility
+        if (result.user) {
+          localStorage.setItem('activeUser', JSON.stringify(result.user));
+          localStorage.setItem('vsbil-auth-user', JSON.stringify(result.user));
+          
+          // Store user ID for set-password page
+          localStorage.setItem('setPasswordUserId', result.user.id);
+          
+          // Also store in sessionStorage for immediate access
+          sessionStorage.setItem('currentUser', JSON.stringify(result.user));
+        }
+        
+        showMessage('modern', 'Login successful! Redirecting...', 'success');
+        
+        setTimeout(() => {
+          if (result.requiresPasswordChange) {
+            // Redirect to set-password with user ID
+            window.location.href = `./set-password.html?uid=${result.user.id}`;
+          } else {
+            redirectUser(result.user);
+          }
+        }, 1500);
+        
+      } else {
+        showMessage('modern', result.error);
+        setLoading('modern', false);
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      showMessage('modern', 'An unexpected error occurred. Please try again.');
+      setLoading('modern', false);
+    }
+  });
+
+  // Legacy form submission - FIXED VERSION
+  legacyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const identifier = legacyIdentifier.value.trim();
+    const password = legacyPassword.value.trim();
+    
+    if (!identifier || !password) {
+      showMessage('legacy', 'Please enter both username/phone and password');
+      legacyForm.classList.add('shake');
+      setTimeout(() => legacyForm.classList.remove('shake'), 500);
+      return;
+    }
+
+    setLoading('legacy', true);
+    
+    try {
+      const result = await authService.loginLegacy(identifier, password);
+      
+      if (result.success) {
+        // Store legacy user data
+        if (result.user) {
+          localStorage.setItem('activeUser', JSON.stringify(result.user));
+          
+          // Store user ID for set-password page
+          localStorage.setItem('setPasswordUserId', result.user.id);
+          
+          // Also store in sessionStorage for immediate access
+          sessionStorage.setItem('currentUser', JSON.stringify(result.user));
+        }
+        
+        showMessage('legacy', 'Legacy login successful! Redirecting...', 'success');
+        
+        setTimeout(() => {
+          if (result.requiresPasswordChange) {
+            // Redirect to set-password with user ID
+            window.location.href = `./set-password.html?uid=${result.user.id}`;
+          } else {
+            redirectUser(result.user);
+          }
+        }, 1500);
+        
+      } else {
+        showMessage('legacy', result.error, 'error', result.requiresSupport ? 'Account Issue' : null);
+        setLoading('legacy', false);
+      }
+    } catch (error) {
+      console.error('Legacy login error:', error);
+      showMessage('legacy', 'An unexpected error occurred. Please try again.', 'error', 'System Error');
+      setLoading('legacy', false);
+    }
+  });
+
+  // Social login
+  googleLoginBtn.addEventListener('click', async () => {
+    setLoading('modern', true);
+    const result = await authService.socialLogin('google');
+    setLoading('modern', false);
+    
+    if (!result.success) {
+      showMessage('modern', result.error);
+    }
+  });
+
+  facebookLoginBtn.addEventListener('click', async () => {
+    setLoading('modern', true);
+    const result = await authService.socialLogin('facebook');
+    setLoading('modern', false);
+    
+    if (!result.success) {
+      showMessage('modern', result.error);
+    }
+  });
+
+  // Input validation feedback
+  [modernIdentifier, legacyIdentifier].forEach(input => {
+    input.addEventListener('input', function() {
+      this.classList.remove('error');
+    });
+  });
+
+  [modernPassword, legacyPassword].forEach(input => {
+    input.addEventListener('input', function() {
+      this.classList.remove('error');
+    });
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    // Ctrl + Enter to submit current form
+    if (e.ctrlKey && e.key === 'Enter') {
+      const activeForm = currentForm === 'modern' ? modernForm : legacyForm;
+      activeForm.dispatchEvent(new Event('submit'));
+    }
+    
+    // Tab switching with Alt + 1/2
+    if (e.altKey && e.key === '1') {
+      switchTab('modern');
+    } else if (e.altKey && e.key === '2') {
+      switchTab('legacy');
+    }
+  });
+
+  // Auto-focus password after identifier (for accessibility)
+  modernIdentifier.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !modernPassword.value) {
+      e.preventDefault();
+      modernPassword.focus();
+    }
+  });
+
+  legacyIdentifier.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !legacyPassword.value) {
+      e.preventDefault();
+      legacyPassword.focus();
+    }
+  });
+</script>
+</body>
+</html>

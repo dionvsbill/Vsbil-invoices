@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Base Management - Vsbil</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --accent-color: #ff6b35;
+            --background-color: #f8f9fa;
+            --text-color: #333;
+            --border-color: #ddd;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .search-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .knowledge-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .knowledge-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .knowledge-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        }
+
+        .card-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+        }
+
+        .card-category {
+            font-size: 12px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .card-question {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .tag {
+            background: rgba(255,255,255,0.2);
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .card-body {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-answer {
+            color: var(--text-color);
+            line-height: 1.7;
+        }
+
+        .card-footer {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .usage-count {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            color: var(--primary-color);
+            background: rgba(0,134,202,0.1);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 12px;
+            overflow: hidden;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        textarea.form-control {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .knowledge-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .header-actions {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <i class="fas fa-book"></i>
+                Knowledge Base Management
+            </h1>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="window.location.href='./admin-support.html'">
+                    <i class="fas fa-arrow-left"></i> Back to Admin
+                </button>
+                <button class="btn btn-primary" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i> Add New Entry
+                </button>
+            </div>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search knowledge base...">
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalEntries">0</div>
+                <div class="stat-label">Total Entries</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="activeEntries">0</div>
+                <div class="stat-label">Active Entries</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalUses">0</div>
+                <div class="stat-label">Total Uses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="coverageRate">0%</div>
+                <div class="stat-label">AI Coverage Rate</div>
+            </div>
+        </div>
+        
+        <div class="knowledge-grid" id="knowledgeGrid">
+            <!-- Knowledge entries will be loaded here -->
+        </div>
+    </div>
+    
+    <!-- Add/Edit Modal -->
+    <div id="knowledgeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Knowledge Entry</h3>
+                <button class="action-btn" onclick="closeModal()" style="color: white;">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="knowledgeForm">
+                    <input type="hidden" id="entryId">
+                    
+                    <div class="form-group">
+                        <label for="question">Question *</label>
+                        <input type="text" id="question" class="form-control" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="answer">Answer *</label>
+                        <textarea id="answer" class="form-control" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" class="form-control">
+                            <option value="invoice">Invoice Management</option>
+                            <option value="billing">Billing & Payments</option>
+                            <option value="technical">Technical Support</option>
+                            <option value="account">Account Management</option>
+                            <option value="features">Features & Usage</option>
+                            <option value="general">General</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tags">Tags (comma separated)</label>
+                        <input type="text" id="tags" class="form-control" 
+                               placeholder="e.g., invoice, create, tutorial">
+                        <small>Add relevant keywords for better search</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="isActive" checked>
+                            Active (available for AI responses)
+                        </label>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            Save Entry
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { supabase } from './supabase.js';
+        
+        class KnowledgeBaseManager {
+            constructor() {
+                this.currentUser = JSON.parse(localStorage.getItem('activeUser'));
+                this.init();
+            }
+            
+            async init() {
+                if (!this.currentUser?.is_admin) {
+                    alert('Admin access required');
+                    window.location.href = './login.html';
+                    return;
+                }
+                
+                this.setupEventListeners();
+                await this.loadStats();
+                await this.loadKnowledgeEntries();
+            }
+            
+            async loadStats() {
+                // Total entries
+                const { count: total } = await supabase
+                    .from('support_knowledge')
+                    .select('*', { count: 'exact', head: true });
+                
+                // Active entries
+                const { count: active } = await supabase
+                    .from('support_knowledge')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('is_active', true);
+                
+                // Total usage
+                const { data: usageData } = await supabase
+                    .from('support_knowledge')
+                    .select('usage_count');
+                
+                const totalUses = usageData?.reduce((sum, item) => sum + item.usage_count, 0) || 0;
+                
+                // Coverage rate (simplified)
+                const { data: tickets } = await supabase
+                    .from('support_tickets')
+                    .select('status');
+                
+                const totalTickets = tickets?.length || 1;
+                const aiResolved = tickets?.filter(t => t.status === 'resolved' && t.status.includes('ai')).length || 0;
+                const coverageRate = Math.round((aiResolved / totalTickets) * 100);
+                
+                // Update UI
+                document.getElementById('totalEntries').textContent = total || 0;
+                document.getElementById('activeEntries').textContent = active || 0;
+                document.getElementById('totalUses').textContent = totalUses;
+                document.getElementById('coverageRate').textContent = coverageRate + '%';
+            }
+            
+            async loadKnowledgeEntries() {
+                const { data: entries } = await supabase
+                    .from('support_knowledge')
+                    .select('*')
+                    .order('usage_count', { ascending: false });
+                
+                this.renderEntries(entries || []);
+            }
+            
+            renderEntries(entries) {
+                const grid = document.getElementById('knowledgeGrid');
+                if (!grid) return;
+                
+                grid.innerHTML = entries.map(entry => `
+                    <div class="knowledge-card">
+                        <div class="card-header">
+                            <div class="card-category">${entry.category || 'General'}</div>
+                            <div class="card-question">${this.escapeHtml(entry.question)}</div>
+                            <div class="card-tags">
+                                ${(entry.tags || []).map(tag => `
+                                    <span class="tag">${this.escapeHtml(tag)}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-answer">${this.escapeHtml(entry.answer.substring(0, 200))}...</div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="usage-count">
+                                <i class="fas fa-chart-line"></i>
+                                Used ${entry.usage_count || 0} times
+                            </div>
+                            <div class="card-actions">
+                                <button class="action-btn" onclick="knowledgeManager.editEntry('${entry.id}')" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn" onclick="knowledgeManager.toggleActive('${entry.id}', ${entry.is_active})" 
+                                        title="${entry.is_active ? 'Deactivate' : 'Activate'}">
+                                    <i class="fas ${entry.is_active ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                                </button>
+                                <button class="action-btn" onclick="knowledgeManager.deleteEntry('${entry.id}')" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            async editEntry(entryId) {
+                const { data: entry } = await supabase
+                    .from('support_knowledge')
+                    .select('*')
+                    .eq('id', entryId)
+                    .single();
+                
+                if (entry) {
+                    document.getElementById('entryId').value = entry.id;
+                    document.getElementById('question').value = entry.question;
+                    document.getElementById('answer').value = entry.answer;
+                    document.getElementById('category').value = entry.category || 'general';
+                    document.getElementById('tags').value = (entry.tags || []).join(', ');
+                    document.getElementById('isActive').checked = entry.is_active;
+                    document.getElementById('modalTitle').textContent = 'Edit Entry';
+                    
+                    this.openModal();
+                }
+            }
+            
+            async saveEntry() {
+                const form = document.getElementById('knowledgeForm');
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                    return;
+                }
+                
+                const entryData = {
+                    question: document.getElementById('question').value.trim(),
+                    answer: document.getElementById('answer').value.trim(),
+                    category: document.getElementById('category').value,
+                    tags: document.getElementById('tags').value
+                        .split(',')
+                        .map(tag => tag.trim())
+                        .filter(tag => tag.length > 0),
+                    is_active: document.getElementById('isActive').checked,
+                    updated_at: new Date().toISOString()
+                };
+                
+                const entryId = document.getElementById('entryId').value;
+                
+                if (entryId) {
+                    // Update existing entry
+                    const { error } = await supabase
+                        .from('support_knowledge')
+                        .update(entryData)
+                        .eq('id', entryId);
+                    
+                    if (error) throw error;
+                } else {
+                    // Create new entry
+                    entryData.created_at = new Date().toISOString();
+                    
+                    const { error } = await supabase
+                        .from('support_knowledge')
+                        .insert([entryData]);
+                    
+                    if (error) throw error;
+                }
+                
+                this.closeModal();
+                await this.loadStats();
+                await this.loadKnowledgeEntries();
+            }
+            
+            async toggleActive(entryId, currentStatus) {
+                await supabase
+                    .from('support_knowledge')
+                    .update({
+                        is_active: !currentStatus,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', entryId);
+                
+                await this.loadStats();
+                await this.loadKnowledgeEntries();
+            }
+            
+            async deleteEntry(entryId) {
+                if (!confirm('Are you sure you want to delete this entry?')) return;
+                
+                await supabase
+                    .from('support_knowledge')
+                    .delete()
+                    .eq('id', entryId);
+                
+                await this.loadStats();
+                await this.loadKnowledgeEntries();
+            }
+            
+            openModal() {
+                document.getElementById('knowledgeModal').classList.add('active');
+            }
+            
+            closeModal() {
+                document.getElementById('knowledgeModal').classList.remove('active');
+                document.getElementById('knowledgeForm').reset();
+                document.getElementById('entryId').value = '';
+                document.getElementById('modalTitle').textContent = 'Add Knowledge Entry';
+            }
+            
+            setupEventListeners() {
+                // Form submission
+                document.getElementById('knowledgeForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await this.saveEntry();
+                });
+                
+                // Search
+                document.getElementById('searchInput').addEventListener('input', async (e) => {
+                    await this.searchEntries(e.target.value);
+                });
+            }
+            
+            async searchEntries(query) {
+                if (!query.trim()) {
+                    await this.loadKnowledgeEntries();
+                    return;
+                }
+                
+                const { data: entries } = await supabase
+                    .from('support_knowledge')
+                    .select('*')
+                    .textSearch('question', query)
+                    .order('usage_count', { ascending: false });
+                
+                this.renderEntries(entries || []);
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+        
+        // Initialize manager
+        window.knowledgeManager = new KnowledgeBaseManager();
+        
+        // Helper functions for inline onclick handlers
+        window.openAddModal = () => {
+            knowledgeManager.closeModal(); // Clear form first
+            knowledgeManager.openModal();
+        };
+        
+        window.closeModal = () => {
+            knowledgeManager.closeModal();
+        };
+    </script>
+</body>
+</html>

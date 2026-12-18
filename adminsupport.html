@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vsbil Admin Invoice Support</title>
+  <link rel="icon" href="default-logo.png" id="dynamicFavicon" />
+  <link rel="stylesheet" href="css/adminsupport.css" />
+  <link rel="stylesheet" href="css/admin.css" type="text/css" media="all" />
+  <style>
+    :root {
+      --primary-color: #0086ca;
+      --accent-color: #f2f5f8;
+      --text-color: #333;
+    }
+
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: var(--accent-color);
+      color: var(--text-color);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--primary-color);
+      padding: 1rem 2rem;
+      color: white;
+    }
+
+    header .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    header img {
+      max-height: 40px;
+      border-radius: 4px;
+      background: white;
+      padding: 0.25rem;
+    }
+
+    header h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    #toggleSidebar {
+      font-size: 1.4rem;
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+    }
+
+    .support-badge {
+      background: #fff;
+      color: var(--primary-color);
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      font-weight: bold;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+    }
+
+   /* aside {
+      background: white;
+      border-right: 1px solid #ddd;
+      padding: 1rem;
+      width: 220px;
+      height: calc(100vh - 60px);
+      position: fixed;
+      top: 60px;
+      left: 0;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+      z-index: 10;
+    }
+
+    aside.visible {
+      transform: translateX(0);
+    }
+
+    aside a {
+      display: block;
+      margin-bottom: 1rem;
+      color: #333;
+      text-decoration: none;
+      font-weight: 500;
+    }*/
+
+    main {
+      padding: 2rem;
+      margin-left: 0;
+    }
+
+    section {
+      margin-bottom: 2rem;
+      background: #fff;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    h3 {
+      margin-top: 0;
+      color: var(--primary-color);
+    }
+
+    input[type="text"],
+    input[type="datetime-local"],
+    select {
+      padding: 0.7rem;
+      width: 100%;
+      margin-top: 0.5rem;
+      margin-bottom: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: var(--accent-color);
+    }
+
+    button {
+      background: var(--primary-color);
+      color: white;
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0071b2;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: #777;
+    }
+
+    @media (min-width: 768px) {
+      main {
+        margin-left: 220px;
+      }
+
+      aside {
+        transform: translateX(0);
+      }
+    }
+  </style>
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <button id="toggleSidebar" onclick="openMenu()">☰</button>
+      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <h2 id="adminName">Admin Support</h2>
+    </div>
+    <div class="support-badge" id="supportButton" data-count="0">📨 New Requests</div>
+  </header>
+
+  <aside id="sidebar" class="collapsed">
+  <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+<a href="admin.html">🤵 Admin Dashboard</a>
+  <a class="recent" href="adminsupport.html">📨 Support Requests</a>
+  <a href="adminaccounts.html">👥 Admin Accounts</a>
+  <a href="adminlogs.html">🧾 Admin Logs</a>
+  <button onclick="openAddUserModal()">➕ Add User</button>
+  <button onclick="switchRole()">🔁 Switch Role</button>
+  <a href="./users.html">👥 Manage Users</a>
+  <a href="./adminreset.html">🔑 admin reset</a>
+  <a href="./adminbanner.html">📣 System Banners</a>
+  
+</aside>
+
+  <main>
+    <section>
+      <h3>🔧 Invoice Support Panel</h3>
+      <label for="invoiceIdInput">Invoice ID:</label><br />
+      <input type="text" id="invoiceIdInput" placeholder="Enter invoice ID..." />
+      <button onclick="fetchSupportRequests()">Find Requests</button>
+      <div id="results"></div>
+    </section>
+
+    <section>
+      <h3>👤 User Identity Lookup</h3>
+      <label for="userIdInput">User ID:</label><br />
+      <input type="text" id="userIdInput" placeholder="Enter user ID..." />
+      <button onclick="lookupUser()">Find User</button>
+      <div id="userInfo"></div>
+    </section>
+    
+    <section id="supportPanel" class="hidden">
+      <h3>📨 Support Requests</h3>
+      <input id="supportSearch" placeholder="Search by user or invoice name" />
+      <ul id="supportResults"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>© <span id="year"></span> Vsbil — Admin Panel</p>
+  </footer>
+
+  <div id="toastContainer"></div>
+
+  <script type="module">
+    import { supabase } from './js/supabase.js';
+
+    const admin = JSON.parse(localStorage.getItem('adminUser'));
+    if (!admin) location.href = 'adminlogin.html';
+
+    const uid = new URLSearchParams(location.search).get('uid');
+    const logoEl = document.getElementById('adminLogo');
+    const nameEl = document.getElementById('adminName');
+    const faviconEl = document.getElementById('dynamicFavicon');
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    if (uid) {
+      const { data: user } = await supabase
+        .from('users')
+        .select('full_name, logo_url')
+        .eq('id', uid)
+        .maybeSingle();
+
+      if (user) {
+        nameEl.textContent = user.full_name || 'Admin Support';
+        if (user.logo_url) {
+          logoEl.src = user.logo_url;
+          faviconEl.href = user.logo_url;
+        }
+      }
+    }
+  </script>
+
+  <!--<script>
+    const toggleBtn = document.getElementById('toggleSidebar');
+    const sidebar = document.getElementById('sidebar');
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('visible');
+    });
+  </script>-->
+  <<script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+  <script type="module" src="js/adminsupport.js"></script>
+</body>
+</html>

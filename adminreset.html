@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Password Reset Requests — Admin</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
+  <style>
+    
+    .request-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+    
+    .request-list li {
+      background: var(--accent-color, #f8f9fc);
+      border-left: 5px solid var(--primary-color, #4a90e2);
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    .request-list strong {
+      font-size: 1.1rem;
+      color: #2c3e50;
+    }
+    
+    .request-list em {
+      font-size: 0.9rem;
+      color: #666;
+    }
+    
+    .request-list button {
+      margin-top: 0.75rem;
+      margin-right: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    
+    .request-list button.approve {
+      background-color: #4CAF50;
+      color: white;
+    }
+    
+    .request-list button.deny {
+      background-color: #f44336;
+      color: white;
+    }
+    
+    .request-list button:hover {
+      opacity: 0.9;
+    }
+    
+    #toast {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary-color, #4a90e2);
+      color: white;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 999;
+    }
+  </style>
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
+      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <h2 id="adminName">Vsbil</h2>
+    </div>
+    <div>
+      <button onclick="uploadAdminLogo()">🖼️ Logo</button>
+      <button onclick="editAdminName()">✏️ Name</button>
+      <button id="toggleDarkMode">🌓</button>
+      <button id="openMessagesBtn">
+        💬 Messages <span id="indexUnreadBadge">0</span>
+        
+      </button>
+      <div id="notificationPanel" class="hidden" style="position:absolute; top:60px; right:20px; background:white; border:1px solid #ccc; border-radius:6px; width:300px; box-shadow:0 4px 8px rgba(0,0,0,0.1); z-index:1000;">
+        <h4 style="margin:0; padding:0.75rem; background:#0086ca; color:white; border-top-left-radius:6px; border-top-right-radius:6px;">🔔 Notifications</h4>
+        <ul id="notificationList" style="list-style:none; margin:0; padding:0.5rem;"></ul>
+      </div>
+      
+      
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+  
+  <aside id="sidebar" class="collapsed">
+    <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+    <a href="admin.html">🤵 Admin Dashboard</a>
+    <a href="adminsupport.html">📨 Support Requests</a>
+    <a href="adminaccounts.html">👥 Admin Accounts</a>
+    <a href="adminlogs.html">🧾 Admin Logs</a>
+    <a href="adminsignup.html">➕ Add Admin</a>
+    <button onclick="switchRole()">🔁 Switch Role</button>
+    <a href="./users.html">👥 Manage Users</a>
+    <a href="admin-ban-lift.html"> 🚫 <span>Ban Lift Requests</span>
+      <span class="counter" id="pending-requests-counter">0</span>
+    </a>
+    <a class="recent" href="./adminreset.html">🔑 <span>Reset Requests</span>
+      <span class="counter" id="pending-reset-requests-counter">0</span>
+    </a>
+    <a href="./adminbanner.html">📣 System Banners</a>
+    <a href="./adminmessage.html">💬 chat users <span id="adminUnreadBadge">0</span></a>
+    
+  </aside>
+  
+  <main id="mainContent" class="full">
+    <h2>Password Reset Requests</h2>
+    <ul id="resetList" class="request-list"></ul>
+  </main>
+  
+  <footer>
+    <p>© <span id="year"></span> <span id="footerName">Dellpower Electricals</span> — Admin Panel</p>
+  </footer>
+  
+  <div id="toast"></div>
+<script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+<script type="module" src="js/chat/all-counter.js"></script>
+<script type="module" src="js/admin-reset-requests.js"></script>
+</body>
+
+</html>

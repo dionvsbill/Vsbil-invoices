@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Users Overview — Superadmin</title>
+  <link rel="stylesheet" href="css/admin.css" />
+  <style>
+    :root {
+      --primary-color: #0086ca;
+      --accent-color: #f2f5f8;
+      --text-color: #333;
+    }
+    
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--accent-color);
+      color: var(--text-color);
+    }
+    
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: var(--primary-color);
+      color: var(--accent-color);
+    }
+    
+    header h2 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+    
+    header img {
+      height: 40px;
+    }
+    
+    header button {
+      background: var(--accent-color);
+      color: var(--primary-color);
+      border: none;
+      padding: 0.5rem 1rem;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    main {
+      padding: 2rem;
+    }
+    
+    #searchUser {
+      width: 100%;
+      max-width: 400px;
+      padding: 0.6rem;
+      margin-bottom: 1rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    
+    #userSummary {
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+    
+    .filter-bar {
+      margin-bottom: 1.5rem;
+    }
+    
+    .filter-bar button {
+      background: var(--primary-color);
+      color: var(--accent-color);
+      border: none;
+      padding: 6px 12px;
+      margin-right: 8px;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    
+    .filter-bar button:hover {
+      background: #0068a3;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    th {
+      background: var(--primary-color);
+      color: var(--accent-color);
+      padding: 0.75rem;
+      text-align: left;
+      font-weight: bold;
+    }
+    
+    td {
+      padding: 0.7rem;
+      border-top: 1px solid #eee;
+    }
+    
+    .user-row:hover {
+      background-color: var(--accent-color);
+      cursor: pointer;
+    }
+    
+    .status-banned {
+      color: crimson;
+      font-weight: bold;
+    }
+    
+    .status-active {
+      color: green;
+      font-weight: bold;
+    }
+    
+    .status-pending {
+      color: orange;
+      font-weight: bold;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    
+    .badge.orange {
+      background: orange;
+      color: white;
+    }
+    
+    .badge.red {
+      background: crimson;
+      color: white;
+    }
+    
+    .badge.gray {
+      background: #999;
+      color: white;
+    }
+    
+    @media (max-width: 768px) {
+      
+      th,
+      td {
+        font-size: 0.85rem;
+        padding: 0.6rem;
+      }
+    }
+    
+    .logo-thumb {
+      height: 32px;
+      width: 32px;
+      border-radius: 4px;
+      object-fit: cover;
+    }
+    
+    .verified svg {
+      width: 16px;
+      height: 16px;
+      fill: #0086ca
+        /*#00f2ea;*/
+      ;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+    input{
+font-size: 16px;
+}
+  </style>
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+
+<body>
+ <header>
+  <div class="brand">
+    <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
+    <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+    <h2 id="adminName">Vsbil</h2>
+  </div>
+  <div>
+    <button onclick="uploadAdminLogo()">🖼️ Logo</button>
+    <button onclick="editAdminName()">✏️ Name</button>
+    <button id="toggleDarkMode">🌓</button>
+    <button id="openMessagesBtn">
+      💬 Messages <span id="indexUnreadBadge">0</span>
+      
+    </button>
+    <div id="notificationPanel" class="hidden" style="position:absolute; top:60px; right:20px; background:white; border:1px solid #ccc; border-radius:6px; width:300px; box-shadow:0 4px 8px rgba(0,0,0,0.1); z-index:1000;">
+      <h4 style="margin:0; padding:0.75rem; background:#0086ca; color:white; border-top-left-radius:6px; border-top-right-radius:6px;">🔔 Notifications</h4>
+      <ul id="notificationList" style="list-style:none; margin:0; padding:0.5rem;"></ul>
+    </div>
+    
+    
+    <button onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<aside id="sidebar" class="collapsed">
+  <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+  <a href="admin.html">🤵 Admin Dashboard</a>
+  <a href="adminsupport.html">📨 Support Requests</a>
+  <a href="adminaccounts.html">👥 Admin Accounts</a>
+  <a href="adminlogs.html">🧾 Admin Logs</a>
+  <a href="adminsignup.html">➕ Add Admin</a>
+  <button onclick="switchRole()">🔁 Switch Role</button>
+  <a class="recent" href="./users.html">👥 Manage Users</a>
+  <a href="admin-ban-lift.html"> 🚫 <span>Ban Lift Requests</span>
+    <span class="counter" id="pending-requests-counter">0</span>
+  </a>
+  <a href="./adminreset.html">🔑 <span>Reset Requests</span>
+    <span class="counter" id="pending-reset-requests-counter">0</span>
+  </a>
+  <a href="./adminbanner.html">📣 System Banners</a>
+  <a href="./adminmessage.html">💬 chat users <span id="adminUnreadBadge">0</span></a>
+  
+</aside>
+  
+  <main>
+    <input type="text" id="searchUser" placeholder="Search username..." />
+    
+    <div id="userSummary">
+      Total: <span id="totalUsers">0</span> |
+      Verified: <span id="verifiedUsers">0</span> |
+      Banned: <span id="bannedUsers">0</span> |
+      Deleted: <span id="deletedUsers">0</span>
+    </div>
+    
+    <div class="filter-bar">
+      <button id="filterTotal">All Users</button>
+      <button id="filterVerified">Verified</button>
+      <button id="filterBanned">Banned</button>
+      <button id="filterDeleted">Deleted</button>
+    </div>
+    
+    <table style="overflow: auto;">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Status</th>
+          <th>Changes</th>
+          <th>assword Set</th>
+          <th>Failed Logins</th>
+          <th>Verified</th>
+          <th>Requests</th>
+          <th>Actions</th>
+        </tr>
+        
+      </thead>
+      <tbody id="userTable"></tbody>
+    </table>
+  </main>
+  <script>
+  
+  </script>
+  <script src="js/menu.js"></script>
+  <script type="module" src="js/superadmin-users.js"></script>
+</body>
+
+</html>

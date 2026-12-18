@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help Center - Vsbil Invoice Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --primary-light: #e6f4ff;
+            --secondary-color: #f8f9fa;
+            --accent-color: #ff6b35;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --text-color: #333;
+            --text-light: #666;
+            --text-lighter: #888;
+            --border-color: #ddd;
+            --border-light: #eee;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.15);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: linear-gradient(135deg, #f5f7fa 0%, #f0f4f8 100%);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .help-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2.5rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .help-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: cover;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .back-button {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateX(-5px);
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .user-name {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .header-content {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header-logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 1.5rem;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-content h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.9) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-content p {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        /* Search Bar */
+        .search-container {
+            max-width: 700px;
+            margin: 2rem auto 0;
+            position: relative;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 20px 60px 20px 30px;
+            border: none;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .search-button {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .search-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .search-suggestions {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            margin-top: 10px;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .suggestion-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-light);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .suggestion-item:hover {
+            background: var(--primary-light);
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-category {
+            font-size: 0.85rem;
+            color: var(--primary-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .suggestion-title {
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 3rem 0;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .quick-action {
+            background: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            text-align: center;
+            text-decoration: none;
+            color: var(--text-color);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 2px solid transparent;
+        }
+
+        .quick-action:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-color);
+        }
+
+        .action-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            margin: 0 auto 1rem;
+        }
+
+        .quick-action h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .quick-action p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* Featured Articles */
+        .featured-articles {
+            margin-bottom: 4rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .section-header h2 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .view-all {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .view-all:hover {
+            gap: 12px;
+        }
+
+        .articles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .article-card {
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            height: 100%;
+        }
+
+        .article-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .article-image {
+            height: 180px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2.5rem;
+        }
+
+        .article-content {
+            padding: 1.5rem;
+        }
+
+        .article-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .article-category {
+            background: var(--primary-light);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        .article-content h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .article-content p {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .article-link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Categories */
+        .categories-section {
+            margin-bottom: 4rem;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .category-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 2px solid transparent;
+        }
+
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-color);
+        }
+
+        .category-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .category-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .category-card p {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .category-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .article-count {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        /* Interactive Tutorials */
+        .tutorials-section {
+            margin-bottom: 4rem;
+        }
+
+        .tutorials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+        }
+
+        .tutorial-card {
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .tutorial-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .tutorial-header {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            position: relative;
+        }
+
+        .tutorial-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .tutorial-header h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tutorial-header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .tutorial-content {
+            padding: 1.5rem;
+        }
+
+        .tutorial-meta {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .tutorial-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tutorial-steps {
+            counter-reset: tutorial-step;
+        }
+
+        .tutorial-step {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            background: var(--primary-light);
+            color: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .step-number::before {
+            content: counter(tutorial-step);
+            counter-increment: tutorial-step;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-content h4 {
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .step-content p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .tutorial-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .tutorial-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .tutorial-btn.primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .tutorial-btn.secondary {
+            background: var(--secondary-color);
+            color: var(--text-color);
+        }
+
+        .tutorial-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* FAQ Accordion */
+        .faq-section {
+            margin-bottom: 4rem;
+        }
+
+        .faq-container {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .faq-item {
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .faq-item:last-child {
+            border-bottom: none;
+        }
+
+        .faq-question {
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .faq-question:hover {
+            background: var(--primary-light);
+        }
+
+        .faq-question h3 {
+            font-size: 1.1rem;
+            color: var(--text-color);
+            margin: 0;
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .faq-question .badge {
+            background: var(--accent-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-left: 1rem;
+        }
+
+        .faq-toggle {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            transition: var(--transition);
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .faq-answer {
+            padding: 0 1.5rem;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .faq-answer.active {
+            padding: 0 1.5rem 1.5rem;
+            max-height: 1000px;
+        }
+
+        .faq-answer p {
+            color: var(--text-light);
+            margin-bottom: 1rem;
+        }
+
+        .faq-answer ul, .faq-answer ol {
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            padding-left: 1.5rem;
+        }
+
+        .faq-answer li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Contact Support */
+        .contact-section {
+            margin-bottom: 4rem;
+        }
+
+        .contact-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .contact-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .contact-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .contact-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8rem;
+            margin: 0 auto 1.5rem;
+        }
+
+        .contact-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .contact-card p {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .contact-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .contact-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        /* Premium Features */
+        .premium-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: var(--radius);
+            padding: 3rem;
+            margin-bottom: 4rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .premium-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: cover;
+        }
+
+        .premium-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .premium-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 30px;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        .premium-content h2 {
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .premium-content p {
+            opacity: 0.9;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .premium-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .premium-feature {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .premium-feature:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-5px);
+        }
+
+        .premium-feature i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+
+        .premium-feature h4 {
+            margin-bottom: 0.5rem;
+        }
+
+        .premium-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .premium-btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transition);
+        }
+
+        .premium-btn.primary {
+            background: white;
+            color: var(--primary-color);
+        }
+
+        .premium-btn.secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .premium-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Footer */
+        .help-footer {
+            background: #1a202c;
+            color: white;
+            padding: 3rem 0;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+        }
+
+        .footer-logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .footer-about p {
+            opacity: 0.8;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .footer-links h4 {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            color: white;
+        }
+
+        .footer-links ul {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 0.8rem;
+        }
+
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-links a:hover {
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .footer-contact h4 {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            color: white;
+        }
+
+        .contact-info {
+            list-style: none;
+        }
+
+        .contact-info li {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .contact-info i {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            margin-top: 2px;
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 2rem;
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius);
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.4s ease;
+        }
+
+        .modal-header {
+            padding: 2rem 2rem 1rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            color: var(--danger-color);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        /* Article View */
+        .article-view {
+            padding: 2rem 0;
+        }
+
+        .article-breadcrumb {
+            margin-bottom: 2rem;
+            color: var(--text-light);
+        }
+
+        .article-breadcrumb a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .article-header {
+            margin-bottom: 2rem;
+        }
+
+        .article-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--text-color);
+        }
+
+        .article-meta-detail {
+            display: flex;
+            gap: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .article-content {
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+
+        .article-content h2 {
+            color: var(--primary-color);
+            margin: 2rem 0 1rem;
+            font-size: 1.8rem;
+        }
+
+        .article-content h3 {
+            margin: 1.5rem 0 0.8rem;
+            font-size: 1.4rem;
+        }
+
+        .article-content p {
+            margin-bottom: 1.5rem;
+        }
+
+        .article-content ul, .article-content ol {
+            margin-bottom: 1.5rem;
+            padding-left: 2rem;
+        }
+
+        .article-content li {
+            margin-bottom: 0.8rem;
+        }
+
+        .article-content pre {
+            background: #f6f8fa;
+            padding: 1.5rem;
+            border-radius: var(--radius-sm);
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            font-family: 'Courier New', monospace;
+        }
+
+        .article-content code {
+            background: #f6f8fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .article-content blockquote {
+            border-left: 4px solid var(--primary-color);
+            padding-left: 1.5rem;
+            margin: 1.5rem 0;
+            color: var(--text-light);
+            font-style: italic;
+        }
+
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+        }
+
+        .article-content th, .article-content td {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            text-align: left;
+        }
+
+        .article-content th {
+            background: var(--primary-light);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .article-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .article-btn {
+            padding: 12px 24px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .article-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary-color);
+        }
+
+        /* Loading States */
+        .loading {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loading::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .header-content h1 {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .help-header {
+                padding: 2rem 0;
+            }
+
+            .header-content h1 {
+                font-size: 2rem;
+            }
+
+            .header-content p {
+                font-size: 1.1rem;
+            }
+
+            .header-top {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: stretch;
+            }
+
+            .back-button {
+                justify-content: center;
+            }
+
+            .search-input {
+                padding: 16px 50px 16px 20px;
+                font-size: 1rem;
+            }
+
+            .modal-content {
+                margin: 10px;
+                max-height: 80vh;
+            }
+
+            .article-header h1 {
+                font-size: 2rem;
+            }
+
+            .premium-section {
+                padding: 2rem;
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-content h1 {
+                font-size: 1.8rem;
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .articles-grid,
+            .categories-grid,
+            .tutorials-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .tutorial-actions {
+                flex-direction: column;
+            }
+
+            .article-meta-detail {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .premium-actions {
+                flex-direction: column;
+            }
+
+            .modal-body {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .visible {
+            display: block !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 2rem; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 2rem; }
+
+        .success { color: var(--success-color); }
+        .warning { color: var(--warning-color); }
+        .danger { color: var(--danger-color); }
+        .info { color: var(--primary-color); }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="help-header">
+        <div class="container">
+            <div class="header-top">
+                <button class="back-button" onclick="goBack()">
+                    <i class="fas fa-arrow-left"></i> Back to App
+                </button>
+                <div class="header-user">
+                    <img src="default-logo.png" alt="User" class="user-avatar" id="userAvatar">
+                    <span class="user-name" id="userName">Loading...</span>
+                </div>
+            </div>
+            
+            <div class="header-content">
+                <img src="default-logo.png" alt="Vsbil Logo" class="header-logo" id="headerLogo">
+                <h1>Help Center</h1>
+                <p>Your comprehensive guide to mastering Vsbil Invoice Management. Find answers, tutorials, and expert advice.</p>
+                
+                <div class="search-container">
+                    <div class="search-box">
+                        <input type="text" 
+                               class="search-input" 
+                               placeholder="Search for articles, tutorials, or ask a question..."
+                               id="searchInput"
+                               autocomplete="off">
+                        <button class="search-button" onclick="performSearch()">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <div class="search-suggestions" id="searchSuggestions"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Quick Actions -->
+            <section class="quick-actions">
+                <a href="#contact-support" class="quick-action" onclick="scrollToSection('contact-support')">
+                    <div class="action-icon">
+                        <i class="fas fa-life-ring"></i>
+                    </div>
+                    <h3>Contact Support</h3>
+                    <p>Get help from our support team</p>
+                </a>
+                
+                <a href="#tutorials" class="quick-action" onclick="scrollToSection('tutorials')">
+                    <div class="action-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h3>Video Tutorials</h3>
+                    <p>Watch step-by-step guides</p>
+                </a>
+                
+                <a href="#faq" class="quick-action" onclick="scrollToSection('faq')">
+                    <div class="action-icon">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <h3>FAQ</h3>
+                    <p>Find quick answers to common questions</p>
+                </a>
+                
+                <a href="#" class="quick-action" onclick="openPremiumModal()">
+                    <div class="action-icon">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <h3>Premium Features</h3>
+                    <p>Unlock advanced help features</p>
+                </a>
+            </section>
+
+            <!-- Featured Articles -->
+            <section class="featured-articles" id="featured-articles">
+                <div class="section-header">
+                    <h2><i class="fas fa-star"></i> Featured Articles</h2>
+                    <a href="#" class="view-all" onclick="viewAllArticles()">
+                        View All <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                
+                <div class="articles-grid" id="featuredArticlesGrid">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Categories -->
+            <section class="categories-section" id="categories">
+                <div class="section-header">
+                    <h2><i class="fas fa-folder"></i> Browse by Category</h2>
+                </div>
+                
+                <div class="categories-grid" id="categoriesGrid">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Interactive Tutorials -->
+            <section class="tutorials-section" id="tutorials">
+                <div class="section-header">
+                    <h2><i class="fas fa-graduation-cap"></i> Interactive Tutorials</h2>
+                    <a href="#" class="view-all" onclick="viewAllTutorials()">
+                        View All <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                
+                <div class="tutorials-grid" id="tutorialsGrid">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </section>
+
+            <!-- FAQ -->
+            <section class="faq-section" id="faq">
+                <div class="section-header">
+                    <h2><i class="fas fa-question-circle"></i> Frequently Asked Questions</h2>
+                </div>
+                
+                <div class="faq-container" id="faqContainer">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Contact Support -->
+            <section class="contact-section" id="contact-support">
+                <div class="section-header">
+                    <h2><i class="fas fa-headset"></i> Contact Support</h2>
+                </div>
+                
+                <div class="contact-cards" id="contactCards">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Premium Section -->
+            <section class="premium-section" id="premium">
+                <div class="premium-content">
+                    <div class="premium-badge">
+                        <i class="fas fa-crown"></i> PREMIUM
+                    </div>
+                    <h2>Upgrade Your Help Experience</h2>
+                    <p>Unlock premium support, personalized tutorials, and priority assistance with our Premium plan.</p>
+                    
+                    <div class="premium-features">
+                        <div class="premium-feature">
+                            <i class="fas fa-clock"></i>
+                            <h4>Priority Support</h4>
+                            <p>Get help within 1 hour</p>
+                        </div>
+                        <div class="premium-feature">
+                            <i class="fas fa-user-graduate"></i>
+                            <h4>Personalized Training</h4>
+                            <p>1-on-1 sessions with experts</p>
+                        </div>
+                        <div class="premium-feature">
+                            <i class="fas fa-rocket"></i>
+                            <h4>Advanced Tutorials</h4>
+                            <p>In-depth courses and guides</p>
+                        </div>
+                    </div>
+                    
+                    <div class="premium-actions">
+                        <button class="premium-btn primary" onclick="upgradeToPremium()">
+                            <i class="fas fa-bolt"></i> Upgrade Now
+                        </button>
+                        <button class="premium-btn secondary" onclick="openPremiumFeaturesModal()">
+                            <i class="fas fa-info-circle"></i> Learn More
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="help-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-about">
+                    <img src="default-logo.png" alt="Vsbil Logo" class="footer-logo" id="footerLogo">
+                    <p>Professional Invoice Management System designed to streamline your business operations and enhance productivity.</p>
+                    <div class="social-links">
+                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-twitter"></i></a>
+                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-facebook"></i></a>
+                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-linkedin"></i></a>
+                        <a href="#" style="color: white; font-size: 1.2rem;"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-links">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="./index.html"><i class="fas fa-home"></i> Home</a></li>
+                        <li><a href="./user.html"><i class="fas fa-user"></i> Dashboard</a></li>
+                        <li><a href="./features.html"><i class="fas fa-star"></i> Features</a></li>
+                        <li><a href="./pricing.html"><i class="fas fa-tag"></i> Pricing</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-links">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="./blog.html"><i class="fas fa-blog"></i> Blog</a></li>
+                        <li><a href="./documentation.html"><i class="fas fa-book"></i> Documentation</a></li>
+                        <li><a href="./api.html"><i class="fas fa-code"></i> API</a></li>
+                        <li><a href="./status.html"><i class="fas fa-server"></i> System Status</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-contact">
+                    <h4>Contact Us</h4>
+                    <ul class="contact-info">
+                        <li>
+                            <i class="fas fa-envelope"></i>
+                            <div>
+                                <strong>Email</strong>
+                                <div>support@vsbil.com</div>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fas fa-phone"></i>
+                            <div>
+                                <strong>Phone</strong>
+                                <div>+1 (555) 123-4567</div>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fas fa-clock"></i>
+                            <div>
+                                <strong>Hours</strong>
+                                <div>Mon-Fri, 9AM-6PM EST</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2024 Vsbil Invoice Management System. All rights reserved.</p>
+                <p class="mt-1">
+                    <a href="./privacy.html" style="color: rgba(255,255,255,0.8); margin-right: 20px;">Privacy Policy</a>
+                    <a href="./terms.html" style="color: rgba(255,255,255,0.8); margin-right: 20px;">Terms of Service</a>
+                    <a href="./cookies.html" style="color: rgba(255,255,255,0.8);">Cookie Policy</a>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Article Modal -->
+    <div class="modal-overlay" id="articleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="articleModalTitle"></h2>
+                <button class="modal-close" onclick="closeModal('articleModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="article-view" id="articleView"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Modal -->
+    <div class="modal-overlay" id="premiumModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Premium Help Features</h2>
+                <button class="modal-close" onclick="closeModal('premiumModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="premium-content">
+                    <h3>Unlock Exclusive Help Features</h3>
+                    <p>Upgrade to Premium for enhanced support and learning tools.</p>
+                    
+                    <div class="premium-features">
+                        <div class="premium-feature">
+                            <i class="fas fa-video"></i>
+                            <h4>Advanced Tutorials</h4>
+                            <p>Access in-depth video tutorials and courses</p>
+                        </div>
+                        <div class="premium-feature">
+                            <i class="fas fa-comments"></i>
+                            <h4>Live 1-on-1 Support</h4>
+                            <p>Direct chat with expert support agents</p>
+                        </div>
+                        <div class="premium-feature">
+                            <i class="fas fa-download"></i>
+                            <h4>Resource Library</h4>
+                            <p>Download templates, guides, and resources</p>
+                        </div>
+                    </div>
+                    
+                    <div class="premium-actions">
+                        <button class="premium-btn primary" onclick="upgradeToPremium()">
+                            <i class="fas fa-bolt"></i> Upgrade to Premium
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Results Modal -->
+    <div class="modal-overlay" id="searchResultsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Search Results</h2>
+                <button class="modal-close" onclick="closeModal('searchResultsModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="searchResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="modal-overlay" id="loadingOverlay">
+        <div style="text-align: center; color: white;">
+            <i class="fas fa-spinner fa-spin fa-3x mb-3"></i>
+            <h3>Loading Help Content...</h3>
+        </div>
+    </div>
+
+    <script>
+        class VsbilHelpCenter {
+            constructor() {
+                this.currentUser = null;
+                this.uid = null;
+                this.isPremium = false;
+                this.helpData = null;
+                this.searchResults = [];
+                this.currentArticle = null;
+                
+                this.init();
+            }
+            
+            async init() {
+                this.showLoading();
+                
+                try {
+                    await this.loadUserData();
+                    await this.loadHelpContent();
+                    this.setupEventListeners();
+                    this.applyUserBranding();
+                    this.renderContent();
+                } catch (error) {
+                    this.showError('Failed to initialize help center', error);
+                } finally {
+                    this.hideLoading();
+                }
+            }
+            
+            async loadUserData() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    this.uid = params.get('uid');
+                    
+                    const activeUser = localStorage.getItem('activeUser');
+                    if (activeUser) {
+                        this.currentUser = JSON.parse(activeUser);
+                        document.getElementById('userName').textContent = 
+                            this.currentUser.full_name || this.currentUser.username || 'User';
+                        
+                        if (this.currentUser.logo_url) {
+                            document.getElementById('userAvatar').src = this.currentUser.logo_url;
+                            document.getElementById('headerLogo').src = this.currentUser.logo_url;
+                            document.getElementById('footerLogo').src = this.currentUser.logo_url;
+                        }
+                    }
+                    
+                    this.isPremium = await this.checkPremiumStatus();
+                    
+                } catch (error) {
+                    console.error('Error loading user data:', error);
+                }
+            }
+            
+            async checkPremiumStatus() {
+                try {
+                    const { supabase } = window;
+                    if (!supabase) return false;
+                    
+                    const { data: subscription } = await supabase
+                        .from('user_subscriptions')
+                        .select('*')
+                        .eq('user_id', this.uid)
+                        .eq('status', 'active')
+                        .single();
+                    
+                    return !!subscription;
+                } catch (error) {
+                    return false;
+                }
+            }
+            
+            async loadHelpContent() {
+                try {
+                    const { supabase } = window;
+                    if (!supabase) {
+                        this.helpData = this.getDefaultHelpData();
+                        return;
+                    }
+                    
+                    const [
+                        { data: articles },
+                        { data: categories },
+                        { data: tutorials },
+                        { data: faqs }
+                    ] = await Promise.all([
+                        supabase
+                            .from('help_articles')
+                            .select('*')
+                            .eq('is_published', true)
+                            .order('created_at', { ascending: false })
+                            .limit(6),
+                        supabase
+                            .from('help_categories')
+                            .select('*')
+                            .eq('is_active', true)
+                            .order('sort_order'),
+                        supabase
+                            .from('help_tutorials')
+                            .select('*')
+                            .eq('is_published', true)
+                            .order('created_at', { ascending: false })
+                            .limit(3),
+                        supabase
+                            .from('help_faqs')
+                            .select('*')
+                            .eq('is_active', true)
+                            .order('sort_order')
+                    ]);
+                    
+                    this.helpData = {
+                        articles: articles || [],
+                        categories: categories || [],
+                        tutorials: tutorials || [],
+                        faqs: faqs || []
+                    };
+                    
+                    if (!articles || articles.length === 0) {
+                        this.helpData = this.getDefaultHelpData();
+                    }
+                    
+                } catch (error) {
+                    console.error('Error loading help content:', error);
+                    this.helpData = this.getDefaultHelpData();
+                }
+            }
+            
+            getDefaultHelpData() {
+                return {
+                    articles: [
+                        {
+                            id: '1',
+                            title: 'Getting Started with Vsbil',
+                            category: 'Getting Started',
+                            content: '# Getting Started\n\nWelcome to Vsbil! This guide will help you set up your account and start creating invoices.\n\n## Create Your First Invoice\n1. Click the "New Invoice" button\n2. Fill in customer details\n3. Add invoice items\n4. Set payment terms\n5. Save and send\n\n## Tips for Success\n- Add your logo for branding\n- Set up payment reminders\n- Use invoice templates\n',
+                            read_time: 5,
+                            is_featured: true,
+                            created_at: new Date().toISOString()
+                        },
+                        {
+                            id: '2',
+                            title: 'Managing Clients and Contacts',
+                            category: 'Clients',
+                            content: '# Managing Clients\n\nLearn how to efficiently manage your client database.\n\n## Adding New Clients\n1. Go to Clients section\n2. Click "Add New Client"\n3. Fill in contact information\n4. Save and categorize\n\n## Importing Clients\nYou can import clients from CSV files. Download our template for proper formatting.',
+                            read_time: 8,
+                            is_featured: true,
+                            created_at: new Date().toISOString()
+                        },
+                        {
+                            id: '3',
+                            title: 'Advanced Invoicing Features',
+                            category: 'Invoicing',
+                            content: '# Advanced Invoicing\n\nMaster all invoicing features in Vsbil.\n\n## Recurring Invoices\nSet up invoices that automatically generate on a schedule.\n\n## Payment Reminders\nConfigure automated reminders for overdue invoices.\n\n## Invoice Templates\nCreate and save custom templates for different client types.',
+                            read_time: 10,
+                            is_featured: true,
+                            created_at: new Date().toISOString()
+                        }
+                    ],
+                    categories: [
+                        { id: '1', name: 'Getting Started', description: 'Learn the basics', icon: 'rocket', article_count: 5 },
+                        { id: '2', name: 'Invoicing', description: 'Create and manage invoices', icon: 'file-invoice-dollar', article_count: 12 },
+                        { id: '3', name: 'Clients', description: 'Manage your client database', icon: 'users', article_count: 8 },
+                        { id: '4', name: 'Reports', description: 'Analyze your business data', icon: 'chart-line', article_count: 6 },
+                        { id: '5', name: 'Settings', description: 'Customize your experience', icon: 'cogs', article_count: 4 },
+                        { id: '6', name: 'Integrations', description: 'Connect with other tools', icon: 'plug', article_count: 7 }
+                    ],
+                    tutorials: [
+                        {
+                            id: '1',
+                            title: 'Complete Invoice Creation Guide',
+                            description: 'Step-by-step guide to creating professional invoices',
+                            steps: [
+                                'Open invoice creator from dashboard',
+                                'Select customer from your contacts',
+                                'Add items with descriptions and prices',
+                                'Apply discounts or taxes',
+                                'Set payment terms and due date',
+                                'Preview and send invoice'
+                            ],
+                            duration: 8,
+                            difficulty: 'Beginner'
+                        },
+                        {
+                            id: '2',
+                            title: 'Client Management Masterclass',
+                            description: 'Learn to efficiently manage your client database',
+                            steps: [
+                                'Import clients from existing lists',
+                                'Organize clients with tags',
+                                'Set up automated reminders',
+                                'Track communication history',
+                                'Generate client reports'
+                            ],
+                            duration: 12,
+                            difficulty: 'Intermediate'
+                        },
+                        {
+                            id: '3',
+                            title: 'Advanced Reporting Techniques',
+                            description: 'Unlock insights from your business data',
+                            steps: [
+                                'Navigate to reports dashboard',
+                                'Select report type and date range',
+                                'Apply filters and custom metrics',
+                                'Export reports in multiple formats',
+                                'Schedule automatic report generation'
+                            ],
+                            duration: 15,
+                            difficulty: 'Advanced'
+                        }
+                    ],
+                    faqs: [
+                        {
+                            id: '1',
+                            question: 'How do I reset my password?',
+                            answer: 'To reset your password:\n1. Click "Forgot Password" on login page\n2. Enter your email address\n3. Check your email for reset link\n4. Create new password\n\nContact support if you don\'t receive the email.',
+                            category: 'Account',
+                            is_popular: true
+                        },
+                        {
+                            id: '2',
+                            question: 'Can I use Vsbil offline?',
+                            answer: 'Yes! Vsbil offers offline functionality:\n- View existing invoices\n- Create new invoices (saved locally)\n- Access recent data\n\nAll changes sync when you reconnect.',
+                            category: 'Features',
+                            is_popular: true
+                        },
+                        {
+                            id: '3',
+                            question: 'How do I export my data?',
+                            answer: 'Export your data in multiple formats:\n1. Go to Settings → Export Data\n2. Choose data type (invoices, clients, etc.)\n3. Select format (CSV, PDF, Excel)\n4. Choose date range\n5. Download file',
+                            category: 'Data Management',
+                            is_popular: true
+                        }
+                    ]
+                };
+            }
+            
+            renderContent() {
+                this.renderFeaturedArticles();
+                this.renderCategories();
+                this.renderTutorials();
+                this.renderFAQs();
+                this.renderContactCards();
+            }
+            
+            renderFeaturedArticles() {
+                const container = document.getElementById('featuredArticlesGrid');
+                if (!container) return;
+                
+                const articles = this.helpData.articles.slice(0, 3);
+                
+                container.innerHTML = articles.map(article => `
+                    <div class="article-card" onclick="helpCenter.openArticle('${article.id}')">
+                        <div class="article-image">
+                            <i class="fas fa-newspaper"></i>
+                        </div>
+                        <div class="article-content">
+                            <div class="article-meta">
+                                <span class="article-category">${article.category}</span>
+                                <span><i class="far fa-clock"></i> ${article.read_time} min read</span>
+                            </div>
+                            <h3>${this.escapeHtml(article.title)}</h3>
+                            <p>${this.escapeHtml(article.content.substring(0, 100))}...</p>
+                            <a class="article-link" onclick="event.stopPropagation(); helpCenter.openArticle('${article.id}')">
+                                Read Article <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            renderCategories() {
+                const container = document.getElementById('categoriesGrid');
+                if (!container) return;
+                
+                container.innerHTML = this.helpData.categories.map(category => `
+                    <div class="category-card" onclick="helpCenter.viewCategory('${category.id}')">
+                        <div class="category-icon">
+                            <i class="fas fa-${category.icon}"></i>
+                        </div>
+                        <h3>${this.escapeHtml(category.name)}</h3>
+                        <p>${this.escapeHtml(category.description)}</p>
+                        <div class="category-stats">
+                            <span class="article-count">${category.article_count} articles</span>
+                            <span class="article-link">Browse <i class="fas fa-arrow-right"></i></span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            renderTutorials() {
+                const container = document.getElementById('tutorialsGrid');
+                if (!container) return;
+                
+                container.innerHTML = this.helpData.tutorials.map(tutorial => `
+                    <div class="tutorial-card">
+                        <div class="tutorial-header">
+                            <div class="tutorial-badge">${tutorial.difficulty}</div>
+                            <h3>${this.escapeHtml(tutorial.title)}</h3>
+                            <p>${this.escapeHtml(tutorial.description)}</p>
+                        </div>
+                        <div class="tutorial-content">
+                            <div class="tutorial-meta">
+                                <span><i class="far fa-clock"></i> ${tutorial.duration} min</span>
+                                <span><i class="fas fa-signal"></i> ${tutorial.difficulty}</span>
+                                <span><i class="far fa-star"></i> Interactive</span>
+                            </div>
+                            <div class="tutorial-steps">
+                                ${tutorial.steps.slice(0, 3).map((step, index) => `
+                                    <div class="tutorial-step">
+                                        <div class="step-number"></div>
+                                        <div class="step-content">
+                                            <h4>Step ${index + 1}</h4>
+                                            <p>${this.escapeHtml(step)}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="tutorial-actions">
+                                <button class="tutorial-btn primary" onclick="helpCenter.startTutorial('${tutorial.id}')">
+                                    <i class="fas fa-play"></i> Start Tutorial
+                                </button>
+                                <button class="tutorial-btn secondary" onclick="helpCenter.viewTutorialDetails('${tutorial.id}')">
+                                    <i class="fas fa-info-circle"></i> Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            renderFAQs() {
+                const container = document.getElementById('faqContainer');
+                if (!container) return;
+                
+                container.innerHTML = this.helpData.faqs.map(faq => `
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="helpCenter.toggleFAQ('${faq.id}')">
+                            <h3>${this.escapeHtml(faq.question)}</h3>
+                            ${faq.is_popular ? '<span class="badge">Popular</span>' : ''}
+                            <span class="faq-toggle"><i class="fas fa-plus"></i></span>
+                        </div>
+                        <div class="faq-answer" id="faq-answer-${faq.id}">
+                            <p>${this.formatText(faq.answer)}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            renderContactCards() {
+                const container = document.getElementById('contactCards');
+                if (!container) return;
+                
+                container.innerHTML = `
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <h3>Email Support</h3>
+                        <p>Get help via email. We typically respond within 24 hours.</p>
+                        <button class="contact-btn" onclick="helpCenter.contactEmail()">
+                            <i class="fas fa-envelope"></i> Send Email
+                        </button>
+                    </div>
+                    
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <h3>Live Chat</h3>
+                        <p>Chat with our support team in real-time during business hours.</p>
+                        <button class="contact-btn" onclick="helpCenter.startLiveChat()">
+                            <i class="fas fa-comments"></i> Start Chat
+                        </button>
+                    </div>
+                    
+                    <div class="contact-card">
+                        <div class="contact-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <h3>Phone Support</h3>
+                        <p>Call us for immediate assistance. Available for premium users.</p>
+                        <button class="contact-btn" onclick="helpCenter.contactPhone()">
+                            <i class="fas fa-phone"></i> Call Now
+                        </button>
+                    </div>
+                `;
+            }
+            
+            async openArticle(articleId) {
+                try {
+                    this.showLoading();
+                    
+                    let article = this.helpData.articles.find(a => a.id === articleId);
+                    
+                    if (!article) {
+                        const { supabase } = window;
+                        if (supabase) {
+                            const { data } = await supabase
+                                .from('help_articles')
+                                .select('*')
+                                .eq('id', articleId)
+                                .single();
+                            
+                            if (data) article = data;
+                        }
+                    }
+                    
+                    if (!article) {
+                        this.showNotification('Article not found', 'error');
+                        return;
+                    }
+                    
+                    this.currentArticle = article;
+                    this.showArticleModal(article);
+                    
+                } catch (error) {
+                    this.showNotification('Failed to load article', 'error');
+                } finally {
+                    this.hideLoading();
+                }
+            }
+            
+            showArticleModal(article) {
+                const modal = document.getElementById('articleModal');
+                const title = document.getElementById('articleModalTitle');
+                const view = document.getElementById('articleView');
+                
+                title.textContent = article.title;
+                
+                view.innerHTML = `
+                    <div class="article-breadcrumb">
+                        <a href="#" onclick="helpCenter.goBackToHome()">Help Center</a> / 
+                        ${article.category} / 
+                        <span>${article.title}</span>
+                    </div>
+                    
+                    <div class="article-header">
+                        <h1>${this.escapeHtml(article.title)}</h1>
+                        <div class="article-meta-detail">
+                            <span><i class="far fa-folder"></i> ${article.category}</span>
+                            <span><i class="far fa-clock"></i> ${article.read_time} min read</span>
+                            <span><i class="far fa-calendar"></i> ${new Date(article.created_at).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="article-content">
+                        ${this.formatArticleContent(article.content)}
+                    </div>
+                    
+                    <div class="article-actions">
+                        <button class="article-btn" onclick="helpCenter.printArticle()">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                        <button class="article-btn" onclick="helpCenter.shareArticle()">
+                            <i class="fas fa-share"></i> Share
+                        </button>
+                        <button class="article-btn" onclick="helpCenter.saveArticle()">
+                            <i class="far fa-bookmark"></i> Save
+                        </button>
+                    </div>
+                `;
+                
+                modal.classList.add('active');
+            }
+            
+            formatArticleContent(content) {
+                return content
+                    .replace(/^# (.*$)/gm, '<h2>$1</h2>')
+                    .replace(/^## (.*$)/gm, '<h3>$1</h3>')
+                    .replace(/^### (.*$)/gm, '<h4>$1</h4>')
+                    .replace(/\n\n/g, '</p><p>')
+                    .replace(/`(.*?)`/g, '<code>$1</code>')
+                    .replace(/^- (.*$)/gm, '<li>$1</li>')
+                    .replace(/^1\. (.*$)/gm, '<li>$1</li>');
+            }
+            
+            formatText(text) {
+                return text.replace(/\n/g, '<br>');
+            }
+            
+            async performSearch() {
+                const searchInput = document.getElementById('searchInput');
+                const query = searchInput.value.trim().toLowerCase();
+                
+                if (!query) return;
+                
+                this.showLoading();
+                
+                try {
+                    const { supabase } = window;
+                    
+                    if (supabase && this.uid) {
+                        const { data: articles } = await supabase
+                            .from('help_articles')
+                            .select('*')
+                            .or(`title.ilike.%${query}%,content.ilike.%${query}%,category.ilike.%${query}%`)
+                            .eq('is_published', true)
+                            .limit(20);
+                        
+                        this.searchResults = articles || [];
+                    } else {
+                        this.searchResults = this.helpData.articles.filter(article => 
+                            article.title.toLowerCase().includes(query) ||
+                            article.content.toLowerCase().includes(query) ||
+                            article.category.toLowerCase().includes(query)
+                        );
+                    }
+                    
+                    this.showSearchResults();
+                    
+                } catch (error) {
+                    this.showNotification('Search failed', 'error');
+                } finally {
+                    this.hideLoading();
+                }
+            }
+            
+            showSearchResults() {
+                const modal = document.getElementById('searchResultsModal');
+                const container = document.getElementById('searchResults');
+                
+                if (this.searchResults.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center" style="padding: 3rem;">
+                            <i class="fas fa-search fa-3x mb-3" style="color: var(--text-light);"></i>
+                            <h3>No results found</h3>
+                            <p>Try different search terms or browse the categories.</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div style="margin-bottom: 2rem;">
+                            <h3 style="color: var(--text-color); margin-bottom: 1rem;">
+                                Found ${this.searchResults.length} results
+                            </h3>
+                        </div>
+                        <div style="display: grid; gap: 1rem;">
+                            ${this.searchResults.map(result => `
+                                <div class="suggestion-item" onclick="helpCenter.openArticle('${result.id}'); closeModal('searchResultsModal')">
+                                    <div class="suggestion-category">${result.category}</div>
+                                    <div class="suggestion-title">${this.escapeHtml(result.title)}</div>
+                                    <div style="color: var(--text-light); font-size: 0.9rem; margin-top: 5px;">
+                                        ${this.escapeHtml(result.content.substring(0, 100))}...
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                
+                modal.classList.add('active');
+            }
+            
+            async startTutorial(tutorialId) {
+                if (!this.isPremium) {
+                    this.openPremiumModal();
+                    return;
+                }
+                
+                this.showNotification('Starting interactive tutorial...', 'info');
+                
+                const tutorial = this.helpData.tutorials.find(t => t.id === tutorialId);
+                if (tutorial) {
+                    this.showNotification(`Starting: ${tutorial.title}`, 'success');
+                }
+            }
+            
+            toggleFAQ(faqId) {
+                const answer = document.getElementById(`faq-answer-${faqId}`);
+                const toggle = answer.previousElementSibling.querySelector('.faq-toggle i');
+                
+                answer.classList.toggle('active');
+                
+                if (answer.classList.contains('active')) {
+                    toggle.className = 'fas fa-minus';
+                } else {
+                    toggle.className = 'fas fa-plus';
+                }
+            }
+            
+            contactEmail() {
+                window.location.href = `mailto:support@vsbil.com?subject=Help Request - User: ${this.uid}`;
+            }
+            
+            startLiveChat() {
+                if (!this.isPremium) {
+                    this.openPremiumModal();
+                    return;
+                }
+                
+                this.showNotification('Connecting to live chat support...', 'info');
+            }
+            
+            contactPhone() {
+                if (!this.isPremium) {
+                    this.openPremiumModal();
+                    return;
+                }
+                
+                window.location.href = 'tel:+15551234567';
+            }
+            
+            openPremiumModal() {
+                const modal = document.getElementById('premiumModal');
+                modal.classList.add('active');
+            }
+            
+            async upgradeToPremium() {
+                try {
+                    const { supabase } = window;
+                    if (!supabase || !this.uid) {
+                        window.location.href = './pricing.html';
+                        return;
+                    }
+                    
+                    this.showNotification('Redirecting to upgrade page...', 'info');
+                    window.location.href = `./pricing.html?uid=${this.uid}&upgrade=true`;
+                    
+                } catch (error) {
+                    this.showNotification('Failed to process upgrade', 'error');
+                }
+            }
+            
+            printArticle() {
+                if (!this.currentArticle) return;
+                
+                const printContent = `
+                    <html>
+                        <head>
+                            <title>${this.currentArticle.title} - Vsbil Help Center</title>
+                            <style>
+                                body { font-family: Arial, sans-serif; line-height: 1.6; margin: 2cm; }
+                                h1 { color: #0086ca; }
+                                h2 { color: #333; margin-top: 1.5rem; }
+                                pre { background: #f5f5f5; padding: 1rem; border-radius: 4px; }
+                                code { background: #f5f5f5; padding: 2px 4px; border-radius: 3px; }
+                            </style>
+                        </head>
+                        <body>
+                            <h1>${this.escapeHtml(this.currentArticle.title)}</h1>
+                            <div>Category: ${this.currentArticle.category}</div>
+                            <div>Reading time: ${this.currentArticle.read_time} minutes</div>
+                            <hr>
+                            ${this.formatArticleContent(this.currentArticle.content)}
+                        </body>
+                    </html>
+                `;
+                
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(printContent);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+            }
+            
+            shareArticle() {
+                if (!this.currentArticle) return;
+                
+                const url = `${window.location.origin}/help.html?article=${this.currentArticle.id}&uid=${this.uid}`;
+                const text = `Check out this help article: ${this.currentArticle.title}`;
+                
+                if (navigator.share) {
+                    navigator.share({
+                        title: this.currentArticle.title,
+                        text: text,
+                        url: url
+                    });
+                } else {
+                    navigator.clipboard.writeText(`${text}\n${url}`)
+                        .then(() => this.showNotification('Link copied to clipboard', 'success'))
+                        .catch(() => this.showNotification('Failed to copy link', 'error'));
+                }
+            }
+            
+            saveArticle() {
+                if (!this.currentArticle) return;
+                
+                try {
+                    const saved = JSON.parse(localStorage.getItem('savedArticles') || '[]');
+                    saved.push({
+                        id: this.currentArticle.id,
+                        title: this.currentArticle.title,
+                        saved_at: new Date().toISOString()
+                    });
+                    
+                    localStorage.setItem('savedArticles', JSON.stringify(saved));
+                    this.showNotification('Article saved to your collection', 'success');
+                } catch (error) {
+                    this.showNotification('Failed to save article', 'error');
+                }
+            }
+            
+            viewCategory(categoryId) {
+                const category = this.helpData.categories.find(c => c.id === categoryId);
+                if (category) {
+                    this.showNotification(`Viewing category: ${category.name}`, 'info');
+                }
+            }
+            
+            viewTutorialDetails(tutorialId) {
+                const tutorial = this.helpData.tutorials.find(t => t.id === tutorialId);
+                if (tutorial) {
+                    const modal = document.createElement('div');
+                    modal.className = 'modal-overlay active';
+                    modal.innerHTML = `
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2>${this.escapeHtml(tutorial.title)}</h2>
+                                <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <p><strong>Description:</strong> ${tutorial.description}</p>
+                                <p><strong>Duration:</strong> ${tutorial.duration} minutes</p>
+                                <p><strong>Difficulty:</strong> ${tutorial.difficulty}</p>
+                                <div class="mt-3">
+                                    <h4>Full Steps:</h4>
+                                    <ol>
+                                        ${tutorial.steps.map(step => `<li>${this.escapeHtml(step)}</li>`).join('')}
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                }
+            }
+            
+            goBackToHome() {
+                const modal = document.getElementById('articleModal');
+                modal.classList.remove('active');
+            }
+            
+            applyUserBranding() {
+                try {
+                    const colors = {
+                        primary: this.currentUser?.primary_color || '#0086ca',
+                        accent: this.currentUser?.accent_color || '#f2f5f8',
+                        text: this.currentUser?.text_color || '#333333'
+                    };
+                    
+                    const root = document.documentElement;
+                    root.style.setProperty('--primary-color', colors.primary);
+                    root.style.setProperty('--primary-dark', this.darkenColor(colors.primary, 20));
+                    root.style.setProperty('--primary-light', this.lightenColor(colors.primary, 40));
+                    
+                } catch (error) {
+                    console.error('Error applying branding:', error);
+                }
+            }
+            
+            darkenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) - amt;
+                const G = (num >> 8 & 0x00FF) - amt;
+                const B = (num & 0x0000FF) - amt;
+                return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+            }
+            
+            lightenColor(color, percent) {
+                const num = parseInt(color.replace('#', ''), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return '#' + (0x1000000 + (R > 255 ? 255 : R) * 0x10000 +
+                    (G > 255 ? 255 : G) * 0x100 +
+                    (B > 255 ? 255 : B)).toString(16).slice(1);
+            }
+            
+            setupEventListeners() {
+                const searchInput = document.getElementById('searchInput');
+                
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        this.handleSearchInput(e.target.value);
+                    });
+                    
+                    searchInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            this.performSearch();
+                        }
+                    });
+                }
+                
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('modal-overlay')) {
+                        e.target.classList.remove('active');
+                    }
+                });
+                
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                            modal.classList.remove('active');
+                        });
+                    }
+                });
+            }
+            
+            handleSearchInput(query) {
+                const suggestions = document.getElementById('searchSuggestions');
+                
+                if (!query) {
+                    suggestions.style.display = 'none';
+                    return;
+                }
+                
+                const filtered = this.helpData.articles
+                    .filter(article => 
+                        article.title.toLowerCase().includes(query.toLowerCase()) ||
+                        article.category.toLowerCase().includes(query.toLowerCase())
+                    )
+                    .slice(0, 5);
+                
+                if (filtered.length > 0) {
+                    suggestions.innerHTML = filtered.map(article => `
+                        <div class="suggestion-item" onclick="helpCenter.openArticle('${article.id}')">
+                            <div class="suggestion-category">${article.category}</div>
+                            <div class="suggestion-title">${this.escapeHtml(article.title)}</div>
+                        </div>
+                    `).join('');
+                    suggestions.style.display = 'block';
+                } else {
+                    suggestions.style.display = 'none';
+                }
+            }
+            
+            showLoading() {
+                const overlay = document.getElementById('loadingOverlay');
+                if (overlay) overlay.classList.add('active');
+            }
+            
+            hideLoading() {
+                const overlay = document.getElementById('loadingOverlay');
+                if (overlay) overlay.classList.remove('active');
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    padding: 15px 20px;
+                    background: ${type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#0086ca'};
+                    color: white;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    z-index: 1000;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    animation: slideIn 0.3s ease;
+                    max-width: 400px;
+                `;
+                
+                notification.innerHTML = `
+                    <i class="fas fa-${type === 'error' ? 'exclamation-circle' : type === 'success' ? 'check-circle' : 'info-circle'}"></i>
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            document.body.removeChild(notification);
+                        }
+                    }, 300);
+                }, 3000);
+            }
+            
+            showError(title, error) {
+                console.error(title, error);
+                this.showNotification(title + ': ' + error.message, 'error');
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+        
+        function goBack() {
+            const params = new URLSearchParams(window.location.search);
+            const uid = params.get('uid');
+            
+            if (uid) {
+                window.location.href = `./user.html?uid=${uid}`;
+            } else {
+                window.history.back();
+            }
+        }
+        
+        function scrollToSection(sectionId) {
+            const element = document.getElementById(sectionId);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+        
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+        
+        function openPremiumModal() {
+            const modal = document.getElementById('premiumModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+        }
+        
+        function openPremiumFeaturesModal() {
+            openPremiumModal();
+        }
+        
+        function viewAllArticles() {
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>All Articles</h2>
+                        <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="allArticlesList"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            helpCenter.renderAllArticles();
+        }
+        
+        function viewAllTutorials() {
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>All Tutorials</h2>
+                        <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="allTutorialsList"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            helpCenter.renderAllTutorials();
+        }
+        
+        // Initialize help center when DOM is loaded
+        let helpCenter;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            helpCenter = new VsbilHelpCenter();
+            window.helpCenter = helpCenter;
+            
+            // Add CSS for animations
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+                @keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+            `;
+            document.head.appendChild(style);
+        });
+    </script>
+</body>
+</html>

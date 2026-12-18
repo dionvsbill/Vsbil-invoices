@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>System Banners — Admin</title>
+  <link rel="icon" href="default-logo.png" id="dynamicFavicon" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
+  <link rel="stylesheet" href="css/styles.css" type="text/css" media="all" />
+  <link rel="stylesheet" href="css/styles 2.css" type="text/css" media="all" />
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet" />
+  <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+  
+  <style>
+    
+    .banner-editor {
+      max-width: 700px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+    
+    .banner-editor h3 {
+      color: var(--primary-color);
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    
+    .banner-editor form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    #quillEditor {
+      height: 250px;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    
+    input,
+    select {
+      font-size: 1rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: var(--accent-color);
+    }
+    
+    button[type="submit"] {
+      padding: 0.75rem;
+      background-color: var(--primary-color);
+      color: white;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    
+    .banner-list {
+      margin-top: 2rem;
+      list-style: none;
+      padding: 0;
+    }
+    
+    .banner-list li {
+      background: var(--accent-color);
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--primary-color);
+      border-radius: 8px;
+    }
+    
+    .banner-actions {
+      margin-top: 0.5rem;
+    }
+    
+    .banner-actions button {
+      margin-right: 0.5rem;
+      background: none;
+      border: none;
+      color: var(--primary-color);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: #777;
+    }
+  </style>
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+
+<body>
+    <header>
+    <div class="brand">
+      <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
+      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <h2 id="adminName">Vsbil</h2>
+    </div>
+    <div>
+      <button onclick="uploadAdminLogo()">🖼️ Logo</button>
+      <button onclick="editAdminName()">✏️ Name</button>
+      <button id="toggleDarkMode">🌓</button>
+      <button id="openMessagesBtn">
+        💬 Messages <span id="indexUnreadBadge">0</span>
+        
+      </button>
+      <div id="notificationPanel" class="hidden" style="position:absolute; top:60px; right:20px; background:white; border:1px solid #ccc; border-radius:6px; width:300px; box-shadow:0 4px 8px rgba(0,0,0,0.1); z-index:1000;">
+        <h4 style="margin:0; padding:0.75rem; background:#0086ca; color:white; border-top-left-radius:6px; border-top-right-radius:6px;">🔔 Notifications</h4>
+        <ul id="notificationList" style="list-style:none; margin:0; padding:0.5rem;"></ul>
+      </div>
+      
+      
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+  
+  <aside id="sidebar" class="collapsed">
+    <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+<a href="admin.html">🤵 Admin Dashboard</a>
+    <a href="adminsupport.html">📨 Support Requests</a>
+    <a href="adminaccounts.html">👥 Admin Accounts</a>
+    <a href="adminlogs.html">🧾 Admin Logs</a>
+    <a href="adminsignup.html">➕ Add Admin</a>
+    <button onclick="openAddUserModal()">➕ Add User</button>
+    <button onclick="switchRole()">🔁 Switch Role</button>
+    <a href="./users.html">👥 Manage Users</a>
+    <a href="admin-ban-lift.html"> 🚫 <span>Ban Lift Requests</span>
+      <span class="counter" id="pending-requests-counter">0</span>
+    </a>
+    <a href="./adminreset.html">🔑 <span>Reset Requests</span>
+      <span class="counter" id="pending-reset-requests-counter">0</span>
+    </a>
+    <a class="recent" href="./adminbanner.html">📣 System Banners</a>
+    <a href="./adminmessage.html">💬 chat users <span id="adminUnreadBadge">0</span></a>
+    
+  </aside>
+  
+  <main>
+    <section class="banner-editor">
+      <h3>📢 Post System Announcement</h3>
+      <form id="bannerForm">
+        <div id="quillEditor"></div>
+        <input type="datetime-local" id="startTime" required />
+        <input type="datetime-local" id="endTime" required />
+        <select id="status">
+          <option value="active">Active</option>
+          <option value="scheduled">Scheduled</option>
+        </select>
+        <input type="hidden" id="bannerMessage" />
+        <input type="hidden" id="editId" />
+        <button type="submit">Post Banner</button>
+      </form>
+      <ul id="bannerList" class="banner-list"></ul>
+    </section>
+  </main>
+  
+  <footer>
+    <p>© <span id="year"></span> Vsbil — Admin Panel</p>
+  </footer>
+  
+  <script type="module">
+    import { supabase } from './js/supabase.js';
+    
+    const admin = JSON.parse(localStorage.getItem('adminUser'));
+    if (!admin) location.href = 'adminlogin.html';
+    
+    const uid = new URLSearchParams(location.search).get('uid');
+    const logoEl = document.getElementById('adminLogo');
+    const nameEl = document.getElementById('adminName');
+    const faviconEl = document.getElementById('dynamicFavicon');
+    document.getElementById('year').textContent = new Date().getFullYear();
+    
+    if (uid) {
+      const { data: user } = await supabase
+        .from('users')
+        .select('full_name, logo_url')
+        .eq('id', uid)
+        .maybeSingle();
+      
+      if (user) {
+        nameEl.textContent = user.full_name || 'Admin';
+        if (user.logo_url) {
+          logoEl.src = user.logo_url;
+          faviconEl.href = user.logo_url;
+        }
+      }
+    }
+    
+    const quill = new Quill('#quillEditor', {
+      theme: 'snow',
+      placeholder: 'Write your banner message...',
+      modules: {
+        toolbar: {
+          container: [
+            ['bold', 'italic', 'underline'],
+            [{ header: [1, 2, 3, 4, 5, false] }],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['link', 'image', 'video'],
+            ['clean']
+          ],
+          handlers: {
+            image: () => {
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.accept = 'image/*';
+              input.style.display = 'none';
+              
+              input.addEventListener('change', async () => {
+                const file = input.files[0];
+                if (!file) return;
+                
+                const fileExt = file.name.split('.').pop();
+                const fileName = `banner-img-${Date.now()}.${fileExt}`;
+                const filePath = `media/${fileName}`;
+                
+                // Upload
+                const { error: uploadError } = await supabase.storage
+                  .from('banners')
+                  .upload(filePath, file);
+                
+                if (uploadError) {
+                  alert('❌ Upload failed: ' + uploadError.message);
+                  return;
+                }
+                
+                // Get public URL
+                const { data: urlData } = supabase.storage
+                  .from('banners')
+                  .getPublicUrl(filePath);
+                
+                if (!urlData?.publicUrl) {
+                  alert('❌ Failed to retrieve image URL.');
+                  return;
+                }
+                
+                // Insert into Quill
+                const range = quill.getSelection();
+                quill.insertEmbed(range ? range.index : 0, 'image', urlData.publicUrl);
+              });
+              
+              document.body.appendChild(input);
+              input.click();
+              input.remove();
+            },
+            
+            video: () => {
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.accept = 'video/*'; // allows stored video from gallery or file manager
+              input.style.display = 'none';
+              
+              input.addEventListener('change', async () => {
+                const file = input.files[0];
+                if (!file) return;
+                
+                const fileExt = file.name.split('.').pop();
+                const fileName = `banner-vid-${Date.now()}.${fileExt}`;
+                const filePath = `media/${fileName}`;
+                
+                // Upload to Supabase
+                const { error: uploadError } = await supabase.storage
+                  .from('banners')
+                  .upload(filePath, file);
+                
+                if (uploadError) {
+                  alert('❌ Video upload failed: ' + uploadError.message);
+                  return;
+                }
+                
+                // Get public URL
+                const { data: urlData } = supabase.storage
+                  .from('banners')
+                  .getPublicUrl(filePath);
+                
+                if (!urlData?.publicUrl) {
+                  alert('❌ Failed to retrieve video URL.');
+                  return;
+                }
+                
+                // Insert <video> tag manually as HTML block
+                const range = quill.getSelection();
+                const videoHTML = `<video controls style="max-width: 100%;"><source src="${urlData.publicUrl}" type="video/${fileExt}">Your browser does not support video.</video>`;
+                quill.clipboard.dangerouslyPasteHTML(range ? range.index : 0, videoHTML);
+              });
+              
+              document.body.appendChild(input);
+              input.click();
+              input.remove();
+            }
+            
+            
+          }
+          
+        }
+      }
+    });
+    
+    quill.on('text-change', () => {
+      document.getElementById('bannerMessage').value = quill.root.innerHTML;
+    });
+    /*document.getElementById('toggleSidebar').addEventListener('click', () => { document.getElementById('sidebar').classList.toggle('visible'); });*/
+  </script>
+  <script>
+    function logout() {
+      localStorage.removeItem('adminUser');
+      location.href = '/adminlogin.html';
+    }
+  </script>
+  <script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+  <script type="module" src="js/admin-banner.js"></script>
+  <script src="js/chat/all-counter.js" type="module"></script>
+</body>
+
+</html>

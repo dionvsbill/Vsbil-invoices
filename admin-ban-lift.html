@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Ban Lift Requests — Vsbil</title>
+    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon" />
+    <link rel="stylesheet" href="css/admin.css" />
+    <link rel="stylesheet" href="css/styles.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
+    <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+
+<body>
+    <header>
+        <div class="brand">
+            <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
+            <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+            <h2 id="adminName">Vsbil</h2>
+        </div>
+        <div>
+            <button onclick="uploadAdminLogo()">🖼️ Logo</button>
+            <button onclick="editAdminName()">✏️ Name</button>
+            <button id="toggleDarkMode">🌓</button>
+            <button id="openMessagesBtn">
+                💬 Messages <span id="indexUnreadBadge">0</span>
+                
+            </button>
+            <div id="notificationPanel" class="hidden" style="position:absolute; top:60px; right:20px; background:white; border:1px solid #ccc; border-radius:6px; width:300px; box-shadow:0 4px 8px rgba(0,0,0,0.1); z-index:1000;">
+                <h4 style="margin:0; padding:0.75rem; background:#0086ca; color:white; border-top-left-radius:6px; border-top-right-radius:6px;">🔔 Notifications</h4>
+                <ul id="notificationList" style="list-style:none; margin:0; padding:0.5rem;"></ul>
+            </div>
+            
+            
+            <button onclick="logout()">Logout</button>
+        </div>
+    </header>
+    
+    <aside id="sidebar" class="collapsed">
+        <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+        <a href="admin.html">🤵 Admin Dashboard</a>
+        <a href="adminsupport.html">📨 Support Requests</a>
+        <a href="adminaccounts.html">👥 Admin Accounts</a>
+        <a href="adminlogs.html">🧾 Admin Logs</a>
+        <a href="adminsignup.html">➕ Add Admin</a>
+        <button onclick="openAddUserModal()">➕ Add User</button>
+        <button onclick="switchRole()">🔁 Switch Role</button>
+        <a href="./users.html">👥 Manage Users</a>
+        <a class="recent" href="admin-ban-lift.html"> 🚫 <span>Ban Lift Requests</span>
+            <span class="counter" id="pending-requests-counter">0</span>
+        </a>
+        <a href="./adminreset.html">🔑 <span>Reset Requests</span>
+            <span class="counter" id="pending-reset-requests-counter">0</span>
+        </a>
+        <a href="./adminbanner.html">📣 System Banners</a>
+        <a href="./adminmessage.html">💬 chat users <span id="adminUnreadBadge">0</span></a>
+        
+    </aside>
+    <main>
+        <h2>Pending Ban Lift Requests</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Reason for Ban</th>
+                    <th>Reason for Lift Request</th>
+                    <th>Date Submitted</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="banLiftRequestsTable">
+                <!-- Table rows will be populated dynamically -->
+            </tbody>
+        </table>
+    </main>
+    <script type="module">
+        const admin = JSON.parse(localStorage.getItem('adminUser'));
+        if (!admin) location.href = 'adminlogin.html';
+        
+        /* document.getElementById('toggleSidebar').addEventListener('click', () => { document.getElementById('sidebar').classList.toggle('visible'); });*/
+        
+        function logout() {
+            localStorage.removeItem('adminUser');
+            location.href = '/adminlogin.html';
+        }
+    </script>
+    <script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+    <script type="module" src="js/admin-ban-lifts.js"></script>
+    <script type="module" src="js/chat/all-counter.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vsbil - Create Account</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Full CSS preserved and polished for production */
+    *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif}
+    body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+    .signup-container{background:white;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:100%;max-width:500px;overflow:hidden}
+    .header{background:linear-gradient(135deg,#0086ca 0%,#0056a3 100%);color:white;padding:35px 40px;text-align:center;position:relative}
+    .logo-container{position:relative;margin-bottom:20px}
+    .logo-outer{width:100px;height:100px;background:rgba(255,255,255,.1);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;border:3px solid rgba(255,255,255,.3);box-shadow:0 8px 25px rgba(0,0,0,.2)}
+    .logo-img{width:60px;height:60px;object-fit:contain}
+    .header h1{font-size:28px;font-weight:700;margin-bottom:10px;text-shadow:0 2px 4px rgba(0,0,0,.2)}
+    .header p{opacity:.9;font-size:15px;max-width:400px;margin:0 auto;line-height:1.5}
+    .back-to-login{display:inline-flex;align-items:center;gap:8px;color:white;text-decoration:none;font-size:14px;font-weight:500;margin-top:20px;padding:10px 20px;background:rgba(255,255,255,.15);border-radius:50px;transition:all .3s;border:1px solid rgba(255,255,255,.2)}
+    .back-to-login:hover{background:rgba(255,255,255,.25);transform:translateX(-5px);box-shadow:0 5px 15px rgba(0,0,0,.2)}
+    .form-container{padding:40px}
+    .form-step{display:none;animation:fadeIn .3s ease}
+    .form-step.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .step-indicator{display:flex;justify-content:space-between;margin-bottom:40px;position:relative;padding:0 10px}
+    .step-indicator::before{content:'';position:absolute;top:15px;left:15%;right:15%;height:3px;background:#e8eaed;z-index:1;border-radius:2px}
+    .step{width:32px;height:32px;border-radius:50%;background:#e8eaed;display:flex;align-items:center;justify-content:center;font-weight:700;color:#6b7280;position:relative;z-index:2;transition:all .3s;border:3px solid white;box-shadow:0 3px 10px rgba(0,0,0,.1)}
+    .step.active{background:linear-gradient(135deg,#0086ca 0%,#0056a3 100%);color:white;transform:scale(1.1);box-shadow:0 5px 15px rgba(0,134,202,.3)}
+    .step.completed{background:#10b981;color:white;box-shadow:0 5px 15px rgba(16,185,129,.3)}
+    .step-label{position:absolute;top:40px;font-size:12px;color:#6b7280;white-space:nowrap;font-weight:500;width:100px;text-align:center;left:50%;transform:translateX(-50%)}
+    .form-group{margin-bottom:25px}
+    .form-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-weight:600;color:#374151;font-size:14px}
+    .form-label .optional{color:#9ca3af;font-weight:400;font-size:12px}
+    .input-container{position:relative}
+    .form-input{width:100%;padding:16px 20px;border:2px solid #e5e7eb;border-radius:12px;font-size:16px;transition:all .3s;background:#f9fafb;color:#111827;font-weight:500}
+    .form-input:focus{outline:none;border-color:#0086ca;background:white;box-shadow:0 0 0 4px rgba(0,134,202,.15)}
+    .form-input.error{border-color:#ef4444;background:#fef2f2}
+    .form-input.success{border-color:#10b981;background:#f0fdf4}
+    .input-icon{position:absolute;right:20px;top:50%;transform:translateY(-50%);color:#9ca3af;font-size:20px;cursor:pointer;transition:color .2s}
+    .input-icon:hover{color:#0086ca}
+    .input-icon.checking{color:#f59e0b;animation:pulse 1.5s infinite}
+    .input-icon.available{color:#10b981}
+    .input-icon.unavailable{color:#ef4444}
+    .availability-status{font-size:12px;margin-top:6px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;display:none}
+    .availability-status.checking{background:#fffbeb;color:#f59e0b}
+    .availability-status.available{background:#f0fdf4;color:#10b981}
+    .availability-status.unavailable{background:#fef2f2;color:#ef4444}
+    .password-strength{margin-top:12px}
+    .strength-bar{height:6px;background:#e5e7eb;border-radius:3px;margin-top:8px;overflow:hidden;position:relative}
+    .strength-fill{height:100%;width:0%;border-radius:3px;transition:width .3s,background .3s}
+    .strength-text{font-size:13px;color:#6b7280;display:flex;align-items:center;gap:8px;font-weight:500}
+    .strength-weak .strength-fill{background:#ef4444;width:25%}
+    .strength-weak .strength-text{color:#ef4444}
+    .strength-fair .strength-fill{background:#f59e0b;width:50%}
+    .strength-fair .strength-text{color:#f59e0b}
+    .strength-good .strength-fill{background:#0086ca;width:75%}
+    .strength-good .strength-text{color:#0086ca}
+    .strength-strong .strength-fill{background:#10b981;width:100%}
+    .strength-strong .strength-text{color:#10b981}
+    .terms-container{margin:30px 0;padding:25px;background:#f8fafc;border-radius:12px;border:2px solid #e2e8f0}
+    .terms-header{display:flex;align-items:center;gap:12px;margin-bottom:15px}
+    .terms-header i{color:#0086ca;font-size:20px}
+    .terms-header h4{color:#1e293b;font-size:16px;font-weight:700}
+    .terms-checkbox{display:flex;align-items:flex-start;gap:15px;margin-bottom:20px;padding:15px;background:white;border-radius:10px;border:1px solid #e2e8f0;transition:all .3s}
+    .terms-checkbox:hover{border-color:#0086ca;box-shadow:0 4px 12px rgba(0,134,202,.1)}
+    .terms-checkbox input[type="checkbox"]{width:20px;height:20px;margin-top:3px;accent-color:#0086ca;cursor:pointer}
+    .terms-text{font-size:14px;color:#475569;line-height:1.6;flex:1}
+    .terms-text a{color:#0086ca;text-decoration:none;font-weight:600}
+    .terms-text a:hover{text-decoration:underline}
+    .terms-error{color:#ef4444;font-size:13px;margin-top:10px;display:flex;align-items:center;gap:8px;padding:12px;background:#fef2f2;border-radius:8px;border-left:4px solid #ef4444;display:none}
+    .form-actions{display:flex;gap:15px;margin-top:30px}
+    .btn{flex:1;padding:18px 24px;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;overflow:hidden}
+    .btn::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transition:.5s}
+    .btn:hover::after{left:100%}
+    .btn-primary{background:linear-gradient(135deg,#0086ca 0%,#0056a3 100%);color:white;box-shadow:0 4px 15px rgba(0,134,202,.25)}
+    .btn-primary:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 8px 25px rgba(0,134,202,.35)}
+    .btn-secondary{background:#f1f5f9;color:#475569;border:2px solid #e2e8f0}
+    .btn-secondary:hover:not(:disabled){background:#e2e8f0;transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+    .btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+    .social-signup{text-align:center;margin-top:35px;position:relative;padding-top:20px}
+    .social-divider{display:flex;align-items:center;margin:25px 0;color:#6b7280;font-size:14px;font-weight:500}
+    .social-divider::before,.social-divider::after{content:'';flex:1;height:1px;background:#e5e7eb}
+    .social-divider span{padding:0 20px;background:white}
+    .social-buttons{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    .social-btn{padding:16px;border:2px solid #e5e7eb;border-radius:12px;background:white;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;cursor:pointer;transition:all .3s;color:#374151;font-size:15px}
+    .social-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.1);border-color:#0086ca}
+    .social-btn.google:hover{background:#fef3f2;color:#dc2626}
+    .social-btn.facebook:hover{background:#eff6ff;color:#2563eb}
+    .social-icon{font-size:20px}
+    .social-btn.google .social-icon{color:#dc2626}
+    .social-btn.facebook .social-icon{color:#2563eb}
+    .messages-container{margin:20px 0}
+    .alert-message{padding:18px;border-radius:12px;margin-bottom:15px;display:flex;align-items:flex-start;gap:15px;font-size:14px;line-height:1.5;animation:slideIn .3s ease;border:2px solid transparent}
+    @keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+    .alert-error{background:#fef2f2;border-color:#fecaca;color:#dc2626}
+    .alert-success{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a}
+    .alert-warning{background:#fffbeb;border-color:#fde68a;color:#d97706}
+    .alert-info{background:#eff6ff;border-color:#bfdbfe;color:#2563eb}
+    .alert-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+    .alert-content{flex:1}
+    .alert-title{font-weight:700;margin-bottom:5px;font-size:15px}
+    .auth-footer{text-align:center;margin-top:35px;padding-top:25px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:14px}
+    .footer-links{display:flex;justify-content:center;gap:25px;margin-bottom:15px}
+    .footer-link{color:#6b7280;text-decoration:none;font-weight:500;transition:color .2s;display:flex;align-items:center;gap:8px}
+    .footer-link:hover{color:#0086ca}
+    .footer-link i{font-size:16px}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+    .loading-spinner{display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,.3);border-radius:50%;border-top-color:white;animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+    .shake{animation:shake .5s ease}
+    @media(max-width:480px){.form-container{padding:30px 20px}.header{padding:25px 20px}.social-buttons{grid-template-columns:1fr}.footer-links{flex-direction:column;gap:15px}.form-actions{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="signup-container">
+    <div class="header">
+      <div class="logo-container">
+        <div class="logo-outer">
+          <img src="default-logo.png" alt="Vsbil Logo" class="logo-img">
+        </div>
+      </div>
+      <h1>Create Your Account</h1>
+      <p>Join thousands of professionals using Vsbil for invoicing and portfolio management</p>
+      <a href="login.html" class="back-to-login"><i class="fas fa-arrow-left"></i> Back to Login</a>
+    </div>
+
+    <div class="form-container">
+      <div class="step-indicator">
+        <div class="step active" id="step1">1<span class="step-label">Terms</span></div>
+        <div class="step" id="step2">2<span class="step-label">Account</span></div>
+        <div class="step" id="step3">3<span class="step-label">Complete</span></div>
+      </div>
+
+      <div class="messages-container" id="messagesContainer"></div>
+
+      <div class="form-step active" id="step1-form">
+        <div class="terms-container">
+          <div class="terms-header"><i class="fas fa-file-contract"></i><h4>Terms & Conditions</h4></div>
+          <div class="terms-checkbox">
+            <input type="checkbox" id="agreeTerms" class="terms-checkbox-input">
+            <label for="agreeTerms" class="terms-text">
+              I agree to the <a href="terms.html" target="_blank">Terms of Service</a>,
+              <a href="privacy.html" target="_blank">Privacy Policy</a>, and
+              <a href="cookie.html" target="_blank">Cookie Policy</a>. I confirm that I am at least 18 years old.
+            </label>
+          </div>
+          <div class="terms-error" id="termsError"><i class="fas fa-exclamation-circle"></i><div class="alert-content"><div class="alert-title">Agreement Required</div><div>You must agree to the terms and conditions to proceed</div></div></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="continueToStep2">Continue to Account Setup <i class="fas fa-arrow-right"></i></button>
+        </div>
+      </div>
+
+      <div class="form-step" id="step2-form">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="fullName" class="form-input" placeholder="Enter your full name" required>
+          <div class="availability-status" id="nameStatus"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-container">
+            <input type="email" id="email" class="form-input" placeholder="Enter your email address" required>
+            <i class="fas fa-envelope input-icon" id="emailIcon"></i>
+          </div>
+          <div class="availability-status" id="emailStatus"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Username <span class="optional">(Optional - Auto-generated if empty)</span></label>
+          <div class="input-container">
+            <input type="text" id="username" class="form-input" placeholder="Choose a username">
+            <i class="fas fa-user input-icon" id="usernameIcon"></i>
+          </div>
+          <div class="availability-status" id="usernameStatus"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Phone Number <span class="optional">(Optional)</span></label>
+          <div class="input-container">
+            <input type="tel" id="phone" class="form-input" placeholder="Enter phone number">
+            <i class="fas fa-phone input-icon" id="phoneIcon"></i>
+          </div>
+          <div class="availability-status" id="phoneStatus"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-container">
+            <input type="password" id="password" class="form-input" placeholder="Create a strong password" required>
+            <i class="fas fa-eye input-icon" id="togglePassword"></i>
+          </div>
+          <div class="password-strength" id="passwordStrength">
+            <div class="strength-text">Password strength: <span id="strengthText">Very weak</span></div>
+            <div class="strength-bar"><div class="strength-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-container">
+            <input type="password" id="confirmPassword" class="form-input" placeholder="Confirm your password" required>
+            <i class="fas fa-eye input-icon" id="toggleConfirmPassword"></i>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-secondary" id="backToStep1"><i class="fas fa-arrow-left"></i> Back</button>
+          <button class="btn btn-primary" id="createAccount">Create Account <i class="fas fa-user-plus"></i></button>
+        </div>
+      </div>
+
+      <div class="form-step" id="step3-form">
+        <div style="text-align:center;padding:40px 20px;">
+          <div style="width:100px;height:100px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 30px;box-shadow:0 10px 25px rgba(16,185,129,.3)"><i class="fas fa-check" style="font-size:48px;color:white"></i></div>
+          <h2 style="margin-bottom:15px;color:#111827;font-size:28px">Account Created Successfully!</h2>
+          <p style="color:#6b7280;margin-bottom:25px;line-height:1.6;font-size:16px;max-width:400px;margin:0 auto 30px">
+            Your account has been created successfully. Please check your email to verify your account.
+            You'll be redirected to the login page shortly.
+          </p>
+          <div class="alert-message alert-info" id="successMessage" style="display:none"><i class="fas fa-spinner fa-spin alert-icon"></i><div class="alert-content"><div class="alert-title">Verification Required</div><div>Please check your email and verify your account to get started</div></div></div>
+          <div class="form-actions"><a href="login.html" class="btn btn-primary" style="text-decoration:none">Go to Login <i class="fas fa-sign-in-alt"></i></a></div>
+        </div>
+      </div>
+
+      <div class="social-signup">
+        <div class="social-divider"><span>Or sign up with</span></div>
+        <div class="social-buttons">
+          <button class="social-btn google" id="googleSignup"><i class="fab fa-google social-icon"></i> Google</button>
+          <button class="social-btn facebook" id="facebookSignup"><i class="fab fa-facebook-f social-icon"></i> Facebook</button>
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        <div class="footer-links">
+          <a href="login.html" class="footer-link"><i class="fas fa-sign-in-alt"></i> Already have an account?</a>
+          <a href="support.html" class="footer-link"><i class="fas fa-question-circle"></i> Need help?</a>
+        </div>
+        <p style="font-size:13px;margin-top:10px">© 2024 Vsbil Invoice System. All rights reserved.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import authService from './js/auth-service.js';
+
+    class AdvancedSignupForm {
+      constructor() {
+        this.currentStep = 1;
+        this.isSubmitting = false;
+        this.validationTimers = {};
+        this.availabilityChecks = {
+          email: { checking: false, available: null },
+          username: { checking: false, available: null },
+          phone: { checking: false, available: null }
+        };
+
+        this.initializeElements();
+        this.attachEventListeners();
+        this.setupAutoValidation();
+        this.updateStepIndicator();
+      }
+
+      initializeElements() {
+        this.step1Form = document.getElementById('step1-form');
+        this.step2Form = document.getElementById('step2-form');
+        this.step3Form = document.getElementById('step3-form');
+
+        this.step1Indicator = document.getElementById('step1');
+        this.step2Indicator = document.getElementById('step2');
+        this.step3Indicator = document.getElementById('step3');
+
+        this.messagesContainer = document.getElementById('messagesContainer');
+
+        this.agreeTerms = document.getElementById('agreeTerms');
+        this.termsError = document.getElementById('termsError');
+
+        this.fullName = document.getElementById('fullName');
+        this.email = document.getElementById('email');
+        this.username = document.getElementById('username');
+        this.phone = document.getElementById('phone');
+        this.password = document.getElementById('password');
+        this.confirmPassword = document.getElementById('confirmPassword');
+
+        this.emailIcon = document.getElementById('emailIcon');
+        this.usernameIcon = document.getElementById('usernameIcon');
+        this.phoneIcon = document.getElementById('phoneIcon');
+
+        this.nameStatus = document.getElementById('nameStatus');
+        this.emailStatus = document.getElementById('emailStatus');
+        this.usernameStatus = document.getElementById('usernameStatus');
+        this.phoneStatus = document.getElementById('phoneStatus');
+
+        this.passwordStrength = document.getElementById('passwordStrength');
+        this.strengthText = document.getElementById('strengthText');
+
+        this.continueToStep2 = document.getElementById('continueToStep2');
+        this.backToStep1 = document.getElementById('backToStep1');
+        this.createAccount = document.getElementById('createAccount');
+        this.googleSignup = document.getElementById('googleSignup');
+        this.facebookSignup = document.getElementById('facebookSignup');
+
+        this.togglePassword = document.getElementById('togglePassword');
+        this.toggleConfirmPassword = document.getElementById('toggleConfirmPassword');
+
+        this.successMessage = document.getElementById('successMessage');
+      }
+
+      attachEventListeners() {
+        this.continueToStep2.addEventListener('click', () => this.validateStep1());
+        this.backToStep1.addEventListener('click', () => this.goToStep(1));
+        this.createAccount.addEventListener('click', () => this.validateStep2());
+
+        this.googleSignup.addEventListener('click', () => this.socialSignup('google'));
+        this.facebookSignup.addEventListener('click', () => this.socialSignup('facebook'));
+
+        this.togglePassword.addEventListener('click', () => this.togglePasswordVisibility('password'));
+        this.toggleConfirmPassword.addEventListener('click', () => this.togglePasswordVisibility('confirmPassword'));
+
+        this.password.addEventListener('input', () => {
+          this.validatePasswordStrength();
+          this.validateConfirmPassword();
+        });
+
+        this.confirmPassword.addEventListener('input', () => this.validateConfirmPassword());
+
+        document.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') {
+            if (this.currentStep === 1) this.validateStep1();
+            else if (this.currentStep === 2) this.validateStep2();
+          }
+        });
+      }
+
+      setupAutoValidation() {
+        this.email.addEventListener('input', () => {
+          clearTimeout(this.validationTimers.email);
+          this.validationTimers.email = setTimeout(() => this.validateEmailAvailability(), 500);
+        });
+
+        this.username.addEventListener('input', () => {
+          clearTimeout(this.validationTimers.username);
+          this.validationTimers.username = setTimeout(() => this.validateUsernameAvailability(), 500);
+        });
+
+        this.phone.addEventListener('input', () => {
+          clearTimeout(this.validationTimers.phone);
+          this.validationTimers.phone = setTimeout(() => this.validatePhoneAvailability(), 500);
+        });
+      }
+
+      async validateEmailAvailability() {
+        const email = this.email.value.trim().toLowerCase();
+        if (!email) {
+          this.updateAvailabilityStatus('email', null, '');
+          return;
+        }
+        if (!this.isEmailValid(email)) {
+          this.updateAvailabilityStatus('email', false, 'Invalid email format');
+          return;
+        }
+
+        this.updateAvailabilityStatus('email', null, 'Checking availability...', true);
+        this.availabilityChecks.email.checking = true;
+
+        try {
+          const result = await authService.checkEmailExistsInSystem(email);
+          if (result.exists) {
+            let message = 'Email already registered';
+            if (result.existsIn === 'database') message += ' (database)';
+            else if (result.existsIn === 'auth') message += ' (auth)';
+            this.updateAvailabilityStatus('email', false, message);
+          } else if (result.rlsError) {
+            this.updateAvailabilityStatus('email', false, 'Cannot verify due to system policy');
+          } else {
+            this.updateAvailabilityStatus('email', true, 'Email available');
+          }
+        } catch (error) {
+          console.error('Email check error:', error);
+          this.updateAvailabilityStatus('email', false, 'Error checking email');
+        } finally {
+          this.availabilityChecks.email.checking = false;
+        }
+      }
+
+      async validateUsernameAvailability() {
+        const username = this.username.value.trim().toLowerCase();
+        if (!username) {
+          this.updateAvailabilityStatus('username', null, '');
+          return;
+        }
+        if (username.length < 3) {
+          this.updateAvailabilityStatus('username', false, 'Username must be at least 3 characters');
+          return;
+        }
+        if (!/^[a-z0-9_]+$/.test(username)) {
+          this.updateAvailabilityStatus('username', false, 'Only lowercase letters, numbers, and underscores');
+          return;
+        }
+
+        this.updateAvailabilityStatus('username', null, 'Checking availability...', true);
+        this.availabilityChecks.username.checking = true;
+
+        try {
+          const result = await authService.checkUsernameExists(username);
+          if (result.exists) {
+            this.updateAvailabilityStatus('username', false, 'Username already taken');
+          } else if (result.rlsError) {
+            this.updateAvailabilityStatus('username', false, 'Cannot verify due to system policy');
+          } else {
+            this.updateAvailabilityStatus('username', true, 'Username available');
+          }
+        } catch (error) {
+          console.error('Username check error:', error);
+          this.updateAvailabilityStatus('username', false, 'Error checking username');
+        } finally {
+          this.availabilityChecks.username.checking = false;
+        }
+      }
+
+      async validatePhoneAvailability() {
+        const phone = this.phone.value.trim();
+        if (!phone) {
+          this.updateAvailabilityStatus('phone', null, '');
+          return;
+        }
+        if (!this.isPhoneValid(phone)) {
+          this.updateAvailabilityStatus('phone', false, 'Invalid phone number');
+          return;
+        }
+
+        const formattedPhone = this.formatPhoneNumber(phone);
+        this.updateAvailabilityStatus('phone', null, 'Checking availability...', true);
+        this.availabilityChecks.phone.checking = true;
+
+        try {
+          const result = await authService.checkPhoneExists(formattedPhone);
+          if (result.exists) {
+            this.updateAvailabilityStatus('phone', false, 'Phone number already registered');
+          } else if (result.rlsError) {
+            this.updateAvailabilityStatus('phone', false, 'Cannot verify due to system policy');
+          } else {
+            this.updateAvailabilityStatus('phone', true, 'Phone number available');
+          }
+        } catch (error) {
+          console.error('Phone check error:', error);
+          this.updateAvailabilityStatus('phone', false, 'Error checking phone number');
+        } finally {
+          this.availabilityChecks.phone.checking = false;
+        }
+      }
+
+      updateAvailabilityStatus(field, isAvailable, message, checking = false) {
+        const statusElement = document.getElementById(`${field}Status`);
+        const iconElement = document.getElementById(`${field}Icon`);
+        const inputElement = document.getElementById(field);
+
+        if (!statusElement || !iconElement || !inputElement) return;
+
+        statusElement.className = 'availability-status';
+        iconElement.className = `fas input-icon`;
+        inputElement.classList.remove('error', 'success');
+
+        if (checking) {
+          statusElement.classList.add('checking');
+          iconElement.classList.add('checking');
+          statusElement.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${message}`;
+          statusElement.style.display = 'flex';
+        } else if (isAvailable === true) {
+          statusElement.classList.add('available');
+          iconElement.className = `fas fa-check input-icon available`;
+          inputElement.classList.add('success');
+          statusElement.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+          statusElement.style.display = 'flex';
+        } else if (isAvailable === false) {
+          statusElement.classList.add('unavailable');
+          iconElement.className = `fas fa-times input-icon unavailable`;
+          inputElement.classList.add('error');
+          statusElement.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+          statusElement.style.display = 'flex';
+        } else {
+          statusElement.style.display = 'none';
+          const icons = { email: 'fa-envelope', username: 'fa-user', phone: 'fa-phone' };
+          iconElement.className = `fas ${icons[field]} input-icon`;
+        }
+
+        if (field in this.availabilityChecks) {
+          this.availabilityChecks[field].available = isAvailable;
+          this.availabilityChecks[field].checking = checking;
+        }
+      }
+
+      isEmailValid(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      }
+
+      isPhoneValid(phone) {
+        const clean = phone.replace(/\D/g, '');
+        return clean.length >= 9 && clean.length <= 15;
+      }
+
+      formatPhoneNumber(phone) {
+        const clean = phone.replace(/\D/g, '');
+        if (clean.startsWith('0')) return '233' + clean.slice(1);
+        if (phone.trim().startsWith('+')) return clean;
+        if (!clean.startsWith('233') && clean.length === 9) return '233' + clean;
+        return clean;
+      }
+
+      validateStep1() {
+        if (!this.agreeTerms.checked) {
+          this.termsError.style.display = 'flex';
+          this.agreeTerms.focus();
+          this.showMessage('error', 'Terms Required', 'You must agree to the terms and conditions to continue.');
+          return false;
+        }
+        this.termsError.style.display = 'none';
+        this.goToStep(2);
+        return true;
+      }
+
+      async validateStep2() {
+        let isValid = true;
+        const errors = [];
+
+        // Full name
+        if (!this.fullName.value.trim()) {
+          this.showFieldError(this.fullName, 'Please enter your full name');
+          isValid = false;
+          errors.push('Full name is required');
+        } else {
+          this.clearFieldError(this.fullName);
+        }
+
+        // Email
+        const email = this.email.value.trim().toLowerCase();
+        if (!email) {
+          this.showFieldError(this.email, 'Email address is required');
+          isValid = false;
+          errors.push('Email address is required');
+        } else if (!this.isEmailValid(email)) {
+          this.showFieldError(this.email, 'Please enter a valid email address');
+          isValid = false;
+          errors.push('Invalid email format');
+        } else if (this.availabilityChecks.email.available === false) {
+          this.showFieldError(this.email, 'Email already registered');
+          isValid = false;
+          errors.push('Email already registered');
+        } else if (this.availabilityChecks.email.checking) {
+          this.showFieldError(this.email, 'Checking email availability...');
+          isValid = false;
+          errors.push('Please wait while we check email availability');
+        } else {
+          this.clearFieldError(this.email);
+        }
+
+        // Username (optional)
+        const username = this.username.value.trim().toLowerCase();
+        if (username) {
+          if (username.length < 3) {
+            this.showFieldError(this.username, 'Username must be at least 3 characters');
+            isValid = false;
+            errors.push('Username too short');
+          } else if (!/^[a-z0-9_]+$/.test(username)) {
+            this.showFieldError(this.username, 'Only lowercase letters, numbers, and underscores allowed');
+            isValid = false;
+            errors.push('Invalid username format');
+          } else if (this.availabilityChecks.username.available === false) {
+            this.showFieldError(this.username, 'Username already taken');
+            isValid = false;
+            errors.push('Username already taken');
+          } else if (this.availabilityChecks.username.checking) {
+            this.showFieldError(this.username, 'Checking username availability...');
+            isValid = false;
+            errors.push('Please wait while we check username availability');
+          } else {
+            this.clearFieldError(this.username);
+          }
+        }
+
+        // Phone (optional)
+        const phone = this.phone.value.trim();
+        if (phone) {
+          if (!this.isPhoneValid(phone)) {
+            this.showFieldError(this.phone, 'Please enter a valid phone number');
+            isValid = false;
+            errors.push('Invalid phone number');
+          } else if (this.availabilityChecks.phone.available === false) {
+            this.showFieldError(this.phone, 'Phone number already registered');
+            isValid = false;
+            errors.push('Phone number already registered');
+          } else if (this.availabilityChecks.phone.checking) {
+            this.showFieldError(this.phone, 'Checking phone availability...');
+            isValid = false;
+            errors.push('Please wait while we check phone availability');
+          } else {
+            this.clearFieldError(this.phone);
+          }
+        }
+
+        // Password
+        const password = this.password.value;
+        if (!password) {
+          this.showFieldError(this.password, 'Password is required');
+          isValid = false;
+          errors.push('Password is required');
+        } else if (password.length < 8) {
+          this.showFieldError(this.password, 'Password must be at least 8 characters');
+          isValid = false;
+          errors.push('Password too short');
+        } else if (!/(?=.*[a-zA-Z])(?=.*[0-9])/.test(password)) {
+          this.showFieldError(this.password, 'Password must contain both letters and numbers');
+          isValid = false;
+          errors.push('Password must contain letters and numbers');
+        } else {
+          this.clearFieldError(this.password);
+        }
+
+        // Confirm password
+        if (password !== this.confirmPassword.value) {
+          this.showFieldError(this.confirmPassword, 'Passwords do not match');
+          isValid = false;
+          errors.push('Passwords do not match');
+        } else {
+          this.clearFieldError(this.confirmPassword);
+        }
+
+        // Show validation errors if any
+        if (errors.length > 0) {
+          this.showMessage('error', 'Validation Errors', errors.join('. '));
+        }
+
+        if (isValid) {
+          await this.submitForm();
+        }
+
+        return isValid;
+      }
+
+      async submitForm() {
+        if (this.isSubmitting) return;
+
+        this.isSubmitting = true;
+        this.createAccount.innerHTML = '<span class="loading-spinner"></span> Creating Account...';
+        this.createAccount.disabled = true;
+
+        try {
+          const formData = {
+            fullName: this.fullName.value.trim(),
+            email: this.email.value.trim().toLowerCase(),
+            phone: this.phone.value.trim() || null,
+            password: this.password.value,
+            username: this.username.value.trim().toLowerCase() || null
+          };
+
+          // Final defensive pre-checks
+          const emailCheck = await authService.checkEmailExistsInSystem(formData.email);
+          if (emailCheck.exists) {
+            throw new Error('This email is already registered. Please use a different email or try logging in.');
+          }
+          if (emailCheck.rlsError) {
+            throw new Error('Unable to verify email uniqueness due to system policy. Contact support.');
+          }
+
+          if (formData.phone) {
+            const formattedPhone = this.formatPhoneNumber(formData.phone);
+            const phoneCheck = await authService.checkPhoneExists(formattedPhone);
+            if (phoneCheck.exists) {
+              throw new Error('This phone number is already registered. Please use a different phone number or try logging in.');
+            }
+            if (phoneCheck.rlsError) {
+              throw new Error('Unable to verify phone uniqueness due to system policy. Contact support.');
+            }
+          }
+
+          if (formData.username) {
+            const usernameCheck = await authService.checkUsernameExists(formData.username);
+            if (usernameCheck.exists) {
+              throw new Error('This username is already taken. Please choose a different username.');
+            }
+            if (usernameCheck.rlsError) {
+              throw new Error('Unable to verify username uniqueness due to system policy. Contact support.');
+            }
+          }
+
+          this.showMessage('info', 'Creating Account', 'Please wait while we create your account...');
+
+          const result = await authService.signupEmail(
+            formData.fullName,
+            formData.email,
+            formData.phone,
+            formData.password,
+            formData.username
+          );
+
+          if (result.success) {
+            this.showMessage('success', 'Account Created',
+              result.requiresVerification
+                ? 'Your account has been created! Please check your email to verify your account.'
+                : 'Your account has been created successfully!');
+
+            // Store user ID for set-password page if needed
+            try { localStorage.setItem('vsbil-new-user-id', result.user?.id || ''); } catch (e) {}
+
+            // Go to success step
+            this.goToStep(3);
+
+            if (result.requiresVerification) {
+              this.successMessage.style.display = 'flex';
+            }
+
+            // Redirect after short delay
+            setTimeout(() => {
+              if (result.requiresVerification) {
+                window.location.href = 'login.html';
+              } else {
+                window.location.href = 'user.html';
+              }
+            }, 3000);
+          } else {
+            // Friendly error handling
+            const friendly = result.error || 'Failed to create account. Please try again or contact support.';
+            this.showMessage('error', 'Signup Failed', friendly);
+            this.step2Form.classList.add('shake');
+            setTimeout(() => this.step2Form.classList.remove('shake'), 500);
+          }
+        } catch (error) {
+          console.error('Signup error:', error);
+          this.showMessage('error', 'Signup Failed', error.message || 'Failed to create account. Please try again.');
+          this.step2Form.classList.add('shake');
+          setTimeout(() => this.step2Form.classList.remove('shake'), 500);
+        } finally {
+          this.isSubmitting = false;
+          this.createAccount.innerHTML = 'Create Account <i class="fas fa-user-plus"></i>';
+          this.createAccount.disabled = false;
+        }
+      }
+
+      async socialSignup(provider) {
+        try {
+          this.showMessage('info', 'Redirecting', `Redirecting to ${provider} for authentication...`);
+          const result = await authService.socialLogin(provider);
+          if (!result.success) {
+            throw new Error(result.error || `${provider} signup failed`);
+          }
+          // Redirect handled by authService
+        } catch (error) {
+          console.error(`${provider} signup error:`, error);
+          this.showMessage('error', 'Social Signup Failed', `Failed to sign up with ${provider}. Please try again or use email signup.`);
+        }
+      }
+
+      goToStep(step) {
+        this.currentStep = step;
+
+        this.step1Form.classList.remove('active');
+        this.step2Form.classList.remove('active');
+        this.step3Form.classList.remove('active');
+
+        if (step === 1) this.step1Form.classList.add('active');
+        else if (step === 2) { this.step2Form.classList.add('active'); setTimeout(() => this.fullName.focus(), 300); }
+        else if (step === 3) this.step3Form.classList.add('active');
+
+        this.updateStepIndicator();
+      }
+
+      updateStepIndicator() {
+        this.step1Indicator.classList.remove('active', 'completed');
+        this.step2Indicator.classList.remove('active', 'completed');
+        this.step3Indicator.classList.remove('active', 'completed');
+
+        if (this.currentStep === 1) this.step1Indicator.classList.add('active');
+        else if (this.currentStep === 2) { this.step1Indicator.classList.add('completed'); this.step2Indicator.classList.add('active'); }
+        else if (this.currentStep === 3) { this.step1Indicator.classList.add('completed'); this.step2Indicator.classList.add('completed'); this.step3Indicator.classList.add('active'); }
+      }
+
+      validatePasswordStrength() {
+        const password = this.password.value;
+        const validation = authService.validatePassword(password);
+        this.passwordStrength.className = 'password-strength';
+        if (!password) { this.strengthText.textContent = 'Very weak'; return; }
+        if (validation.score <= 2) { this.passwordStrength.classList.add('strength-weak'); this.strengthText.textContent = 'Weak'; }
+        else if (validation.score === 3) { this.passwordStrength.classList.add('strength-fair'); this.strengthText.textContent = 'Fair'; }
+        else if (validation.score === 4) { this.passwordStrength.classList.add('strength-good'); this.strengthText.textContent = 'Good'; }
+        else { this.passwordStrength.classList.add('strength-strong'); this.strengthText.textContent = 'Strong'; }
+      }
+
+      validateConfirmPassword() {
+        const password = this.password.value;
+        const confirm = this.confirmPassword.value;
+        if (confirm && password !== confirm) {
+          this.confirmPassword.classList.add('error');
+          return false;
+        } else {
+          this.confirmPassword.classList.remove('error');
+          return true;
+        }
+      }
+
+      togglePasswordVisibility(fieldId) {
+        const field = fieldId === 'password' ? this.password : this.confirmPassword;
+        const icon = fieldId === 'password' ? this.togglePassword : this.toggleConfirmPassword;
+        if (field.type === 'password') {
+          field.type = 'text';
+          icon.classList.remove('fa-eye');
+          icon.classList.add('fa-eye-slash');
+        } else {
+          field.type = 'password';
+          icon.classList.remove('fa-eye-slash');
+          icon.classList.add('fa-eye');
+        }
+      }
+
+      showMessage(type, title, message) {
+        this.messagesContainer.innerHTML = '';
+
+        const icons = {
+          error: 'fa-exclamation-circle',
+          success: 'fa-check-circle',
+          warning: 'fa-exclamation-triangle',
+          info: 'fa-info-circle'
+        };
+
+        const messageHTML = `
+          <div class="alert-message alert-${type}">
+            <i class="fas ${icons[type]} alert-icon"></i>
+            <div class="alert-content">
+              <div class="alert-title">${title}</div>
+              <div>${message}</div>
+            </div>
+          </div>
+        `;
+
+        this.messagesContainer.innerHTML = messageHTML;
+
+        if (type === 'success') {
+          setTimeout(() => {
+            const alert = this.messagesContainer.querySelector('.alert-message');
+            if (alert) {
+              alert.style.opacity = '0';
+              alert.style.transform = 'translateX(-20px)';
+              setTimeout(() => alert.remove(), 300);
+            }
+          }, 5000);
+        }
+      }
+
+      showFieldError(field, message) {
+        field.classList.add('error');
+        // Optionally show inline message in future
+      }
+
+      clearFieldError(field) {
+        field.classList.remove('error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      new AdvancedSignupForm();
+    });
+  </script>
+</body>
+</html>

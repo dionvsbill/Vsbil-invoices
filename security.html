@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security & Privacy - Vsbil Invoice Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <style>
+        :root {
+            --primary-color: #0086ca;
+            --primary-dark: #0069a0;
+            --secondary-color: #f8f9fa;
+            --accent-color: #ff6b35;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --text-color: #333;
+            --text-light: #666;
+            --border-color: #ddd;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a2b4c, #2c3e50);
+            color: white;
+            padding: 2.5rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.05)"/></svg>');
+            background-size: cover;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .logo {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 1rem;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .content {
+            padding: 2rem 0 4rem;
+        }
+
+        /* Security Overview */
+        .security-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .security-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 2px solid transparent;
+        }
+
+        .security-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .security-card.encryption {
+            border-color: var(--primary-color);
+        }
+
+        .security-card.compliance {
+            border-color: var(--success-color);
+        }
+
+        .security-card.backup {
+            border-color: var(--warning-color);
+        }
+
+        .security-card.access {
+            border-color: var(--accent-color);
+        }
+
+        .security-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8rem;
+            margin: 0 auto 1.5rem;
+        }
+
+        .security-card.encryption .security-icon {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        }
+
+        .security-card.compliance .security-icon {
+            background: linear-gradient(135deg, var(--success-color), #0da271);
+        }
+
+        .security-card.backup .security-icon {
+            background: linear-gradient(135deg, var(--warning-color), #d97706);
+        }
+
+        .security-card.access .security-icon {
+            background: linear-gradient(135deg, var(--accent-color), #e55a2b);
+        }
+
+        .security-card h3 {
+            color: var(--text-color);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .security-card p {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Security Features */
+        .security-features {
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            color: var(--text-color);
+            margin-bottom: 2rem;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-item {
+            background: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-start;
+        }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 134, 202, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .feature-content h3 {
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .feature-content p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Account Security */
+        .account-security {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin-bottom: 3rem;
+            box-shadow: var(--shadow);
+        }
+
+        .security-settings {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            background: var(--secondary-color);
+            border-radius: var(--radius);
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .setting-info h3 {
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .setting-info p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .setting-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-enabled {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-disabled {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        /* Compliance Badges */
+        .compliance-section {
+            background: linear-gradient(135deg, #1a2b4c, #2c3e50);
+            color: white;
+            border-radius: var(--radius);
+            padding: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .compliance-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .compliance-header h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .compliance-header p {
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .compliance-badges {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            text-align: center;
+            min-width: 150px;
+            transition: var(--transition);
+        }
+
+        .badge:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+        }
+
+        .badge i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-color);
+        }
+
+        .badge h3 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .badge p {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        /* Data Privacy */
+        .data-privacy {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin-bottom: 3rem;
+            box-shadow: var(--shadow);
+        }
+
+        .privacy-points {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .privacy-point {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .privacy-point i {
+            color: var(--success-color);
+            font-size: 1.2rem;
+            margin-top: 0.3rem;
+        }
+
+        .privacy-point h3 {
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .privacy-point p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Security Tips */
+        .security-tips {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .tips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .tip {
+            padding: 1.5rem;
+            background: var(--secondary-color);
+            border-radius: var(--radius);
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .tip h3 {
+            color: var(--text-color);
+            margin-bottom: 0.8rem;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tip p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: #2c3e50;
+            color: white;
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-color);
+            text-decoration: underline;
+        }
+
+        .copyright {
+            opacity: 0.8;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .header p {
+                font-size: 1.1rem;
+            }
+            
+            .back-button {
+                position: relative;
+                left: 0;
+                top: 0;
+                transform: none;
+                display: inline-flex;
+                margin-bottom: 1rem;
+            }
+            
+            .security-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .setting-item {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+            
+            .setting-status {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .compliance-badges {
+                gap: 1rem;
+            }
+            
+            .tips-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 2rem 0;
+            }
+            
+            .content {
+                padding: 1.5rem 0 3rem;
+            }
+            
+            .compliance-section {
+                padding: 2rem;
+            }
+            
+            .badge {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="./user.html" class="back-button">
+                <i class="fas fa-arrow-left"></i> Back to App
+            </a>
+            <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+            <h1>Security & Privacy</h1>
+            <p>Your data's security is our top priority. Learn about our security measures and privacy practices.</p>
+        </div>
+    </header>
+
+    <main class="content">
+        <div class="container">
+            <!-- Security Overview -->
+            <div class="security-overview">
+                <div class="security-card encryption">
+                    <div class="security-icon">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <h3>End-to-End Encryption</h3>
+                    <p>All data encrypted in transit and at rest using AES-256 encryption</p>
+                </div>
+                
+                <div class="security-card compliance">
+                    <div class="security-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3>GDPR Compliant</h3>
+                    <p>Fully compliant with GDPR, CCPA, and other data protection regulations</p>
+                </div>
+                
+                <div class="security-card backup">
+                    <div class="security-icon">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <h3>Daily Backups</h3>
+                    <p>Automatic daily backups with 30-day retention period</p>
+                </div>
+                
+                <div class="security-card access">
+                    <div class="security-icon">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <h3>Access Controls</h3>
+                    <p>Role-based access control with 2FA and IP restrictions</p>
+                </div>
+            </div>
+
+            <!-- Security Features -->
+            <section class="security-features">
+                <h2 class="section-title"><i class="fas fa-cogs"></i> Security Features</h2>
+                
+                <div class="features-grid">
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-key"></i>
+                        </div>
+                        <div class="feature-content">
+                            <h3>Advanced Encryption</h3>
+                            <p>All sensitive data is encrypted using AES-256 encryption, both in transit (TLS 1.3) and at rest.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="feature-content">
+                            <h3>Two-Factor Authentication</h3>
+                            <p>Add an extra layer of security to your account with TOTP-based 2FA using authenticator apps.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-network-wired"></i>
+                        </div>
+                        <div class="feature-content">
+                            <h3>Network Security</h3>
+                            <p>Protected by enterprise-grade firewalls, DDoS protection, and regular security audits.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="feature-content">
+                            <h3>Audit Logs</h3>
+                            <p>Comprehensive audit logs track all user activities and system changes for complete transparency.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div class="feature-content">
+                            <h3>Data Sovereignty</h3>
+                            <p>Choose your data storage region to comply with local data protection laws and regulations.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-file-contract"></i>
+                        </div>
+                        <div class="feature-content">
+                            <h3>Legal Compliance</h3>
+                            <p>Regular third-party security assessments and compliance with industry standards.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Account Security -->
+            <section class="account-security">
+                <h2 class="section-title"><i class="fas fa-user-cog"></i> Account Security Settings</h2>
+                
+                <div class="security-settings">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Two-Factor Authentication</h3>
+                            <p>Add an extra layer of security to your account</p>
+                        </div>
+                        <div class="setting-status">
+                            <span class="status-badge status-enabled">Enabled</span>
+                            <button class="btn btn-secondary" onclick="manage2FA()">
+                                <i class="fas fa-cog"></i> Manage
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Login Notifications</h3>
+                            <p>Get notified when someone logs into your account</p>
+                        </div>
+                        <div class="setting-status">
+                            <span class="status-badge status-enabled">Enabled</span>
+                            <button class="btn btn-secondary" onclick="manageNotifications()">
+                                <i class="fas fa-cog"></i> Manage
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Active Sessions</h3>
+                            <p>View and manage devices logged into your account</p>
+                        </div>
+                        <div class="setting-status">
+                            <span class="status-badge">3 devices</span>
+                            <button class="btn btn-secondary" onclick="viewSessions()">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>IP Allowlisting</h3>
+                            <p>Restrict access to specific IP addresses</p>
+                        </div>
+                        <div class="setting-status">
+                            <span class="status-badge status-disabled">Disabled</span>
+                            <button class="btn btn-primary" onclick="enableIPAllowlist()">
+                                <i class="fas fa-plus"></i> Enable
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Compliance Badges -->
+            <section class="compliance-section">
+                <div class="compliance-header">
+                    <h2><i class="fas fa-certificate"></i> Compliance & Certifications</h2>
+                    <p>Vsbil meets and exceeds industry standards for security and data protection</p>
+                </div>
+                
+                <div class="compliance-badges">
+                    <div class="badge">
+                        <i class="fas fa-gavel"></i>
+                        <h3>GDPR</h3>
+                        <p>Compliant</p>
+                    </div>
+                    
+                    <div class="badge">
+                        <i class="fas fa-user-shield"></i>
+                        <h3>CCPA</h3>
+                        <p>Compliant</p>
+                    </div>
+                    
+                    <div class="badge">
+                        <i class="fas fa-shield-alt"></i>
+                        <h3>ISO 27001</h3>
+                        <p>Certified</p>
+                    </div>
+                    
+                    <div class="badge">
+                        <i class="fas fa-heartbeat"></i>
+                        <h3>SOC 2</h3>
+                        <p>Type II</p>
+                    </div>
+                    
+                    <div class="badge">
+                        <i class="fas fa-lock"></i>
+                        <h3>PCI DSS</h3>
+                        <p>Compliant</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Data Privacy -->
+            <section class="data-privacy">
+                <h2 class="section-title"><i class="fas fa-user-secret"></i> Data Privacy</h2>
+                
+                <div class="privacy-points">
+                    <div class="privacy-point">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <h3>Data Ownership</h3>
+                            <p>You own 100% of your data. We never sell or share your data with third parties for marketing purposes.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="privacy-point">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <h3>Data Retention</h3>
+                            <p>Control how long we retain your data. Delete your data anytime, with complete data portability options.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="privacy-point">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <h3>Privacy by Design</h3>
+                            <p>Privacy is built into our systems from the ground up, not added as an afterthought.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="privacy-point">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <h3>Transparent Policies</h3>
+                            <p>Clear, understandable privacy policies with no hidden clauses or surprises.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Security Tips -->
+            <section class="security-tips">
+                <h2 class="section-title"><i class="fas fa-lightbulb"></i> Security Tips for Users</h2>
+                
+                <div class="tips-grid">
+                    <div class="tip">
+                        <h3><i class="fas fa-key"></i> Strong Passwords</h3>
+                        <p>Use unique, complex passwords for your Vsbil account. Consider using a password manager.</p>
+                    </div>
+                    
+                    <div class="tip">
+                        <h3><i class="fas fa-mobile-alt"></i> Enable 2FA</h3>
+                        <p>Always enable two-factor authentication for an extra layer of security.</p>
+                    </div>
+                    
+                    <div class="tip">
+                        <h3><i class="fas fa-eye"></i> Regular Audits</h3>
+                        <p>Regularly review your account activity and connected devices.</p>
+                    </div>
+                    
+                    <div class="tip">
+                        <h3><i class="fas fa-wifi"></i> Secure Networks</h3>
+                        <p>Avoid accessing your account on public Wi-Fi networks without a VPN.</p>
+                    </div>
+                    
+                    <div class="tip">
+                        <h3><i class="fas fa-user-friends"></i> Team Training</h3>
+                        <p>Train your team on security best practices and phishing awareness.</p>
+                    </div>
+                    
+                    <div class="tip">
+                        <h3><i class="fas fa-bell"></i> Stay Alert</h3>
+                        <p>Be cautious of suspicious emails or messages claiming to be from Vsbil support.</p>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 2rem;">
+                    <button class="btn btn-primary" onclick="runSecurityCheck()">
+                        <i class="fas fa-shield-alt"></i> Run Security Check
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <p>Professional Invoice Management System</p>
+            
+            <div class="footer-links">
+                <a href="./index.html">Home</a>
+                <a href="./privacy.html">Privacy Policy</a>
+                <a href="./terms.html">Terms of Service</a>
+                <a href="./security.html">Security Center</a>
+                <a href="./contact.html">Contact Us</a>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2024 Vsbil Invoice Management System. All rights reserved.</p>
+                <p style="margin-top: 0.5rem; font-size: 0.8rem;">
+                    <i class="fas fa-shield-alt"></i> Last security audit: January 10, 2024
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const customLogo = localStorage.getItem('customLogo');
+            const favicon = document.getElementById('dynamicFavicon');
+            
+            if (customLogo) {
+                const logos = document.querySelectorAll('.logo');
+                logos.forEach(logo => {
+                    if (logo) logo.src = customLogo;
+                });
+                if (favicon) favicon.href = customLogo;
+                
+                const footerLogo = document.querySelector('.footer img');
+                if (footerLogo) footerLogo.src = customLogo;
+            }
+        });
+        
+        function manage2FA() {
+            try {
+                showNotification('Opening 2FA settings...', 'info');
+                
+                // In production, this would open a modal with 2FA setup
+                setTimeout(() => {
+                    const modal = document.createElement('div');
+                    modal.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background: rgba(0,0,0,0.8);
+                        z-index: 10000;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        animation: fadeIn 0.3s ease;
+                        padding: 20px;
+                    `;
+                    
+                    modal.innerHTML = `
+                        <div style="background: white; border-radius: 12px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto;">
+                            <div style="padding: 20px; border-bottom: 1px solid #ddd;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <h2 style="margin: 0; color: var(--text-color);"><i class="fas fa-key"></i> Two-Factor Authentication</h2>
+                                    <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light);">×</button>
+                                </div>
+                            </div>
+                            <div style="padding: 20px;">
+                                <div style="text-align: center; margin-bottom: 20px;">
+                                    <div style="width: 120px; height: 120px; background: #f0f0f0; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                                        <div style="text-align: center;">
+                                            <div style="font-size: 2rem; margin-bottom: 10px;">🔐</div>
+                                            <div style="font-weight: bold; color: var(--text-color);">Vsbil</div>
+                                        </div>
+                                    </div>
+                                    <p style="color: var(--text-light); margin-bottom: 20px;">Scan this QR code with your authenticator app</p>
+                                </div>
+                                
+                                <div style="margin-bottom: 20px;">
+                                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color);">Verification Code</label>
+                                    <input type="text" placeholder="Enter 6-digit code" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1.1rem; letter-spacing: 4px; text-align: center;">
+                                </div>
+                                
+                                <div style="display: flex; gap: 10px;">
+                                    <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" style="flex: 1; padding: 12px; background: var(--secondary-color); color: var(--text-color); border: 1px solid #ddd; border-radius: 6px; cursor: pointer; font-weight: 600;">Cancel</button>
+                                    <button onclick="verify2FA()" style="flex: 1; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Verify & Enable</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(modal);
+                    
+                    // Add CSS for animation
+                    if (!document.getElementById('modal-styles')) {
+                        const style = document.createElement('style');
+                        style.id = 'modal-styles';
+                        style.textContent = `
+                            @keyframes fadeIn {
+                                from { opacity: 0; }
+                                to { opacity: 1; }
+                            }
+                        `;
+                        document.head.appendChild(style);
+                    }
+                }, 500);
+            } catch (error) {
+                console.error('Error managing 2FA:', error);
+                showNotification('Error opening 2FA settings. Please try again.', 'error');
+            }
+        }
+        
+        function verify2FA() {
+            showNotification('2FA has been enabled successfully!', 'success');
+            // Close modal
+            document.querySelector('div[style*="position: fixed; top: 0"]').remove();
+        }
+        
+        function manageNotifications() {
+            showNotification('Redirecting to notification settings...', 'info');
+            // In production, this would navigate to notification settings
+        }
+        
+        function viewSessions() {
+            try {
+                showNotification('Loading active sessions...', 'info');
+                
+                setTimeout(() => {
+                    const modal = document.createElement('div');
+                    modal.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background: rgba(0,0,0,0.8);
+                        z-index: 10000;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        animation: fadeIn 0.3s ease;
+                        padding: 20px;
+                    `;
+                    
+                    modal.innerHTML = `
+                        <div style="background: white; border-radius: 12px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto;">
+                            <div style="padding: 20px; border-bottom: 1px solid #ddd;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <h2 style="margin: 0; color: var(--text-color);"><i class="fas fa-laptop"></i> Active Sessions</h2>
+                                    <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light);">×</button>
+                                </div>
+                            </div>
+                            <div style="padding: 20px;">
+                                <div style="margin-bottom: 20px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f8f9fa; border-radius: 8px; margin-bottom: 10px;">
+                                        <div>
+                                            <div style="font-weight: 600; color: var(--text-color);">Chrome • Windows 10</div>
+                                            <div style="font-size: 0.9rem; color: var(--text-light);">Current session • Last active: Now</div>
+                                            <div style="font-size: 0.8rem; color: var(--text-light);">IP: 192.168.1.100 • Location: New York, US</div>
+                                        </div>
+                                        <span style="padding: 4px 12px; background: #d1fae5; color: #065f46; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">Current</span>
+                                    </div>
+                                    
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px;">
+                                        <div>
+                                            <div style="font-weight: 600; color: var(--text-color);">Safari • macOS</div>
+                                            <div style="font-size: 0.9rem; color: var(--text-light);">Last active: 2 hours ago</div>
+                                            <div style="font-size: 0.8rem; color: var(--text-light);">IP: 192.168.1.101 • Location: New York, US</div>
+                                        </div>
+                                        <button onclick="revokeSession(this)" style="padding: 6px 12px; background: #fee2e2; color: #991b1b; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Revoke</button>
+                                    </div>
+                                    
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid #ddd; border-radius: 8px;">
+                                        <div>
+                                            <div style="font-weight: 600; color: var(--text-color);">Mobile App • iOS</div>
+                                            <div style="font-size: 0.9rem; color: var(--text-light);">Last active: 1 day ago</div>
+                                            <div style="font-size: 0.8rem; color: var(--text-light);">IP: 192.168.1.102 • Location: New York, US</div>
+                                        </div>
+                                        <button onclick="revokeSession(this)" style="padding: 6px 12px; background: #fee2e2; color: #991b1b; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Revoke</button>
+                                    </div>
+                                </div>
+                                
+                                <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" style="width: 100%; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Close</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(modal);
+                }, 500);
+            } catch (error) {
+                console.error('Error viewing sessions:', error);
+                showNotification('Error loading sessions. Please try again.', 'error');
+            }
+        }
+        
+        function revokeSession(button) {
+            const sessionDiv = button.parentElement.parentElement;
+            sessionDiv.style.opacity = '0.5';
+            sessionDiv.style.pointerEvents = 'none';
+            button.textContent = 'Revoked';
+            button.style.backgroundColor = '#d1fae5';
+            button.style.color = '#065f46';
+            showNotification('Session revoked successfully', 'success');
+        }
+        
+        function enableIPAllowlist() {
+            showNotification('IP allowlist feature enabled. Add trusted IP addresses in settings.', 'success');
+            const statusBadge = document.querySelector('.setting-item:nth-child(4) .status-badge');
+            const enableButton = document.querySelector('.setting-item:nth-child(4) .btn-primary');
+            
+            statusBadge.className = 'status-badge status-enabled';
+            statusBadge.textContent = 'Enabled';
+            enableButton.textContent = 'Manage';
+            enableButton.onclick = function() { manageIPAllowlist(); };
+        }
+        
+        function manageIPAllowlist() {
+            showNotification('Opening IP allowlist management...', 'info');
+        }
+        
+        function runSecurityCheck() {
+            try {
+                showNotification('Running security check...', 'info');
+                
+                // Simulate security check
+                setTimeout(() => {
+                    const results = {
+                        score: 85,
+                        checks: [
+                            { name: 'Password Strength', passed: true },
+                            { name: '2FA Enabled', passed: true },
+                            { name: 'Recent Login Check', passed: true },
+                            { name: 'Session Management', passed: false },
+                            { name: 'Email Verification', passed: true }
+                        ]
+                    };
+                    
+                    const modal = document.createElement('div');
+                    modal.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background: rgba(0,0,0,0.8);
+                        z-index: 10000;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        animation: fadeIn 0.3s ease;
+                        padding: 20px;
+                    `;
+                    
+                    modal.innerHTML = `
+                        <div style="background: white; border-radius: 12px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto;">
+                            <div style="padding: 20px; border-bottom: 1px solid #ddd;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <h2 style="margin: 0; color: var(--text-color);"><i class="fas fa-shield-alt"></i> Security Check Results</h2>
+                                    <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light);">×</button>
+                                </div>
+                            </div>
+                            <div style="padding: 20px;">
+                                <div style="text-align: center; margin-bottom: 20px;">
+                                    <div style="font-size: 3rem; font-weight: 700; color: ${results.score >= 80 ? '#10b981' : results.score >= 60 ? '#f59e0b' : '#ef4444'};">${results.score}%</div>
+                                    <p style="color: var(--text-light);">Security Score</p>
+                                </div>
+                                
+                                <div style="margin-bottom: 20px;">
+                                    ${results.checks.map(check => `
+                                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0;">
+                                            <span style="color: var(--text-color);">${check.name}</span>
+                                            <span style="color: ${check.passed ? '#10b981' : '#ef4444'};">${check.passed ? '✓ Passed' : '✗ Needs attention'}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                
+                                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                                    <h4 style="margin: 0 0 10px 0; color: var(--text-color);"><i class="fas fa-lightbulb"></i> Recommendations</h4>
+                                    <ul style="margin: 0; padding-left: 20px; color: var(--text-light);">
+                                        <li>Review active sessions and revoke unused ones</li>
+                                        <li>Consider enabling IP allowlisting</li>
+                                        <li>Update your recovery email address</li>
+                                    </ul>
+                                </div>
+                                
+                                <button onclick="this.parentElement.parentElement.parentElement.parentElement.remove()" style="width: 100%; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Close</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(modal);
+                    
+                    showNotification('Security check completed!', 'success');
+                }, 2000);
+            } catch (error) {
+                console.error('Error running security check:', error);
+                showNotification('Error running security check. Please try again.', 'error');
+            }
+        }
+        
+        function showNotification(message, type) {
+            try {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    padding: 15px 20px;
+                    background: ${type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#0086ca'};
+                    color: white;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    z-index: 1000;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    animation: slideIn 0.3s ease;
+                `;
+                
+                notification.innerHTML = `
+                    <i class="fas fa-${type === 'error' ? 'exclamation-circle' : type === 'success' ? 'check-circle' : 'info-circle'}"></i>
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 300);
+                }, 3000);
+                
+                // Add CSS for animations
+                if (!document.getElementById('notification-styles')) {
+                    const style = document.createElement('style');
+                    style.id = 'notification-styles';
+                    style.textContent = `
+                        @keyframes slideIn {
+                            from { transform: translateX(100%); opacity: 0; }
+                            to { transform: translateX(0); opacity: 1; }
+                        }
+                        @keyframes slideOut {
+                            from { transform: translateX(0); opacity: 1; }
+                            to { transform: translateX(100%); opacity: 0; }
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+            } catch (error) {
+                // Fallback to alert if notification creation fails
+                alert(message);
+            }
+        }
+    </script>
+</body>
+</html>

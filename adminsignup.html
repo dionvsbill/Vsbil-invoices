@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Signup — Vsbil</title>
+    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        :root {
+            --primary: #0086ca;
+            --primary-dark: #0069a0;
+            --primary-light: #e6f4ff;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-300: #dee2e6;
+            --gray-400: #ced4da;
+            --gray-500: #adb5bd;
+            --gray-600: #6c757d;
+            --gray-700: #495057;
+            --gray-800: #343a40;
+            --gray-900: #212529;
+            --border-radius: 16px;
+            --border-radius-sm: 8px;
+            --box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-box {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 48px 40px;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: var(--box-shadow);
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            object-fit: cover;
+            margin: 0 auto 24px;
+            display: block;
+            border: 3px solid var(--gray-200);
+            padding: 4px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 32px;
+            color: var(--gray-900);
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid var(--gray-200);
+            border-radius: var(--border-radius-sm);
+            font-size: 16px;
+            transition: var(--transition);
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(0, 134, 202, 0.1);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--gray-500);
+            font-size: 20px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--gray-700);
+            cursor: pointer;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-label a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .checkbox-label a:hover {
+            text-decoration: underline;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 16px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 134, 202, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .auth-link {
+            text-align: center;
+            margin-top: 24px;
+            color: var(--gray-600);
+        }
+
+        .auth-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .auth-link a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            margin-top: 32px;
+            text-align: center;
+            color: var(--gray-500);
+            font-size: 14px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            color: var(--gray-900);
+            padding: 16px 24px;
+            border-radius: var(--border-radius-sm);
+            box-shadow: var(--box-shadow);
+            border-left: 4px solid var(--primary);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 2000;
+        }
+
+        #toast.toast-success { border-left-color: var(--success); }
+        #toast.toast-error { border-left-color: var(--danger); }
+        #toast.toast-warning { border-left-color: var(--warning); }
+
+        @media (max-width: 480px) {
+            .auth-box {
+                padding: 32px 20px;
+            }
+
+            h2 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-box">
+        <img id="authLogo" src="default-logo.png" alt="Logo" class="auth-logo" onerror="this.src='default-logo.png'" />
+        <h2 id="authTitle">Create Admin Account</h2>
+        
+        <div class="form-group">
+            <input type="text" id="signupUsername" placeholder="Username" required />
+        </div>
+        
+        <div class="form-group">
+            <input type="password" id="signupPin" placeholder="Enter PIN (4+ digits)" required />
+            <span onclick="togglePassword('signupPin')" class="password-toggle">👁</span>
+        </div>
+
+        <div class="form-group">
+            <input type="password" id="signupConfirm" placeholder="Confirm PIN" required />
+            <span onclick="togglePassword('signupConfirm')" class="password-toggle">👁</span>
+        </div>
+
+        <div class="form-group">
+            <select id="signupRole">
+                <option value="superadmin">Super Admin</option>
+                <option value="support">Support</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="termsAgree" required />
+                <span>I agree to the <a href="/terms.html" target="_blank">Terms of Service</a></span>
+            </label>
+        </div>
+        
+        <button onclick="signup()" id="signupBtn" class="btn-primary">Sign Up</button>
+        
+        <p class="auth-link">Already have an account? <a href="adminlogin.html">Login</a></p>
+        
+        <footer>
+            <small>© <span id="year"></span> <span id="footerName">Vsbil</span></small>
+        </footer>
+        
+        <div id="toast"></div>
+    </div>
+    
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+
+        const toast = document.getElementById('toast');
+        const logo = document.getElementById('authLogo');
+        const title = document.getElementById('authTitle');
+        const footer = document.getElementById('footerName');
+        
+        // Toggle password visibility
+        window.togglePassword = (id) => {
+            const input = document.getElementById(id);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        };
+        
+        // Show toast message
+        function showToast(msg, type = 'info') {
+            toast.textContent = msg;
+            toast.className = `toast toast-${type}`;
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 3000);
+        }
+        
+        // Load branding
+        async function loadBrand() {
+            try {
+                const { data } = await supabase
+                    .from('admin_config')
+                    .select('*')
+                    .in('key', ['admin_logo', 'admin_name']);
+                
+                const config = Object.fromEntries(data?.map(i => [i.key, i.value]) || []);
+                
+                if (logo) logo.src = config.admin_logo || 'default-logo.png';
+                if (title) title.textContent = `Create ${config.admin_name || 'Vsbil'} Admin Account`;
+                if (footer) footer.textContent = config.admin_name || 'Vsbil';
+                
+                // Update favicon
+                const favicon = document.querySelector("#dynamicFavicon") || document.createElement('link');
+                favicon.rel = 'icon';
+                favicon.id = 'dynamicFavicon';
+                favicon.href = config.admin_logo || 'default-logo.png';
+                document.head.appendChild(favicon);
+                
+            } catch (error) {
+                console.error('Error loading brand:', error);
+            }
+        }
+        
+        // Check access permissions
+        async function checkAccess() {
+            try {
+                const { data: admins, error } = await supabase
+                    .from('admin_users')
+                    .select('id, role');
+                
+                if (error) {
+                    console.warn('Error checking admins:', error);
+                    return;
+                }
+                
+                const admin = JSON.parse(localStorage.getItem('adminUser'));
+                const hasAdmins = admins && admins.length > 0;
+                
+                // If no admins exist, allow open signup
+                if (!hasAdmins) {
+                    return;
+                }
+                
+                // If admins exist, require superadmin login
+                if (!admin || admin.role !== 'superadmin') {
+                    alert('Only superadmins can create new admin accounts.');
+                    window.location.href = 'adminlogin.html';
+                }
+                
+            } catch (error) {
+                console.error('Error checking access:', error);
+            }
+        }
+        
+        // Signup function
+        window.signup = async () => {
+            const username = document.getElementById('signupUsername').value.trim().toLowerCase();
+            const pin = document.getElementById('signupPin').value.trim();
+            const confirm = document.getElementById('signupConfirm').value.trim();
+            const role = document.getElementById('signupRole').value;
+            const termsAgreed = document.getElementById('termsAgree').checked;
+            
+            const creator = JSON.parse(localStorage.getItem('adminUser'))?.username;
+            
+            // Validation
+            if (!username || !pin || !confirm) {
+                showToast('Please fill all fields', 'error');
+                return;
+            }
+            
+            if (username.length < 3) {
+                showToast('Username must be at least 3 characters', 'error');
+                return;
+            }
+            
+            if (!/^[a-z0-9_]+$/.test(username)) {
+                showToast('Username can only contain lowercase letters, numbers, and underscores', 'error');
+                return;
+            }
+            
+            if (pin.length < 4) {
+                showToast('PIN must be at least 4 digits', 'error');
+                return;
+            }
+            
+            if (!/^\d+$/.test(pin)) {
+                showToast('PIN must contain only numbers', 'error');
+                return;
+            }
+            
+            if (pin !== confirm) {
+                showToast('PINs do not match', 'error');
+                return;
+            }
+            
+            if (!termsAgreed) {
+                showToast('You must agree to the Terms of Service', 'error');
+                return;
+            }
+            
+            // Disable button during submission
+            const signupBtn = document.getElementById('signupBtn');
+            const originalText = signupBtn.textContent;
+            signupBtn.disabled = true;
+            signupBtn.textContent = 'Creating account...';
+            
+            try {
+                // Check if username exists
+                const { data: exists, error: checkError } = await supabase
+                    .from('admin_users')
+                    .select('id')
+                    .eq('username', username)
+                    .maybeSingle();
+                
+                if (checkError) throw checkError;
+                
+                if (exists) {
+                    showToast('Username already exists', 'error');
+                    signupBtn.disabled = false;
+                    signupBtn.textContent = originalText;
+                    return;
+                }
+                
+                // Create admin user
+                const newAdmin = {
+                    username,
+                    pin, // In production, hash this!
+                    role,
+                    created_by: creator || 'system',
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+                
+                const { error: insertError } = await supabase
+                    .from('admin_users')
+                    .insert([newAdmin]);
+                
+                if (insertError) throw insertError;
+                
+                showToast('Signup successful! Redirecting to login...', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = 'adminlogin.html';
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Signup error:', error);
+                showToast('Signup failed: ' + (error.message || 'Unknown error'), 'error');
+                signupBtn.disabled = false;
+                signupBtn.textContent = originalText;
+            }
+        };
+        
+        // Set year
+        document.getElementById('year').textContent = new Date().getFullYear();
+        
+        // Load brand and check access on page load
+        loadBrand();
+        checkAccess();
+    </script>
+</body>
+
+</html>

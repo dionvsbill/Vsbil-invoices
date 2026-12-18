@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Accounts — Vsbil</title>
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/styles.css" type="text/css" media="all" />
+  <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+<body>
+    <header>
+    <div class="brand">
+      <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
+      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <h2 id="adminName">Vsbil</h2>
+    </div>
+    <div>
+      <button onclick="uploadAdminLogo()">🖼️ Logo</button>
+      <button onclick="editAdminName()">✏️ Name</button>
+      <button id="toggleDarkMode">🌓</button>
+      <button id="openMessagesBtn">
+        💬 Messages <span id="indexUnreadBadge">0</span>
+        
+      </button>
+      <div id="notificationPanel" class="hidden" style="position:absolute; top:60px; right:20px; background:white; border:1px solid #ccc; border-radius:6px; width:300px; box-shadow:0 4px 8px rgba(0,0,0,0.1); z-index:1000;">
+        <h4 style="margin:0; padding:0.75rem; background:#0086ca; color:white; border-top-left-radius:6px; border-top-right-radius:6px;">🔔 Notifications</h4>
+        <ul id="notificationList" style="list-style:none; margin:0; padding:0.5rem;"></ul>
+      </div>
+      
+      
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+  
+  <aside id="sidebar" class="collapsed">
+    <a class='closeMenu collapsed' onclick='closeMenu()'>❌</a>
+<a href="admin.html">🤵 Admin Dashboard</a>
+    <a href="adminsupport.html">📨 Support Requests</a>
+    <a class="recent" href="adminaccounts.html">👥 Admin Accounts</a>
+    <a href="adminlogs.html">🧾 Admin Logs</a>
+    <a href="adminsignup.html">➕ Add Admin</a>
+    <button onclick="openAddUserModal()">➕ Add User</button>
+    <button onclick="switchRole()">🔁 Switch Role</button>
+    <a href="./users.html">👥 Manage Users</a>
+    <a href="admin-ban-lift.html"> 🚫 <span>Ban Lift Requests</span>
+      <span class="counter" id="pending-requests-counter">0</span>
+    </a>
+    <a href="./adminreset.html">🔑 <span>Reset Requests</span>
+      <span class="counter" id="pending-reset-requests-counter">0</span>
+    </a>
+    <a href="./adminbanner.html">📣 System Banners</a>
+    <a href="./adminmessage.html">💬 chat users <span id="adminUnreadBadge">0</span></a>
+    
+  </aside>
+  
+  <main id="mainContent" class="full">
+    <h2>Admin Accounts</h2>
+    <div class="searchbar">
+      <input type="text" id="searchInput" placeholder="Search admins..." oninput="filterAdmins()" />
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Created By</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="adminTable"></tbody>
+    </table>
+  </main>
+
+  <footer>
+    <p>© <span id="year"></span> Vsbiller — Admin Panel</p>
+  </footer>
+
+  <div id="toast"></div>
+
+  <script type="module">
+  
+    import { supabase } from './js/supabase.js';
+
+
+    const admin = JSON.parse(localStorage.getItem('adminUser'));
+    if (!admin || admin.role !== 'superadmin') {
+      alert('Access denied. Superadmin only.');
+      location.href = 'adminlogin.html';
+    }
+
+    const toast = document.getElementById('toast');
+    const adminTable = document.getElementById('adminTable');
+    const searchInput = document.getElementById('searchInput');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => toast.style.opacity = '0', 3000);
+    }
+
+    async function loadBrand() {
+      const { data } = await supabase.from('admin_config').select('*').in('key', ['admin_logo', 'admin_name']);
+      const config = Object.fromEntries(data.map(i => [i.key, i.value]));
+      document.getElementById('adminLogo').src = config.admin_logo || 'default-logo.png';
+      document.getElementById('adminName').textContent = config.admin_name || 'Vsbil';
+    }
+
+    let allAdmins = [];
+
+    function renderAdmins(admins) {
+      adminTable.innerHTML = '';
+      for (const a of admins) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${a.username}</td>
+          <td>${a.role}</td>
+          <td>${a.created_by || '—'}</td>
+          <td>
+            ${a.username !== admin.username ? `
+              <button onclick="deleteAdmin('${a.id}')">🗑️ Delete</button>
+              ${a.role !== 'support' ? `<button onclick="demoteAdmin('${a.id}')">⬇️ Demote</button>` : ''}
+            ` : '<em>Current</em>'}
+          </td>
+        `;
+        adminTable.appendChild(tr);
+      }
+    }
+
+    window.filterAdmins = () => {
+      const query = searchInput.value.toLowerCase();
+      const filtered = allAdmins.filter(a =>
+        a.username.toLowerCase().includes(query) ||
+        a.role.toLowerCase().includes(query)
+      );
+      renderAdmins(filtered);
+    };
+
+    window.deleteAdmin = async (id) => {
+      if (!confirm('Delete this admin?')) return;
+      await supabase.from('admin_users').delete().eq('id', id);
+      showToast('Admin deleted');
+      loadAdmins();
+    };
+
+    window.demoteAdmin = async (id) => {
+      await supabase.from('admin_users').update({ role: 'support' }).eq('id', id);
+      showToast('Admin demoted to support');
+      loadAdmins();
+    };
+
+    async function loadAdmins() {
+      const { data, error } = await supabase.from('admin_users').select('*').order('created_at', { ascending: false });
+      if (error) return console.error('Failed to load admins:', error);
+      allAdmins = data;
+      renderAdmins(data);
+    }
+
+    window.logout = () => {
+      localStorage.removeItem('adminUser');
+      location.href = 'adminlogin.html';
+    };
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    /*document.getElementById('toggleSidebar').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+      document.getElementById('mainContent').classList.toggle('full');
+    });*/
+
+    loadBrand();
+    loadAdmins();
+  </script>
+  <script src="js/chat/all-counter.js" type="module"></script>
+  <script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+</body>
+</html>
+

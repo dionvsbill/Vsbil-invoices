@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vsbil Invoice</title>
+  <link rel="manifest" href="/user-manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles1.css">
+  <link rel="stylesheet" href="css/view.css" />
+  <link rel="stylesheet" href="css/i.css" type="text/css" media="all" />
+  <link rel="stylesheet" href="css/counter.css" />
+  <link rel="icon" type="image/png" id="dynamicFavicon" href="default-logo.png" />
+  <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+</head>
+
+<body>
+  <section id="sharedInvoiceSection" class="hidden">
+    <div id="sharedInvoiceCard"></div>
+  </section>
+  <div id="pageLoader" style="position:fixed; top:0; left:0; width:100%; height:100%; background:#f4f6f8; z-index:9999; display:flex; justify-content:center; align-items:center; flex-direction:column;">
+    <svg id="signatureSVG" width="400" height="100" viewBox="0 0 400 100" style="overflow:visible;"></svg>
+    <img id="userLogo" src="" alt="Logo" style="width:50%; height:30%; margin-top:2rem; opacity:0; transform:scale(0.8); transition:opacity 0.8s ease, transform 0.8s ease;" />
+  </div>
+  
+  <style>
+    body {padding: 1rem;}
+    
+    #pageLoader {
+      background-color: rgba(0, 0, 0, 0.2);
+      /* default fallback */
+    }
+    
+    .signature-path {
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: drawSignature 3s ease forwards;
+    }
+    
+    @keyframes drawSignature {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+    
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script type="module" src="js/shared-card.js"></script>
+</body>
+
+</html>
