@@ -1961,8 +1961,11 @@
                     rows="1"
                     autocomplete="off"
                 ></textarea>
-                <button id="chatSendBtn" class="chat-send-btn">
+                <button id="chatSendBtn" class="chat-send-btn" type="button" aria-label="Send message">
                     <i class="fas fa-paper-plane"></i>
+                </button>
+                <button id="requestHumanBtn" type="button" style="margin-left:8px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#234;white-space:nowrap;font-size:12px;cursor:pointer;">
+                    Talk to a person
                 </button>
             </div>
         </div>
@@ -2387,6 +2390,7 @@
                 document.getElementById('chatLauncher').addEventListener('click', () => this.toggleChat());
                 document.getElementById('chatCloseBtn').addEventListener('click', () => this.closeChat());
                 document.getElementById('chatSendBtn').addEventListener('click', () => this.sendChatMessage());
+                document.getElementById('requestHumanBtn')?.addEventListener('click', () => this.transferToAdmin());
                 
                 document.getElementById('chatInput').addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
