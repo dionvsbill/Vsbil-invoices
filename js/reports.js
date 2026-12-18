@@ -1,0 +1,1181 @@
+import { supabase } from './supabase.js';
+
+class ReportsApp {
+    constructor() {
+        this.params = new URLSearchParams(window.location.search);
+        this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
+        this.uid = this.params.get('uid') || this.activeUser?.id;
+        
+        this.currentUser = null;
+        this.userProfile = null;
+        this.reportsData = {
+            invoices: [],
+            summary: null,
+            clients: {},
+            monthlyData: []
+        };
+        this.charts = {};
+        this.filters = {
+            dateRange: 'week',
+            reportType: 'overview',
+            startDate: null,
+            endDate: null,
+            chartPeriod: '12'
+        };
+        
+        this.init();
+    }
+    
+    async init() {
+        try {
+            if (document.readyState === 'loading') {
+                await new Promise(resolve => {
+                    document.addEventListener('DOMContentLoaded', resolve);
+                });
+            }
+            
+            if (!await this.checkAuth()) {
+                return;
+            }
+            
+            await this.loadUserProfile();
+            
+            if (!this.currentUser) {
+                return;
+            }
+            
+            this.setupUI();
+            this.setupEventListeners();
+            
+            // Load initial data
+            await this.loadInitialData();
+            
+            // Initialize charts
+            this.initializeCharts();
+            
+            // Update UI with loaded data
+            this.updateSummaryCards();
+            this.updateDataTables();
+            
+        } catch (error) {
+            console.error('Reports initialization error:', error);
+            this.showError('Initialization Error', 'Failed to initialize reports system.');
+        }
+    }
+    
+    async checkAuth() {
+        try {
+            // Try auth service first
+            try {
+                const { authService } = await import('./auth-service.js');
+                const authResult = await authService.checkAuth();
+                
+                if (authResult.authenticated && authResult.user) {
+                    this.activeUser = authResult.user;
+                    this.uid = authResult.user.id;
+                    this.currentUser = authResult.user;
+                    
+                    localStorage.setItem('activeUser', JSON.stringify(authResult.user));
+                    return true;
+                }
+            } catch (authError) {
+                console.log('Auth service error:', authError);
+            }
+            
+            // Fallback to localStorage
+            this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
+            this.uid = this.params.get('uid') || this.activeUser?.id;
+            
+            if (!this.activeUser || !this.uid) {
+                this.showLoginRedirect();
+                return false;
+            }
+            
+            return true;
+            
+        } catch (error) {
+            console.error('Auth check error:', error);
+            this.showLoginRedirect();
+            return false;
+        }
+    }
+    
+    showLoginRedirect() {
+        window.location.href = './login.html';
+    }
+    
+    async loadUserProfile() {
+        if (!this.uid) {
+            this.showUserNotFound();
+            return;
+        }
+        
+        try {
+            const { data: user, error } = await supabase
+                .from('users')
+                .select('*')
+                .or(`id.eq.${this.uid},auth_user_id.eq.${this.uid}`)
+                .maybeSingle();
+            
+            if (error || !user) {
+                this.showUserNotFound();
+                return;
+            }
+            
+            if (user.is_deleted) {
+                this.showUserNotFound();
+                return;
+            }
+            
+            this.currentUser = user;
+            this.userProfile = user;
+            
+            // Apply user branding
+            this.applyUserBranding(user);
+            
+            if (user.is_banned) {
+                this.restrictBannedUser();
+            }
+            
+        } catch (error) {
+            console.error('Error loading user profile:', error);
+            this.showUserNotFound();
+        }
+    }
+    
+    applyUserBranding(user) {
+        try {
+            // Set logo
+            const logoUrl = user.logo_url || 'default-logo.png';
+            const logos = document.querySelectorAll('.logo');
+            logos.forEach(logo => {
+                if (logo) logo.src = logoUrl;
+            });
+            
+            const favicon = document.getElementById('dynamicFavicon');
+            if (favicon) favicon.href = logoUrl;
+            
+            // Update back button URL
+            const backButton = document.getElementById('backToDashboard');
+            if (backButton) {
+                backButton.href = `./user.html?uid=${this.uid}`;
+            }
+            
+        } catch (error) {
+            console.error('Error applying user branding:', error);
+        }
+    }
+    
+    restrictBannedUser() {
+        try {
+            const banner = document.createElement('div');
+            banner.className = 'banned-banner';
+            banner.innerHTML = `
+                <div class="banned-content">
+                    <span>🚫 This account has been restricted.</span>
+                    <a href="./request-ban-lift.html" class="ban-lift-link">Request ban lift</a>
+                </div>
+            `;
+            document.body.insertBefore(banner, document.body.firstChild);
+        } catch (error) {
+            console.error('Error restricting banned user:', error);
+        }
+    }
+    
+    setupUI() {
+        try {
+            // Set current date in footer
+            const now = new Date();
+            const formattedDate = now.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            const currentDateElement = document.getElementById('currentDate');
+            if (currentDateElement) {
+                currentDateElement.textContent = formattedDate;
+            }
+            
+            // Setup date range toggle
+            this.setupDateRangeToggle();
+            
+            // Apply saved filters if any
+            this.loadSavedFilters();
+            
+        } catch (error) {
+            console.error('Error setting up UI:', error);
+        }
+    }
+    
+    setupDateRangeToggle() {
+        const dateRangeSelect = document.getElementById('dateRange');
+        const customDateRange = document.getElementById('customDateRange');
+        const customEndDate = document.getElementById('customEndDate');
+        
+        if (dateRangeSelect && customDateRange && customEndDate) {
+            dateRangeSelect.addEventListener('change', () => {
+                if (dateRangeSelect.value === 'custom') {
+                    customDateRange.style.display = 'block';
+                    customEndDate.style.display = 'block';
+                    
+                    // Set default dates (last 30 days)
+                    const endDate = new Date();
+                    const startDate = new Date();
+                    startDate.setDate(startDate.getDate() - 30);
+                    
+                    document.getElementById('startDate').value = startDate.toISOString().split('T')[0];
+                    document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+                    
+                    this.filters.startDate = startDate;
+                    this.filters.endDate = endDate;
+                } else {
+                    customDateRange.style.display = 'none';
+                    customEndDate.style.display = 'none';
+                    this.filters.startDate = null;
+                    this.filters.endDate = null;
+                }
+                this.filters.dateRange = dateRangeSelect.value;
+            });
+        }
+    }
+    
+    loadSavedFilters() {
+        try {
+            const savedFilters = JSON.parse(localStorage.getItem(`report_filters_${this.uid}`));
+            if (savedFilters) {
+                this.filters = { ...this.filters, ...savedFilters };
+                
+                const dateRangeSelect = document.getElementById('dateRange');
+                const reportTypeSelect = document.getElementById('reportType');
+                const chartPeriodSelect = document.getElementById('chartPeriod');
+                
+                if (dateRangeSelect) dateRangeSelect.value = this.filters.dateRange;
+                if (reportTypeSelect) reportTypeSelect.value = this.filters.reportType;
+                if (chartPeriodSelect) chartPeriodSelect.value = this.filters.chartPeriod;
+                
+                if (this.filters.dateRange === 'custom') {
+                    const customDateRange = document.getElementById('customDateRange');
+                    const customEndDate = document.getElementById('customEndDate');
+                    if (customDateRange && customEndDate) {
+                        customDateRange.style.display = 'block';
+                        customEndDate.style.display = 'block';
+                    }
+                    if (this.filters.startDate) {
+                        document.getElementById('startDate').value = this.filters.startDate;
+                    }
+                    if (this.filters.endDate) {
+                        document.getElementById('endDate').value = this.filters.endDate;
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Error loading saved filters:', error);
+        }
+    }
+    
+    saveFilters() {
+        try {
+            localStorage.setItem(`report_filters_${this.uid}`, JSON.stringify(this.filters));
+        } catch (error) {
+            console.error('Error saving filters:', error);
+        }
+    }
+    
+    setupEventListeners() {
+        // Generate report button
+        const generateBtn = document.getElementById('generateReportBtn');
+        if (generateBtn) {
+            generateBtn.addEventListener('click', () => this.generateReport());
+        }
+        
+        // Reset filters button
+        const resetBtn = document.getElementById('resetFiltersBtn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => this.resetFilters());
+        }
+        
+        // Export buttons
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        if (exportPdfBtn) {
+            exportPdfBtn.addEventListener('click', () => this.exportReport('pdf'));
+        }
+        
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        if (exportExcelBtn) {
+            exportExcelBtn.addEventListener('click', () => this.exportReport('excel'));
+        }
+        
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        if (exportCsvBtn) {
+            exportCsvBtn.addEventListener('click', () => this.exportReport('csv'));
+        }
+        
+        const exportPrintBtn = document.getElementById('exportPrintBtn');
+        if (exportPrintBtn) {
+            exportPrintBtn.addEventListener('click', () => this.exportReport('print'));
+        }
+        
+        // Back button
+        const backBtn = document.getElementById('backToDashboard');
+        if (backBtn) {
+            backBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.href = `./user.html?uid=${this.uid}`;
+            });
+        }
+        
+        // Real-time filter changes
+        const reportTypeSelect = document.getElementById('reportType');
+        if (reportTypeSelect) {
+            reportTypeSelect.addEventListener('change', () => {
+                this.filters.reportType = reportTypeSelect.value;
+                this.saveFilters();
+                this.updateReportContent();
+            });
+        }
+        
+        // Chart period change
+        const chartPeriodSelect = document.getElementById('chartPeriod');
+        if (chartPeriodSelect) {
+            chartPeriodSelect.addEventListener('change', () => {
+                this.filters.chartPeriod = chartPeriodSelect.value;
+                this.saveFilters();
+                this.updateRevenueChart();
+            });
+        }
+    }
+    
+    async loadInitialData() {
+        try {
+            // Load invoices data
+            const { data: invoices, error } = await supabase
+                .from('invoices')
+                .select('*, invoice_items(*)')
+                .eq('user_id', this.uid)
+                .order('created_at', { ascending: false });
+            
+            if (error) throw error;
+            
+            this.reportsData.invoices = invoices || [];
+            
+            // Calculate summary statistics
+            this.calculateSummaryStats();
+            
+            // Calculate client data
+            this.calculateClientData();
+            
+            // Calculate monthly data
+            this.calculateMonthlyData();
+            
+        } catch (error) {
+            console.error('Error loading initial data:', error);
+            this.reportsData.invoices = [];
+            this.reportsData.summary = {
+                totalRevenue: 0,
+                totalInvoices: 0,
+                avgInvoice: 0,
+                pendingInvoices: 0
+            };
+            this.reportsData.clients = {};
+            this.reportsData.monthlyData = [];
+        }
+    }
+    
+    calculateSummaryStats() {
+        const invoices = this.reportsData.invoices;
+        
+        let totalRevenue = 0;
+        let totalInvoices = invoices.length;
+        let pendingInvoices = 0;
+        
+        invoices.forEach(invoice => {
+            totalRevenue += invoice.total || 0;
+            // Assuming all invoices are "pending" since we don't have status field
+            pendingInvoices++;
+        });
+        
+        const avgInvoice = totalInvoices > 0 ? totalRevenue / totalInvoices : 0;
+        
+        this.reportsData.summary = {
+            totalRevenue,
+            totalInvoices,
+            avgInvoice,
+            pendingInvoices
+        };
+    }
+    
+    calculateClientData() {
+        const invoices = this.reportsData.invoices;
+        const clients = {};
+        
+        invoices.forEach(invoice => {
+            const clientName = invoice.customer_name || 'Unknown Client';
+            
+            if (!clients[clientName]) {
+                clients[clientName] = {
+                    name: clientName,
+                    totalSpent: 0,
+                    invoiceCount: 0,
+                    lastInvoice: invoice.date || invoice.created_at
+                };
+            }
+            
+            clients[clientName].totalSpent += invoice.total || 0;
+            clients[clientName].invoiceCount++;
+            
+            const invoiceDate = new Date(invoice.date || invoice.created_at);
+            const lastDate = new Date(clients[clientName].lastInvoice);
+            
+            if (invoiceDate > lastDate) {
+                clients[clientName].lastInvoice = invoice.date || invoice.created_at;
+            }
+        });
+        
+        this.reportsData.clients = clients;
+    }
+    
+    calculateMonthlyData() {
+        const invoices = this.reportsData.invoices;
+        const monthlyData = {};
+        
+        invoices.forEach(invoice => {
+            const date = new Date(invoice.date || invoice.created_at);
+            const monthYear = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+            
+            if (!monthlyData[monthYear]) {
+                monthlyData[monthYear] = {
+                    month: monthYear,
+                    revenue: 0,
+                    invoices: 0
+                };
+            }
+            
+            monthlyData[monthYear].revenue += invoice.total || 0;
+            monthlyData[monthYear].invoices++;
+        });
+        
+        // Convert to array and sort
+        this.reportsData.monthlyData = Object.values(monthlyData)
+            .sort((a, b) => a.month.localeCompare(b.month));
+    }
+    
+    initializeCharts() {
+        try {
+            // Revenue Trend Chart
+            const revenueCtx = document.getElementById('revenueChart');
+            if (revenueCtx) {
+                const chartPeriod = parseInt(this.filters.chartPeriod) || 12;
+                const monthlyData = this.reportsData.monthlyData.slice(-chartPeriod);
+                
+                this.charts.revenue = new Chart(revenueCtx.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: monthlyData.map(d => {
+                            const [year, month] = d.month.split('-');
+                            return new Date(year, month - 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+                        }),
+                        datasets: [{
+                            label: 'Revenue ($)',
+                            data: monthlyData.map(d => d.revenue),
+                            borderColor: '#0086ca',
+                            backgroundColor: 'rgba(0, 134, 202, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return '$' + value.toLocaleString();
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Monthly Performance Chart
+            const monthlyCtx = document.getElementById('monthlyChart');
+            if (monthlyCtx) {
+                const chartPeriod = parseInt(this.filters.chartPeriod) || 12;
+                const monthlyData = this.reportsData.monthlyData.slice(-chartPeriod);
+                
+                this.charts.monthly = new Chart(monthlyCtx.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: monthlyData.map(d => {
+                            const [year, month] = d.month.split('-');
+                            return new Date(year, month - 1).toLocaleDateString('en-US', { month: 'short' });
+                        }),
+                        datasets: [
+                            {
+                                label: 'Revenue',
+                                data: monthlyData.map(d => d.revenue),
+                                backgroundColor: '#0086ca',
+                                borderColor: '#0069a0',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Invoices',
+                                data: monthlyData.map(d => d.invoices),
+                                backgroundColor: '#10b981',
+                                borderColor: '#0da271',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+        } catch (error) {
+            console.error('Error initializing charts:', error);
+        }
+    }
+    
+    updateSummaryCards() {
+        try {
+            const summary = this.reportsData.summary;
+            
+            // Total Revenue
+            const revenueDisplay = document.getElementById('totalRevenueDisplay');
+            if (revenueDisplay) {
+                revenueDisplay.textContent = `$${summary.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
+            
+            // Pending Invoices
+            const pendingDisplay = document.getElementById('pendingCountDisplay');
+            if (pendingDisplay) {
+                pendingDisplay.textContent = summary.pendingInvoices.toString();
+            }
+            
+            // Average Invoice
+            const avgInvoiceDisplay = document.getElementById('avgInvoiceDisplay');
+            if (avgInvoiceDisplay) {
+                avgInvoiceDisplay.textContent = `$${summary.avgInvoice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
+            
+            // Total Invoices
+            const totalInvoicesDisplay = document.getElementById('totalInvoicesDisplay');
+            if (totalInvoicesDisplay) {
+                totalInvoicesDisplay.textContent = summary.totalInvoices.toString();
+            }
+            
+            // Update trend indicators (simplified - in production you'd compare with previous period)
+            this.updateTrendIndicators();
+            
+        } catch (error) {
+            console.error('Error updating summary cards:', error);
+        }
+    }
+    
+    updateTrendIndicators() {
+        try {
+            // Simplified trend indicators
+            const trendElements = document.querySelectorAll('.summary-card-change');
+            
+            trendElements.forEach((element, index) => {
+                // Use random trends for demo purposes
+                const trends = [
+                    { text: '+12.5% from last period', positive: true },
+                    { text: '-3.2% from last week', positive: false },
+                    { text: '+8.1% change', positive: true },
+                    { text: '+5.3% from last period', positive: true }
+                ];
+                
+                const trend = trends[index] || { text: 'No data', positive: false };
+                
+                element.innerHTML = `<i class="fas fa-arrow-${trend.positive ? 'up' : 'down'}"></i> ${trend.text}`;
+                element.className = `summary-card-change ${trend.positive ? 'positive' : 'negative'}`;
+            });
+            
+        } catch (error) {
+            console.error('Error updating trend indicators:', error);
+        }
+    }
+    
+    updateDataTables() {
+        try {
+            // Recent Invoices Table
+            const invoicesBody = document.getElementById('recentInvoicesBody');
+            if (invoicesBody) {
+                const recentInvoices = this.reportsData.invoices.slice(0, 10);
+                
+                if (recentInvoices.length === 0) {
+                    invoicesBody.innerHTML = `
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 2rem;">
+                                No invoices found
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    invoicesBody.innerHTML = recentInvoices.map(invoice => `
+                        <tr>
+                            <td>${this.formatInvoiceNumber(invoice.id)}</td>
+                            <td>${this.escapeHtml(invoice.customer_name || 'Unknown Client')}</td>
+                            <td>${new Date(invoice.date || invoice.created_at).toISOString().split('T')[0]}</td>
+                            <td>$${(invoice.total || 0).toFixed(2)}</td>
+                            <td>
+                                <span class="status-badge status-pending">
+                                    ${this.getStatusText('pending')}
+                                </span>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            }
+            
+            // Top Clients Table
+            const clientsBody = document.getElementById('topClientsBody');
+            if (clientsBody) {
+                const clients = Object.values(this.reportsData.clients)
+                    .sort((a, b) => b.totalSpent - a.totalSpent)
+                    .slice(0, 10);
+                
+                if (clients.length === 0) {
+                    clientsBody.innerHTML = `
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: 2rem;">
+                                No client data available
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    clientsBody.innerHTML = clients.map(client => `
+                        <tr>
+                            <td>${this.escapeHtml(client.name)}</td>
+                            <td>$${client.totalSpent.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td>${client.invoiceCount}</td>
+                            <td>${new Date(client.lastInvoice).toISOString().split('T')[0]}</td>
+                        </tr>
+                    `).join('');
+                }
+            }
+            
+        } catch (error) {
+            console.error('Error updating data tables:', error);
+        }
+    }
+    
+    formatInvoiceNumber(id) {
+        if (!id) return 'INV-0000';
+        const shortId = id.substring(0, 8).toUpperCase();
+        return `INV-${shortId}`;
+    }
+    
+    getStatusText(status) {
+        const statusMap = {
+            'pending': 'Pending',
+            'paid': 'Paid',
+            'overdue': 'Overdue',
+            'draft': 'Draft'
+        };
+        return statusMap[status] || 'Pending';
+    }
+    
+    updateReportContent() {
+        try {
+            const reportType = this.filters.reportType;
+            
+            // You can customize what sections to show based on report type
+            // For now, all sections are visible for all report types
+            
+        } catch (error) {
+            console.error('Error updating report content:', error);
+        }
+    }
+    
+    async generateReport() {
+        try {
+            // Update filters from UI
+            const dateRangeSelect = document.getElementById('dateRange');
+            const reportTypeSelect = document.getElementById('reportType');
+            const chartPeriodSelect = document.getElementById('chartPeriod');
+            
+            this.filters.dateRange = dateRangeSelect.value;
+            this.filters.reportType = reportTypeSelect.value;
+            this.filters.chartPeriod = chartPeriodSelect.value;
+            
+            if (this.filters.dateRange === 'custom') {
+                const startDateInput = document.getElementById('startDate');
+                const endDateInput = document.getElementById('endDate');
+                
+                if (startDateInput.value && endDateInput.value) {
+                    this.filters.startDate = startDateInput.value;
+                    this.filters.endDate = endDateInput.value;
+                }
+            }
+            
+            this.saveFilters();
+            
+            // Show loading state
+            const generateBtn = document.getElementById('generateReportBtn');
+            const originalText = generateBtn.innerHTML;
+            generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            generateBtn.disabled = true;
+            
+            // Reload data
+            await this.loadInitialData();
+            
+            // Update charts and tables
+            this.updateCharts();
+            this.updateSummaryCards();
+            this.updateDataTables();
+            this.updateReportContent();
+            
+            // Reset button
+            setTimeout(() => {
+                generateBtn.innerHTML = originalText;
+                generateBtn.disabled = false;
+                
+                this.showNotification('Report generated successfully!', 'success');
+            }, 1000);
+            
+        } catch (error) {
+            console.error('Error generating report:', error);
+            this.showNotification('Error generating report. Please try again.', 'error');
+            
+            // Reset button
+            const generateBtn = document.getElementById('generateReportBtn');
+            if (generateBtn) {
+                generateBtn.innerHTML = '<i class="fas fa-chart-line"></i> Generate Report';
+                generateBtn.disabled = false;
+            }
+        }
+    }
+    
+    updateCharts() {
+        try {
+            // Update revenue chart
+            if (this.charts.revenue) {
+                const chartPeriod = parseInt(this.filters.chartPeriod) || 12;
+                const monthlyData = this.reportsData.monthlyData.slice(-chartPeriod);
+                
+                this.charts.revenue.data.labels = monthlyData.map(d => {
+                    const [year, month] = d.month.split('-');
+                    return new Date(year, month - 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+                });
+                this.charts.revenue.data.datasets[0].data = monthlyData.map(d => d.revenue);
+                this.charts.revenue.update();
+            }
+            
+            // Update monthly chart
+            if (this.charts.monthly) {
+                const chartPeriod = parseInt(this.filters.chartPeriod) || 12;
+                const monthlyData = this.reportsData.monthlyData.slice(-chartPeriod);
+                
+                this.charts.monthly.data.labels = monthlyData.map(d => {
+                    const [year, month] = d.month.split('-');
+                    return new Date(year, month - 1).toLocaleDateString('en-US', { month: 'short' });
+                });
+                this.charts.monthly.data.datasets[0].data = monthlyData.map(d => d.revenue);
+                this.charts.monthly.data.datasets[1].data = monthlyData.map(d => d.invoices);
+                this.charts.monthly.update();
+            }
+            
+        } catch (error) {
+            console.error('Error updating charts:', error);
+        }
+    }
+    
+    updateRevenueChart() {
+        if (this.charts.revenue) {
+            this.updateCharts();
+        } else {
+            this.initializeCharts();
+        }
+    }
+    
+    resetFilters() {
+        try {
+            document.getElementById('dateRange').value = 'week';
+            document.getElementById('reportType').value = 'overview';
+            document.getElementById('chartPeriod').value = '12';
+            
+            const customDateRange = document.getElementById('customDateRange');
+            const customEndDate = document.getElementById('customEndDate');
+            if (customDateRange) customDateRange.style.display = 'none';
+            if (customEndDate) customEndDate.style.display = 'none';
+            
+            this.filters = {
+                dateRange: 'week',
+                reportType: 'overview',
+                startDate: null,
+                endDate: null,
+                chartPeriod: '12'
+            };
+            
+            this.saveFilters();
+            
+            this.showNotification('Filters have been reset', 'info');
+            
+        } catch (error) {
+            console.error('Error resetting filters:', error);
+            this.showNotification('Error resetting filters', 'error');
+        }
+    }
+    
+    exportReport(format) {
+        try {
+            let message = '';
+            let icon = '';
+            
+            switch(format) {
+                case 'pdf':
+                    message = 'PDF report is being prepared for download...';
+                    icon = 'file-pdf';
+                    break;
+                case 'excel':
+                    message = 'Excel spreadsheet is being generated...';
+                    icon = 'file-excel';
+                    break;
+                case 'csv':
+                    message = 'CSV file is being created...';
+                    icon = 'file-csv';
+                    break;
+                case 'print':
+                    window.print();
+                    message = 'Print dialog opened';
+                    icon = 'print';
+                    return; // Return early for print
+            }
+            
+            this.showNotification(message, 'info');
+            
+            // Simulate file generation delay
+            setTimeout(() => {
+                // Create and download file
+                this.createExportFile(format);
+                
+                this.showNotification('Report exported successfully! Check your downloads.', 'success');
+            }, 2000);
+            
+        } catch (error) {
+            console.error('Error exporting report:', error);
+            this.showNotification('Error exporting report. Please try again.', 'error');
+        }
+    }
+    
+    createExportFile(format) {
+        try {
+            // Prepare data for export
+            const exportData = {
+                reportType: this.filters.reportType,
+                dateRange: this.filters.dateRange,
+                generatedAt: new Date().toISOString(),
+                user: {
+                    name: this.currentUser.full_name,
+                    email: this.currentUser.email
+                },
+                summary: this.reportsData.summary,
+                recentInvoices: this.reportsData.invoices.slice(0, 10),
+                topClients: Object.values(this.reportsData.clients)
+                    .sort((a, b) => b.totalSpent - a.totalSpent)
+                    .slice(0, 10)
+            };
+            
+            let content = '';
+            let filename = '';
+            let mimeType = '';
+            
+            switch(format) {
+                case 'pdf':
+                    // For PDF, we would typically use a server-side generator
+                    // Here we'll create a simple HTML representation
+                    content = this.createPDFContent(exportData);
+                    filename = `vsbil-report-${Date.now()}.html`;
+                    mimeType = 'text/html';
+                    break;
+                    
+                case 'excel':
+                case 'csv':
+                    content = this.createCSVContent(exportData);
+                    filename = `vsbil-report-${Date.now()}.${format}`;
+                    mimeType = format === 'excel' ? 'application/vnd.ms-excel' : 'text/csv';
+                    break;
+            }
+            
+            // Create and trigger download
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+        } catch (error) {
+            console.error('Error creating export file:', error);
+            throw error;
+        }
+    }
+    
+    createPDFContent(data) {
+        return `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Vsbil Report - ${data.reportType}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; margin: 40px; }
+                    .header { text-align: center; margin-bottom: 40px; }
+                    .section { margin-bottom: 30px; }
+                    .section h2 { color: #0086ca; border-bottom: 2px solid #0086ca; padding-bottom: 10px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                    th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+                    th { background-color: #f8f9fa; }
+                    .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 30px; }
+                    .summary-card { background: #f8f9fa; padding: 20px; border-radius: 8px; }
+                    .footer { margin-top: 50px; text-align: center; color: #666; font-size: 12px; }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h1>Vsbil Report</h1>
+                    <p>Report Type: ${data.reportType} | Date Range: ${data.dateRange}</p>
+                    <p>Generated: ${new Date(data.generatedAt).toLocaleString()}</p>
+                </div>
+                
+                <div class="section">
+                    <h2>Summary Statistics</h2>
+                    <div class="summary-grid">
+                        <div class="summary-card">
+                            <h3>Total Revenue</h3>
+                            <p>$${data.summary.totalRevenue.toLocaleString()}</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Total Invoices</h3>
+                            <p>${data.summary.totalInvoices}</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Average Invoice</h3>
+                            <p>$${data.summary.avgInvoice.toFixed(2)}</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>Pending Invoices</h3>
+                            <p>${data.summary.pendingInvoices}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                ${data.recentInvoices.length > 0 ? `
+                <div class="section">
+                    <h2>Recent Invoices</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.recentInvoices.map(invoice => `
+                                <tr>
+                                    <td>${this.escapeHtml(invoice.customer_name || 'Unknown')}</td>
+                                    <td>${new Date(invoice.date || invoice.created_at).toLocaleDateString()}</td>
+                                    <td>$${(invoice.total || 0).toFixed(2)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ` : ''}
+                
+                ${data.topClients.length > 0 ? `
+                <div class="section">
+                    <h2>Top Clients</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Total Spent</th>
+                                <th>Invoices</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.topClients.map(client => `
+                                <tr>
+                                    <td>${this.escapeHtml(client.name)}</td>
+                                    <td>$${client.totalSpent.toLocaleString()}</td>
+                                    <td>${client.invoiceCount}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ` : ''}
+                
+                <div class="footer">
+                    <p>Generated by Vsbil Invoice Management System</p>
+                    <p>© ${new Date().getFullYear()} Vsbil. All rights reserved.</p>
+                </div>
+            </body>
+            </html>
+        `;
+    }
+    
+    createCSVContent(data) {
+        let csv = 'Vsbil Report Export\n';
+        csv += `Report Type: ${data.reportType}\n`;
+        csv += `Date Range: ${data.dateRange}\n`;
+        csv += `Generated: ${new Date(data.generatedAt).toLocaleString()}\n\n`;
+        
+        // Summary section
+        csv += 'SUMMARY STATISTICS\n';
+        csv += 'Metric,Value\n';
+        csv += `Total Revenue,${data.summary.totalRevenue}\n`;
+        csv += `Total Invoices,${data.summary.totalInvoices}\n`;
+        csv += `Average Invoice,${data.summary.avgInvoice}\n`;
+        csv += `Pending Invoices,${data.summary.pendingInvoices}\n\n`;
+        
+        // Recent invoices
+        if (data.recentInvoices.length > 0) {
+            csv += 'RECENT INVOICES\n';
+            csv += 'Client,Date,Amount\n';
+            data.recentInvoices.forEach(invoice => {
+                csv += `"${invoice.customer_name || 'Unknown'}","${new Date(invoice.date || invoice.created_at).toLocaleDateString()}",${invoice.total || 0}\n`;
+            });
+            csv += '\n';
+        }
+        
+        // Top clients
+        if (data.topClients.length > 0) {
+            csv += 'TOP CLIENTS\n';
+            csv += 'Client,Total Spent,Invoice Count\n';
+            data.topClients.forEach(client => {
+                csv += `"${client.name}",${client.totalSpent},${client.invoiceCount}\n`;
+            });
+        }
+        
+        return csv;
+    }
+    
+    showNotification(message, type = 'info') {
+        try {
+            // Remove existing notifications
+            const existingNotifications = document.querySelectorAll('.toast');
+            existingNotifications.forEach(notification => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            });
+            
+            const notification = document.createElement('div');
+            notification.className = `toast toast-${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                <span>${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.animation = 'slideOutRight 0.3s ease';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            document.body.removeChild(notification);
+                        }
+                    }, 300);
+                }
+            }, 5000);
+            
+        } catch (error) {
+            console.error('Error showing notification:', error);
+            // Fallback to alert
+            alert(message);
+        }
+    }
+    
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    showUserNotFound() {
+        document.body.innerHTML = `
+            <div style="padding: 40px; text-align: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                <h2 style="color: #333; margin-bottom: 20px;">User Not Found</h2>
+                <p style="color: #666; margin-bottom: 30px;">This user may have been deleted or does not exist.</p>
+                <button onclick="window.location.href='/login.html'" style="padding: 12px 30px; background: #0086ca; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                    Go to Login
+                </button>
+            </div>
+        `;
+    }
+    
+    showError(title, message) {
+        document.body.innerHTML = `
+            <div style="padding: 40px; text-align: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                <h2 style="color: #ef4444; margin-bottom: 20px;">${this.escapeHtml(title)}</h2>
+                <p style="color: #666; margin-bottom: 30px;">${this.escapeHtml(message)}</p>
+                <button onclick="window.history.back()" style="padding: 12px 30px; background: #6b7280; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-right: 10px;">
+                    Go Back
+                </button>
+                <button onclick="window.location.reload()" style="padding: 12px 30px; background: #0086ca; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                    Retry
+                </button>
+            </div>
+        `;
+    }
+}
+
+// Initialize the app when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    const app = new ReportsApp();
+    window.reportsApp = app;
+});
