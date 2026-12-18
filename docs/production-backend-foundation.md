@@ -4,7 +4,7 @@
 
 - A Supabase Edge Function named `support-assistant` that authenticates every caller with their Supabase Auth access token.
 - Real AI-first support: Gemini is tried first; Groq is the fallback. If neither provider is configured or both fail, the conversation is not given a fabricated answer — it is placed in the human-support queue.
-- Persistent conversations and messages in `vsbil_support_conversations` and `vsbil_support_messages`.
+- Persistent conversations and messages in `vsbil_support_conversations` and `vsbil_support_messages`, including a premium-support marker.
 - Published help articles are retrieved as context for the AI assistant.
 - Human handoff, admin replies, resolution, per-conversation message history, Realtime updates, and a dedicated admin inbox.
 - The support page now uses the Edge Function instead of its old hard-coded keyword replies and simulated AI timeout.

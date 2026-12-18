@@ -1,4 +1,7 @@
 -- AI-first support workflow. This migration touches only the new vsbil support tables.
+
+alter table public.vsbil_support_conversations
+  add column if not exists is_premium boolean not null default false;
 -- Legacy tables are intentionally not blanket-enabled here because their ownership model
 -- must be mapped to Supabase Auth before RLS can be safely enforced.
 

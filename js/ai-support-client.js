@@ -10,8 +10,8 @@ async function invoke(action, payload = {}) {
 }
 
 export const aiSupport = {
-  async startConversation(subject = 'Support request') {
-    const data = await invoke('start', { subject });
+  async startConversation(subject = 'Support request', isPremium = false) {
+    const data = await invoke('start', { subject, is_premium: isPremium });
     return data.conversation;
   },
 

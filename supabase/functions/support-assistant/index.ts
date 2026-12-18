@@ -124,6 +124,7 @@ async function callGemini(system: string, history: Array<{ role: string; content
     role: item.role === "assistant" ? "model" : "user",
     parts: [{ text: item.content }],
   }));
+  while (contents.length && contents[0].role === "model") contents.shift();
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
     {
@@ -171,7 +172,7 @@ async function callGroq(system: string, history: Array<{ role: string; content: 
   return { ...parseModelReply(raw), provider: "groq" };
 }
 
-async function generateAnswer(userId: string, conversationId: string) {
+async function generateAnswer(conversationId: string) {
   const { data: rows, error: historyError } = await db
     .from("vsbil_support_messages")
     .select("sender_type, body, created_at")
@@ -267,7 +268,7 @@ Deno.serve(async (req: Request) => {
         const subject = normalizeText(body.subject, 160) || "Support request";
         const { data, error } = await db
           .from("vsbil_support_conversations")
-          .insert({ user_id: user.id, subject, status: "open", needs_human: false })
+          .insert({ user_id: user.id, subject, is_premium: body.is_premium === true, status: "open", needs_human: false })
           .select("*")
           .single();
         if (error) throw error;
@@ -338,7 +339,7 @@ Deno.serve(async (req: Request) => {
 
       let answer;
       try {
-        answer = await generateAnswer(user.id, conversationId);
+        answer = await generateAnswer(conversationId);
       } catch (providerError) {
         console.error("Both AI providers failed or are unavailable.", providerError);
         const { error } = await db.from("vsbil_support_conversations").update({
@@ -375,7 +376,7 @@ Deno.serve(async (req: Request) => {
       if (!admin) return response({ error: "Admin access required." }, 403);
       const { data, error } = await db
         .from("vsbil_support_conversations")
-        .select("id, user_id, subject, status, needs_human, assigned_admin, last_message_at, created_at")
+        .select("id, user_id, subject, is_premium, status, needs_human, assigned_admin, last_message_at, created_at")
         .eq("needs_human", true)
         .neq("status", "resolved")
         .order("last_message_at", { ascending: false })

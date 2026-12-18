@@ -3429,9 +3429,9 @@
                 }
             }
 
-            async startLiveChat() {
+            async startLiveChat(isPremium = false) {
                 try {
-                    const conversation = await aiSupport.startConversation();
+                    const conversation = await aiSupport.startConversation(isPremium ? 'Premium support request' : 'Support request', isPremium);
                     this.currentChatSession = conversation.id;
                     this.openChat();
                     this.subscribeToChat();
@@ -3449,7 +3449,7 @@
                         this.showToast('Premium support is not active on your account.', 'warning');
                         return;
                     }
-                    await this.startLiveChat();
+                    await this.startLiveChat(true);
                     this.showToast('Premium support conversation opened. AI will assist first, with human handoff available.', 'success');
                 } catch (error) {
                     console.error('Error starting premium support:', error);

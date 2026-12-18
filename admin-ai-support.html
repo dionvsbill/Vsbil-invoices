@@ -34,7 +34,7 @@
     const replyInput=document.getElementById('replyInput'), sendReply=document.getElementById('sendReply'), resolveBtn=document.getElementById('resolve');
     let currentId=null, channel=null, conversations=[];
     const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
-    function showError(error){list.innerHTML='';list.append(el('div','empty',error?.message||String(error)));}
+    function showError(error){list.innerHTML='';const note=el('div','empty',error?.message||String(error));list.append(note);const activate=el('button','btn','Activate first admin account');activate.type='button';activate.style.margin='0 18px 18px';activate.addEventListener('click',async()=>{activate.disabled=true;activate.textContent='Activating…';try{await aiSupport.bootstrapAdmin();await loadList();}catch(e){note.textContent=e.message||'Admin activation failed. Check INITIAL_ADMIN_EMAIL and your signed-in account.';activate.disabled=false;activate.textContent='Try admin activation again';}});list.append(activate);}
     async function loadList(){
       const result=await aiSupport.adminList(); conversations=result.conversations||[]; list.innerHTML='';
       if(!conversations.length){list.append(el('div','empty','No conversations are waiting for a human response.'));return;}
@@ -43,7 +43,7 @@
         b.append(el('strong','',c.subject||'Support request'));
         b.append(el('div','muted','Customer ID: '+c.user_id));
         b.append(el('div','muted','Last activity: '+new Date(c.last_message_at).toLocaleString()));
-        b.append(el('span','badge',c.status==='waiting_admin'?'Waiting for support':'Human support'));
+        b.append(el('span','badge',c.is_premium?'Premium · '+(c.status==='waiting_admin'?'Waiting for support':'Human support'):(c.status==='waiting_admin'?'Waiting for support':'Human support')));
         b.addEventListener('click',()=>openConversation(c.id));list.append(b);
       });
     }
