@@ -906,72 +906,134 @@ class SharedInvoice {
     async downloadPDF() {
         const actions = document.querySelector('.actions');
         const showcase = document.querySelector('.showcase-container');
-        
+        const printBtn = document.getElementById('printBtn');
+        const downloadBtn = document.getElementById('downloadPDF');
+        let pdfClone = null;
+
+        // Keep the original shared invoice layout intact; only hide controls
+        // while rendering a separate, clean copy for the PDF.
         if (actions) actions.style.display = 'none';
         if (showcase) showcase.style.display = 'none';
-        
-        setTimeout(async () => {
-            try {
-                const jsPDF = window.jspdf?.jsPDF;
-                if (!jsPDF) throw new Error("jsPDF is not available");
-                
-                const invoiceElement = document.getElementById('sharedInvoiceCard').cloneNode(true);
-                invoiceElement.querySelector('.actions')?.remove();
-                invoiceElement.querySelector('.showcase-container')?.remove();
-                invoiceElement.style.padding = '20px';
-                invoiceElement.style.background = 'white';
-                
-                const sandbox = document.createElement('div');
-                sandbox.style.position = 'absolute';
-                sandbox.style.left = '-9999px';
-                sandbox.style.width = '800px';
-                sandbox.appendChild(invoiceElement);
-                document.body.appendChild(sandbox);
-                
-                const canvas = await html2canvas(invoiceElement, {
-                    scale: 2,
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#ffffff'
-                });
-                
-                if (canvas.width === 0 || canvas.height === 0) {
-                    throw new Error("Canvas dimensions are invalid");
-                }
-                
-                const imgData = canvas.toDataURL('image/jpeg', 1.0);
-                const pdf = new jsPDF("p", "mm", "a4");
-                const imgWidth = 190;
-                const pageHeight = 297;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                
-                pdf.addImage(imgData, 'JPEG', 10, 10, imgWidth, imgHeight);
-                
-                // Add multiple pages if content is long
-                let heightLeft = imgHeight;
-                let position = 0;
-                
-                while (heightLeft >= pageHeight - 20) {
-                    position = heightLeft - pageHeight + 10;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', 10, -position, imgWidth, imgHeight);
-                    heightLeft -= pageHeight;
-                }
-                
-                const safeName = (this.invoice?.customer_name || "Invoice").trim().replace(/\s+/g, "_");
-                pdf.save(`Invoice-${safeName}.pdf`);
-                
-                document.body.removeChild(sandbox);
-            } catch (error) {
-                console.error("❌ PDF generation failed:", error);
-                this.showToast('Failed to generate PDF', 'error');
-            } finally {
-                if (actions) actions.style.display = 'flex';
-                if (showcase) showcase.style.display = 'block';
+        if (printBtn) printBtn.style.display = 'none';
+        if (downloadBtn) downloadBtn.style.display = 'none';
+
+        this.showToast('Generating PDF...', 'info');
+
+        try {
+            await new Promise(resolve => setTimeout(resolve, 150));
+
+            const invoiceContainer = document.querySelector('#sharedInvoiceCard .invoice-preview');
+            if (!invoiceContainer) {
+                throw new Error('Invoice preview was not found');
             }
-        }, 100);
+
+            pdfClone = document.createElement('div');
+            pdfClone.style.cssText = [
+                'width:800px',
+                'padding:30px',
+                'box-sizing:border-box',
+                'background:#ffffff',
+                'position:fixed',
+                'left:-10000px',
+                'top:0',
+                'z-index:-1'
+            ].join(';');
+
+            const invoiceContent = invoiceContainer.cloneNode(true);
+
+            // Remove only presentation controls and the optional showcase.
+            invoiceContent.querySelectorAll('.actions, .showcase-container, #printBtn, #downloadPDF')
+                .forEach(element => element.remove());
+
+            // Preserve invoice text and table layout on a white PDF background.
+            invoiceContent.style.width = '100%';
+            invoiceContent.style.maxWidth = 'none';
+            invoiceContent.style.margin = '0';
+            invoiceContent.style.background = '#ffffff';
+
+            pdfClone.appendChild(invoiceContent);
+            document.body.appendChild(pdfClone);
+
+            // Wait for all cloned images and web fonts before rasterizing.
+            const images = Array.from(pdfClone.querySelectorAll('img'));
+            await Promise.all(images.map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            }));
+            if (document.fonts?.ready) await document.fonts.ready;
+            await new Promise(resolve => setTimeout(resolve, 250));
+
+            if (typeof window.html2canvas !== 'function') {
+                throw new Error('html2canvas is not available');
+            }
+            const jsPDF = window.jspdf?.jsPDF;
+            if (typeof jsPDF !== 'function') {
+                throw new Error('jsPDF is not available');
+            }
+
+            const canvas = await window.html2canvas(pdfClone, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: false,
+                backgroundColor: '#ffffff',
+                logging: false,
+                windowWidth: 800,
+                scrollX: 0,
+                scrollY: 0,
+                onclone: (_clonedDocument, clonedElement) => {
+                    clonedElement.style.width = '800px';
+                    clonedElement.querySelectorAll('table').forEach(table => {
+                        table.style.width = '100%';
+                        table.style.borderCollapse = 'collapse';
+                    });
+                }
+            });
+
+            if (!canvas.width || !canvas.height) {
+                throw new Error('The invoice image could not be generated');
+            }
+
+            // One tall PDF page keeps the invoice as one continuous document.
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'px',
+                format: [canvas.width, canvas.height],
+                compress: true
+            });
+            pdf.addImage(
+                canvas.toDataURL('image/jpeg', 0.96),
+                'JPEG',
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+                undefined,
+                'FAST'
+            );
+
+            const safeName = (this.invoice?.customer_name || 'Invoice')
+                .trim()
+                .replace(/[^a-z0-9_-]+/gi, '_')
+                .slice(0, 50) || 'Invoice';
+            const date = new Date().toISOString().slice(0, 10);
+            pdf.save(`Invoice-${safeName}-${date}.pdf`);
+
+            this.showToast('PDF generated successfully!', 'success');
+        } catch (error) {
+            console.error('PDF generation failed:', error);
+            this.showToast('Failed to generate PDF: ' + (error?.message || 'Unknown error'), 'error');
+        } finally {
+            pdfClone?.remove();
+            if (actions) actions.style.display = 'flex';
+            if (showcase) showcase.style.display = '';
+            if (printBtn) printBtn.style.display = 'flex';
+            if (downloadBtn) downloadBtn.style.display = 'flex';
+        }
     }
-    
+
     showError(message) {
         const section = document.getElementById('sharedInvoiceSection');
         const card = document.getElementById('sharedInvoiceCard');
