@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Migration - Vsbil</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .verification-container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .spinner {
+      width: 60px;
+      height: 60px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #0086ca;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 30px;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 28px;
+    }
+
+    p {
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .success-icon {
+      color: #28a745;
+      font-size: 64px;
+      margin-bottom: 20px;
+      animation: scaleIn 0.5s ease;
+    }
+
+    .error-icon {
+      color: #dc3545;
+      font-size: 64px;
+      margin-bottom: 20px;
+      animation: scaleIn 0.5s ease;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 30px;
+      background: #0086ca;
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      margin-top: 20px;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .btn:hover {
+      background: #0069a0;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      margin-left: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #545b62;
+    }
+
+    .verification-details {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+      text-align: left;
+    }
+
+    .verification-details h3 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .detail-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    .detail-item:last-child {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: #666;
+      font-weight: 500;
+    }
+
+    .detail-value {
+      color: #333;
+      font-weight: 600;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes scaleIn {
+      from { transform: scale(0); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 480px) {
+      .verification-container {
+        padding: 20px;
+      }
+      
+      h1 {
+        font-size: 24px;
+      }
+      
+      .btn {
+        display: block;
+        width: 100%;
+        margin: 10px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="verification-container">
+    <div id="loadingState">
+      <div class="spinner"></div>
+      <h1>Verifying Your Email...</h1>
+      <p>Please wait while we complete your account upgrade.</p>
+    </div>
+
+    <div id="successState" style="display: none;">
+      <div class="success-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <h1>Email Verified Successfully!</h1>
+      <p>Your email has been verified and your account upgrade is complete.</p>
+      
+      <div class="verification-details" id="userDetails">
+        <h3><i class="fas fa-user-check"></i> Account Details</h3>
+        <div class="detail-item">
+          <span class="detail-label">Username:</span>
+          <span class="detail-value" id="detailUsername">Loading...</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Email:</span>
+          <span class="detail-value" id="detailEmail">Loading...</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Status:</span>
+          <span class="detail-value" style="color: #28a745;">Verified ✓</span>
+        </div>
+      </div>
+      
+      <p>You will be redirected automatically in <span id="countdown">5</span> seconds.</p>
+      <div>
+        <button id="continueBtn" class="btn">
+          <i class="fas fa-tachometer-alt"></i> Continue to Dashboard
+        </button>
+        <button id="passwordBtn" class="btn btn-secondary">
+          <i class="fas fa-lock"></i> Set Password Now
+        </button>
+      </div>
+    </div>
+
+    <div id="errorState" style="display: none;">
+      <div class="error-icon">
+        <i class="fas fa-exclamation-circle"></i>
+      </div>
+      <h1>Verification Failed</h1>
+      <p id="errorMessage">There was an error verifying your email address.</p>
+      <div>
+        <button id="retryBtn" class="btn">
+          <i class="fas fa-redo"></i> Try Again
+        </button>
+        <button id="supportBtn" class="btn btn-secondary">
+          <i class="fas fa-headset"></i> Contact Support
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../js/supabase.js';
+
+    // Get URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+    const email = urlParams.get('email');
+    const userId = urlParams.get('user_id');
+    const type = urlParams.get('type');
+
+    class VerificationHandler {
+      constructor() {
+        this.userData = null;
+        this.authUser = null;
+        this.redirectTimer = null;
+        this.init();
+      }
+
+      async init() {
+        try {
+          // Check if this is a Supabase OTP callback
+          await this.handleSupabaseCallback();
+          
+          // Get user data from migration storage
+          await this.loadMigrationData();
+          
+          // Update UI with user details
+          this.updateUserDetails();
+          
+          // Show success state
+          document.getElementById('loadingState').style.display = 'none';
+          document.getElementById('successState').style.display = 'block';
+          
+          // Start redirect countdown
+          this.startCountdown();
+          
+          // Setup event listeners
+          this.setupEventListeners();
+          
+        } catch (error) {
+          console.error('Verification error:', error);
+          this.showError(error.message);
+        }
+      }
+
+      async handleSupabaseCallback() {
+        // Check if Supabase has already processed the OTP
+        const { data, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          throw new Error('Session error: ' + error.message);
+        }
+        
+        if (data.session) {
+          this.authUser = data.session.user;
+          console.log('User authenticated:', this.authUser);
+          return true;
+        }
+        
+        // If no session but we have a token, this might be a direct link
+        if (token) {
+          // Check local storage for pending migration
+          const pendingMigration = JSON.parse(localStorage.getItem('pending_migration') || '{}');
+          
+          if (pendingMigration.token === token && 
+              pendingMigration.email === email &&
+              Date.now() - pendingMigration.timestamp < 3600000) { // 1 hour validity
+            
+            // Mark email as verified
+            localStorage.setItem('email_verified_' + pendingMigration.user_id, 'true');
+            localStorage.removeItem('pending_migration');
+            
+            return true;
+          }
+        }
+        
+        throw new Error('No valid verification session found');
+      }
+
+      async loadMigrationData() {
+        // Try to get user data from multiple sources
+        const sources = [
+          this.getUserFromStorage(),
+          this.getUserFromURL(),
+          this.getUserFromSupabase()
+        ];
+        
+        for (const source of sources) {
+          const data = await source;
+          if (data) {
+            this.userData = data;
+            break;
+          }
+        }
+        
+        if (!this.userData) {
+          throw new Error('Could not load user data');
+        }
+      }
+
+      async getUserFromStorage() {
+        // Check for migration data in localStorage
+        const pendingMigration = JSON.parse(localStorage.getItem('pending_migration') || '{}');
+        if (pendingMigration.user_id) {
+          // Get user from database
+          const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', pendingMigration.user_id)
+            .single();
+            
+          if (!error && user) {
+            // Update user with email if not already set
+            if (!user.email && pendingMigration.email) {
+              await supabase
+                .from('users')
+                .update({ email: pendingMigration.email })
+                .eq('id', user.id);
+              user.email = pendingMigration.email;
+            }
+            return user;
+          }
+        }
+        return null;
+      }
+
+      async getUserFromURL() {
+        if (userId) {
+          const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', userId)
+            .single();
+            
+          if (!error && user) {
+            if (email && !user.email) {
+              await supabase
+                .from('users')
+                .update({ email: email })
+                .eq('id', user.id);
+              user.email = email;
+            }
+            return user;
+          }
+        }
+        return null;
+      }
+
+      async getUserFromSupabase() {
+        if (this.authUser) {
+          // Check if user exists with this auth ID
+          const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('auth_user_id', this.authUser.id)
+            .single();
+            
+          if (!error) return user;
+          
+          // If not found by auth ID, try by email
+          if (this.authUser.email) {
+            const { data: userByEmail, error: emailError } = await supabase
+              .from('users')
+              .select('*')
+              .eq('email', this.authUser.email)
+              .single();
+              
+            if (!emailError) return userByEmail;
+          }
+        }
+        return null;
+      }
+
+      updateUserDetails() {
+        if (this.userData) {
+          document.getElementById('detailUsername').textContent = this.userData.username || 'N/A';
+          document.getElementById('detailEmail').textContent = this.userData.email || 'N/A';
+        }
+      }
+
+      startCountdown() {
+        let seconds = 5;
+        const countdownElement = document.getElementById('countdown');
+        
+        this.redirectTimer = setInterval(() => {
+          seconds--;
+          countdownElement.textContent = seconds;
+          
+          if (seconds <= 0) {
+            this.redirectToPassword();
+          }
+        }, 1000);
+      }
+
+      redirectToPassword() {
+        clearInterval(this.redirectTimer);
+        
+        // Store verification completion
+        localStorage.setItem('email_verified', 'true');
+        if (this.userData?.id) {
+          localStorage.setItem(`verified_${this.userData.id}`, 'true');
+        }
+        
+        // Redirect back to migration page to set password
+        const returnUrl = `${window.location.origin}/migrate-account.html?verified=true&user_id=${this.userData?.id || userId}`;
+        window.location.href = returnUrl;
+      }
+
+      setupEventListeners() {
+        document.getElementById('continueBtn').addEventListener('click', () => {
+          this.redirectToPassword();
+        });
+        
+        document.getElementById('passwordBtn').addEventListener('click', () => {
+          clearInterval(this.redirectTimer);
+          this.redirectToPassword();
+        });
+        
+        document.getElementById('retryBtn').addEventListener('click', () => {
+          window.location.href = '../migrate-account.html';
+        });
+        
+        document.getElementById('supportBtn').addEventListener('click', () => {
+          window.location.href = '../contact.html';
+        });
+      }
+
+      showError(message) {
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('errorState').style.display = 'block';
+        document.getElementById('errorMessage').textContent = message;
+      }
+    }
+
+    // Initialize verification handler
+    const verification = new VerificationHandler();
+  </script>
+</body>
+</html>
