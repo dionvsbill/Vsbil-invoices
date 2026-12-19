@@ -19,7 +19,6 @@ function cleanupCorruptedAuthTokens() {
     'sb-refresh-token',
     'supabase.auth.token',
     'vsbil-supabase-auth',
-    'vsbil-auth-storage',
     'vsbil-auth-user'
   ];
 

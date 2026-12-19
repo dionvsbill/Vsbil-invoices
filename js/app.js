@@ -292,14 +292,45 @@ class VsbilInvoiceApp {
     }
 
     async authenticateUser() {
-        if (!this.activeUser || !this.uid) {
-            this.showToast('Session expired. Please log in again.', 'error');
+        // A cached localStorage profile is not an authentication credential.
+        // Every private invoice operation must be backed by a current Supabase Auth session.
+        try {
+            const { data: { user }, error: authError } = await supabase.auth.getUser();
+            if (authError || !user) {
+                this.showToast('Please sign in with your Supabase account to continue.', 'error');
+                setTimeout(() => {
+                    window.location.href = './login.html';
+                }, 1200);
+                return false;
+            }
+
+            const { data: profile, error: profileError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('auth_user_id', user.id)
+                .maybeSingle();
+
+            if (profileError || !profile || profile.is_deleted || profile.is_banned || profile.status === 'banned') {
+                console.error('Auth-linked profile could not be loaded:', profileError);
+                this.showToast('Your account profile is not linked to Supabase Auth. Please contact support.', 'error');
+                setTimeout(() => {
+                    window.location.href = './login.html';
+                }, 1600);
+                return false;
+            }
+
+            this.activeUser = profile;
+            this.uid = profile.id;
+            localStorage.setItem('activeUser', JSON.stringify(profile));
+            return true;
+        } catch (error) {
+            console.error('Authentication verification failed:', error);
+            this.showToast('Unable to verify your session. Please sign in again.', 'error');
             setTimeout(() => {
-                window.location.href = './invoice-login.html';
-            }, 1500);
+                window.location.href = './login.html';
+            }, 1200);
             return false;
         }
-        return true;
     }
 
     async loadUserProfile() {

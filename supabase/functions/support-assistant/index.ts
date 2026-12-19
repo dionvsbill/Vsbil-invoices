@@ -1,0 +1,433 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+const serviceKey =
+  Deno.env.get("SUPABASE_SECRET_KEY") ??
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
+  (() => {
+    try {
+      const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+      return keys.default;
+    } catch {
+      return undefined;
+    }
+  })();
+
+if (!supabaseUrl || !serviceKey) {
+  throw new Error("Supabase server credentials are not configured.");
+}
+
+const db = createClient(supabaseUrl, serviceKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+type User = { id: string; email?: string };
+type ChatMessage = { id: string; sender_type: string; body: string; created_at: string };
+
+function response(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function normalizeText(value: unknown, max = 8000): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+async function authenticate(req: Request): Promise<User | null> {
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) return null;
+  return { id: data.user.id, email: data.user.email ?? undefined };
+}
+
+async function isAdmin(userId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("vsbil_app_admins")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("active", true)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+async function requireConversation(conversationId: string, user: User, admin: boolean) {
+  const { data, error } = await db
+    .from("vsbil_support_conversations")
+    .select("*")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data || (!admin && data.user_id !== user.id)) {
+    throw new Error("Conversation not found or access denied.");
+  }
+  return data;
+}
+
+async function insertMessage(
+  conversationId: string,
+  senderType: "user" | "ai" | "admin" | "system",
+  body: string,
+  senderId: string | null,
+): Promise<ChatMessage> {
+  const { data, error } = await db
+    .from("vsbil_support_messages")
+    .insert({
+      conversation_id: conversationId,
+      sender_id: senderId,
+      sender_type: senderType,
+      body,
+    })
+    .select("id, sender_type, body, created_at")
+    .single();
+  if (error) throw error;
+  return data as ChatMessage;
+}
+
+function parseModelReply(raw: string): { reply: string; handoff: boolean; reason: string } {
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[0]);
+      const reply = normalizeText(parsed.reply, 5000);
+      if (reply) return {
+        reply,
+        handoff: parsed.handoff === true,
+        reason: normalizeText(parsed.reason, 300),
+      };
+    } catch {
+      // Fall through to a plain-text answer.
+    }
+  }
+  return {
+    reply: normalizeText(raw, 5000) || "I couldn't produce a clear answer.",
+    handoff: /\b(human|agent|person|representative|urgent|emergency)\b/i.test(raw),
+    reason: "",
+  };
+}
+
+async function callGemini(system: string, history: Array<{ role: string; content: string }>) {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new Error("Gemini key is not configured.");
+  const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash-lite";
+  const contents = history.map((item) => ({
+    role: item.role === "assistant" ? "model" : "user",
+    parts: [{ text: item.content }],
+  }));
+  while (contents.length && contents[0].role === "model") contents.shift();
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(18000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: { temperature: 0.25, maxOutputTokens: 900, responseMimeType: "application/json" },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`Gemini request failed (${res.status}).`);
+  const json = await res.json();
+  const raw = json?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
+  if (!raw) throw new Error("Gemini returned an empty response.");
+  return { ...parseModelReply(raw), provider: "gemini" };
+}
+
+async function callGroq(system: string, history: Array<{ role: string; content: string }>) {
+  const key = Deno.env.get("GROQ_API_KEY");
+  if (!key) throw new Error("Groq key is not configured.");
+  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+  const messages = [
+    { role: "system", content: system },
+    ...history.map((item) => ({ role: item.role, content: item.content })),
+  ];
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(18000),
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: 0.25,
+      max_tokens: 900,
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!res.ok) throw new Error(`Groq request failed (${res.status}).`);
+  const json = await res.json();
+  const raw = json?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("Groq returned an empty response.");
+  return { ...parseModelReply(raw), provider: "groq" };
+}
+
+async function generateAnswer(conversationId: string) {
+  const { data: rows, error: historyError } = await db
+    .from("vsbil_support_messages")
+    .select("sender_type, body, created_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(14);
+  if (historyError) throw historyError;
+  const historyRows = (rows ?? []).reverse();
+  const history = historyRows.map((row) => ({
+    role: row.sender_type === "user" ? "user" : "assistant",
+    content: normalizeText(row.body, 5000),
+  }));
+
+  const { data: articles, error: articleError } = await db
+    .from("vsbil_help_articles")
+    .select("title, summary, body")
+    .eq("published", true)
+    .limit(30);
+  if (articleError) throw articleError;
+
+  const lastUserMessage = [...historyRows].reverse().find((row) => row.sender_type === "user")?.body ?? "";
+  const terms = normalizeText(lastUserMessage, 500).toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
+  const rankedArticles = (articles ?? []).map((article) => {
+    const haystack = `${article.title} ${article.summary} ${article.body}`.toLowerCase();
+    const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? 1 : 0), 0);
+    return { article, score };
+  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+
+  const knowledge = rankedArticles.map(({ article }) =>
+    `TITLE: ${article.title}\nSUMMARY: ${article.summary}\nARTICLE: ${article.body}`
+  ).join("\n\n");
+
+  const system = [
+    "You are Vsbil Invoice's first-line AI support assistant.",
+    "Answer clearly, warmly, and with practical numbered steps when useful.",
+    "Use only the supplied Vsbil help articles and established product behavior. Never invent prices, plan limits, payment status, account details, or guarantees.",
+    "Never ask for passwords, one-time codes, full card numbers, or secret keys.",
+    "If the user explicitly asks for a human, reports a security/privacy incident, describes a payment/account takeover issue, or the supplied knowledge does not support a safe answer, set handoff=true.",
+    "Return ONLY valid JSON with keys reply (string), handoff (boolean), reason (short string).",
+    "Relevant help articles:\n" + (knowledge || "No matching published help articles were found."),
+  ].join("\n\n");
+
+  const recent = history.slice(-12);
+  try {
+    return await callGemini(system, recent);
+  } catch (geminiError) {
+    console.warn("Gemini unavailable; trying Groq fallback.", geminiError);
+    return await callGroq(system, recent);
+  }
+}
+
+function wantsHuman(text: string) {
+  return /\b(human|real person|live agent|support agent|representative|talk to someone|manager|supervisor|urgent|emergency|speak to a person)\b/i.test(text);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
+
+  try {
+    const user = await authenticate(req);
+    if (!user) return response({ error: "Please sign in to use support." }, 401);
+    const body = await req.json().catch(() => ({}));
+    const action = normalizeText(body.action, 40);
+    const admin = await isAdmin(user.id);
+
+    if (action === "bootstrap_admin") {
+      const allowedEmail = (Deno.env.get("INITIAL_ADMIN_EMAIL") ?? "").trim().toLowerCase();
+      if (!allowedEmail || !user.email || user.email.toLowerCase() !== allowedEmail) {
+        return response({ error: "This account is not authorized for initial admin activation." }, 403);
+      }
+      const { error } = await db.from("vsbil_app_admins").upsert({
+        user_id: user.id, role: "superadmin", active: true,
+      }, { onConflict: "user_id" });
+      if (error) throw error;
+      return response({ success: true, role: "superadmin" });
+    }
+
+    if (action === "start" || action === "resume") {
+      let conversation = null;
+      if (action === "resume" || action === "start") {
+        const { data, error } = await db
+          .from("vsbil_support_conversations")
+          .select("*")
+          .eq("user_id", user.id)
+          .in("status", ["open", "waiting_admin"])
+          .order("last_message_at", { ascending: false })
+          .limit(1);
+        if (error) throw error;
+        conversation = data?.[0] ?? null;
+      }
+      if (!conversation && action === "start") {
+        const subject = normalizeText(body.subject, 160) || "Support request";
+        const { data, error } = await db
+          .from("vsbil_support_conversations")
+          .insert({ user_id: user.id, subject, is_premium: body.is_premium === true, status: "open", needs_human: false })
+          .select("*")
+          .single();
+        if (error) throw error;
+        conversation = data;
+        await insertMessage(
+          conversation.id,
+          "ai",
+          "Hello! I'm Vsbil's AI support assistant. Tell me what you need help with and I'll try to resolve it. If you need a person, you can request human support at any time.",
+          null,
+        );
+      }
+      if (!conversation) return response({ conversation: null, messages: [] });
+      const { data: messages, error } = await db
+        .from("vsbil_support_messages")
+        .select("id, conversation_id, sender_id, sender_type, body, created_at")
+        .eq("conversation_id", conversation.id)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return response({ conversation, messages: messages ?? [] });
+    }
+
+    if (action === "message" || action === "request_human") {
+      const conversationId = normalizeText(body.conversation_id, 80);
+      if (!conversationId) return response({ error: "A conversation is required." }, 400);
+      const conversation = await requireConversation(conversationId, user, admin);
+      if (conversation.user_id !== user.id && !admin) return response({ error: "Access denied." }, 403);
+
+      if (action === "request_human") {
+        const { error } = await db.from("vsbil_support_conversations").update({
+          needs_human: true, status: "waiting_admin", last_message_at: new Date().toISOString(),
+        }).eq("id", conversationId);
+        if (error) throw error;
+        const systemMessage = await insertMessage(conversationId, "system", "A human support teammate has been requested and this conversation is now in the support queue.", null);
+        return response({ success: true, handoff: true, system_message: systemMessage });
+      }
+
+      const message = normalizeText(body.message);
+      if (!message) return response({ error: "Please enter a message." }, 400);
+      if (message.length < 1) return response({ error: "Message is empty." }, 400);
+
+      const cutoff = new Date(Date.now() - 60_000).toISOString();
+      const { count, error: rateError } = await db
+        .from("vsbil_support_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("conversation_id", conversationId)
+        .eq("sender_type", "user")
+        .gte("created_at", cutoff);
+      if (rateError) throw rateError;
+      if ((count ?? 0) >= 12) return response({ error: "Please wait a moment before sending more messages." }, 429);
+
+      const userMessage = await insertMessage(conversationId, "user", message, user.id);
+      await db.from("vsbil_support_conversations").update({
+        last_message_at: new Date().toISOString(),
+      }).eq("id", conversationId);
+
+      if (conversation.needs_human || conversation.status === "waiting_admin") {
+        return response({ success: true, user_message: userMessage, assistant_message: null, human_queue: true });
+      }
+
+      if (wantsHuman(message)) {
+        const { error } = await db.from("vsbil_support_conversations").update({
+          needs_human: true, status: "waiting_admin", last_message_at: new Date().toISOString(),
+        }).eq("id", conversationId);
+        if (error) throw error;
+        const assistantMessage = await insertMessage(conversationId, "ai", "Of course. I've placed this conversation in the human support queue. A support teammate can continue with you here.", null);
+        return response({ success: true, user_message: userMessage, assistant_message: assistantMessage, handoff: true });
+      }
+
+      let answer;
+      try {
+        answer = await generateAnswer(conversationId);
+      } catch (providerError) {
+        console.error("Both AI providers failed or are unavailable.", providerError);
+        const { error } = await db.from("vsbil_support_conversations").update({
+          needs_human: true, status: "waiting_admin", last_message_at: new Date().toISOString(),
+        }).eq("id", conversationId);
+        if (error) throw error;
+        const assistantMessage = await insertMessage(conversationId, "system", "AI support is temporarily unavailable. I've placed your message in the human support queue so your request is not lost.", null);
+        return response({ success: true, user_message: userMessage, assistant_message: assistantMessage, handoff: true, provider_unavailable: true });
+      }
+
+      if (answer.handoff) {
+        const { error } = await db.from("vsbil_support_conversations").update({
+          needs_human: true, status: "waiting_admin", last_message_at: new Date().toISOString(),
+        }).eq("id", conversationId);
+        if (error) throw error;
+      }
+      const assistantMessage = await insertMessage(
+        conversationId,
+        "ai",
+        answer.reply,
+        null,
+      );
+      return response({
+        success: true,
+        user_message: userMessage,
+        assistant_message: assistantMessage,
+        handoff: answer.handoff,
+        provider: answer.provider,
+        handoff_reason: answer.reason,
+      });
+    }
+
+    if (action === "admin_list") {
+      if (!admin) return response({ error: "Admin access required." }, 403);
+      const { data, error } = await db
+        .from("vsbil_support_conversations")
+        .select("id, user_id, subject, is_premium, status, needs_human, assigned_admin, last_message_at, created_at")
+        .eq("needs_human", true)
+        .neq("status", "resolved")
+        .order("last_message_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return response({ conversations: data ?? [] });
+    }
+
+    if (action === "admin_messages") {
+      if (!admin) return response({ error: "Admin access required." }, 403);
+      const conversationId = normalizeText(body.conversation_id, 80);
+      const conversation = await requireConversation(conversationId, user, true);
+      const { data, error } = await db
+        .from("vsbil_support_messages")
+        .select("id, conversation_id, sender_id, sender_type, body, created_at")
+        .eq("conversation_id", conversation.id)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return response({ conversation, messages: data ?? [] });
+    }
+
+    if (action === "admin_reply") {
+      if (!admin) return response({ error: "Admin access required." }, 403);
+      const conversationId = normalizeText(body.conversation_id, 80);
+      const conversation = await requireConversation(conversationId, user, true);
+      const message = normalizeText(body.message);
+      if (!message) return response({ error: "Reply cannot be empty." }, 400);
+      const reply = await insertMessage(conversationId, "admin", message, user.id);
+      const { error } = await db.from("vsbil_support_conversations").update({
+        assigned_admin: user.id, needs_human: true, status: "waiting_admin",
+        last_message_at: new Date().toISOString(),
+      }).eq("id", conversation.id);
+      if (error) throw error;
+      return response({ success: true, message: reply });
+    }
+
+    if (action === "admin_resolve") {
+      if (!admin) return response({ error: "Admin access required." }, 403);
+      const conversationId = normalizeText(body.conversation_id, 80);
+      const conversation = await requireConversation(conversationId, user, true);
+      const { error } = await db.from("vsbil_support_conversations").update({
+        status: "resolved", needs_human: false, last_message_at: new Date().toISOString(),
+      }).eq("id", conversation.id);
+      if (error) throw error;
+      const systemMessage = await insertMessage(conversationId, "system", "This support conversation has been marked as resolved.", user.id);
+      return response({ success: true, system_message: systemMessage });
+    }
+
+    return response({ error: "Unknown support action." }, 400);
+  } catch (error) {
+    console.error("support-assistant error:", error);
+    return response({ error: error instanceof Error ? error.message : "Support service error." }, 500);
+  }
+});

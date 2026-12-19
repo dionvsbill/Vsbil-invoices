@@ -350,128 +350,56 @@ export const authService = {
       
       console.log('Auth user created:', authData.user.id);
       
-      // Build profile object
-      const userProfile = {
-        auth_user_id: authData.user.id,
-        email: emailLower,
-        full_name: fullName.trim(),
-        username: username ? username.toLowerCase().trim() : null,
-        phone: formattedPhone,
-        is_verified: authData.user.email_confirmed || false,
-        is_banned: false,
-        is_deleted: false,
-        is_legacy: false,
-        must_change_password: false,
-        failed_login_attempts: 0,
-        name_change_count: 0,
-        logo_url: authHelpers.generateAvatar(fullName),
-        last_login: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        signup_method: 'email'
-      };
-      
-      // Insert profile into public.users - SECOND API CALL
-      console.log('Creating user profile...');
-      const { data: profileData, error: profileError } = await supabase
-        .from('users')
-        .insert([userProfile])
-        .select()
-        .single();
-      
-      if (profileError) {
-        console.error('Profile creation error:', profileError);
-        
-        // Handle duplicate constraints
-        if (profileError.code === '23505' || /duplicate key value/i.test(profileError.message || '')) {
-          // Race condition - user already exists in DB
-          // Try to get the existing user
-          try {
-            const { data: existingUser } = await supabase
-              .from('users')
-              .select('*')
-              .eq('email', emailLower)
-              .maybeSingle();
-            
-            if (existingUser) {
-              // User exists, signup actually succeeded earlier
-              console.log('User already exists in DB:', existingUser.id);
-              return {
-                success: true,
-                user: existingUser,
-                requiresVerification: !authData.user.email_confirmed,
-                message: 'Account already exists. Please check your email to verify your account.',
-                code: 'ALREADY_EXISTS'
-              };
-            }
-          } catch (lookupError) {
-            console.error('Error looking up existing user:', lookupError);
-          }
-          
-          return {
-            success: false,
-            error: 'A user with the same email/username/phone already exists. Please login instead.',
-            code: 'PROFILE_DUPLICATE'
-          };
-        }
-        
-        // RLS error - still consider signup successful since auth user was created
-        if (profileError.code === '42501' || /row-level security/i.test(profileError.message || '')) {
-          console.warn('RLS prevented profile creation, but auth user was created');
-          const fallbackProfile = { ...userProfile, id: `temp_${Date.now()}`, rls_fallback: true };
-          try {
-            localStorage.setItem('vsbil-temp-profile', JSON.stringify(fallbackProfile));
-          } catch (e) {}
-          
-          return {
-            success: true,
-            user: fallbackProfile,
-            requiresVerification: !authData.user.email_confirmed,
-            message: 'Account created! Please check your email to verify your account.',
-            code: 'RLS_FALLBACK',
-            rlsError: true
-          };
-        }
-        
-        // Other DB error - still consider auth successful
-        console.warn('Profile creation failed but auth succeeded:', profileError);
+      // The database trigger creates the profile from trusted Auth signup metadata.
+      // This also works when email confirmation means signUp returns no browser session.
+      if (!authData.session) {
+        try {
+          localStorage.setItem('vsbil-pending-auth-email', emailLower);
+          localStorage.removeItem('vsbil-last-signup-attempt');
+        } catch (e) {}
+
         return {
           success: true,
-          user: { ...userProfile, id: authData.user.id, profile_error: true },
-          requiresVerification: !authData.user.email_confirmed,
-          message: 'Account created but profile setup incomplete. Please contact support.',
-          code: 'PROFILE_ERROR'
+          user: {
+            auth_user_id: authData.user.id,
+            email: emailLower,
+            full_name: fullName.trim()
+          },
+          requiresVerification: true,
+          message: 'Account created! Please verify your email, then sign in.',
+          code: 'VERIFY_EMAIL'
         };
       }
-      
-      console.log('Profile created successfully:', profileData.id);
-      
-      // Success: store minimal info locally
+
+      const { data: profileData, error: profileError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('auth_user_id', authData.user.id)
+        .maybeSingle();
+
+      if (profileError || !profileData) {
+        console.error('Auth profile lookup failed:', profileError);
+        return {
+          success: false,
+          error: 'Your Auth account was created, but the profile could not be loaded. Please contact support.',
+          code: 'PROFILE_LOAD_FAILED'
+        };
+      }
+
       try {
         localStorage.setItem('setPasswordUserId', profileData.id);
         localStorage.setItem('vsbil-new-user-id', profileData.id);
-        // Clear the rate limit timer on successful signup
+        localStorage.removeItem('vsbil-pending-auth-email');
         localStorage.removeItem('vsbil-last-signup-attempt');
       } catch (e) {
         console.warn('Local storage error:', e);
       }
-      
-      // Auto sign-in if email is confirmed
-      if (authData.user.email_confirmed) {
-        try {
-          await supabase.auth.signInWithPassword({ email: emailLower, password });
-        } catch (e) {
-          console.warn('Auto sign-in failed:', e);
-        }
-      }
-      
+
       return {
         success: true,
         user: profileData,
-        requiresVerification: !authData.user.email_confirmed,
-        message: authData.user.email_confirmed ?
-          'Account created successfully!' :
-          'Account created! Please check your email to verify your account.',
+        requiresVerification: false,
+        message: 'Account created successfully!',
         code: 'SUCCESS'
       };
     } catch (error) {
@@ -483,8 +411,8 @@ export const authService = {
       };
     }
   },
-  
-  // ---------- Other methods (keep existing) ----------
+
+    // ---------- Other methods (keep existing) ----------
   async login(identifier, password) {
     try {
       if (!identifier || !password) {
@@ -722,15 +650,10 @@ export const authService = {
           .eq('auth_user_id', session.user.id)
           .maybeSingle();
         
-        if (profile) return { authenticated: true, user: profile, isLegacy: profile.is_legacy || false };
-        return { authenticated: true, user: { id: session.user.id, email: session.user.email }, isLegacy: false };
+        if (profile) return { authenticated: true, user: profile, isLegacy: false };
+        return { authenticated: false, user: null, reason: 'PROFILE_NOT_LINKED' };
       }
-      // Fallback: check localStorage legacy user
-      const activeUser = JSON.parse(localStorage.getItem('activeUser') || 'null');
-      if (activeUser?.id) {
-        const { data: user } = await supabase.from('users').select('*').eq('id', activeUser.id).maybeSingle();
-        if (user) return { authenticated: true, user, isLegacy: !user.auth_user_id };
-      }
+      // A localStorage profile is display cache only, never proof of authentication.
       return { authenticated: false, user: null };
     } catch (error) {
       console.error('Check auth error:', error);
