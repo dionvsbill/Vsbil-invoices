@@ -1,49 +1,55 @@
-# Vsbil Invoice — production backend foundation
+# Vsbil Invoice — production backend and database security
 
-## What this release adds
+## What is implemented
 
-- A Supabase Edge Function named `support-assistant` that authenticates every caller with their Supabase Auth access token.
-- Real AI-first support: Gemini is tried first; Groq is the fallback. If neither provider is configured or both fail, the conversation is not given a fabricated answer — it is placed in the human-support queue.
-- Persistent conversations and messages in `vsbil_support_conversations` and `vsbil_support_messages`, including a premium-support marker.
-- Published help articles are retrieved as context for the AI assistant.
-- Human handoff, admin replies, resolution, per-conversation message history, Realtime updates, and a dedicated admin inbox.
-- The support page now uses the Edge Function instead of its old hard-coded keyword replies and simulated AI timeout.
+- Supabase Auth is now required for private invoice operations.
+- The app resolves the Auth user to public.users through users.auth_user_id; invoice foreign keys continue using the existing profile UUID.
+- The browser client no longer deletes its persisted Auth session during page startup.
+- New Auth signups create the matching public.users profile through a server-side Auth trigger, including email-confirmation signups with no browser session.
+- Approved shared invoices remain viewable by anonymous and authenticated visitors. Anonymous access to users and user_profiles is limited to approved display/profile columns; password hashes and reset/verification tokens are not granted.
+- Owner policies cover invoices and invoice items; profile ownership policies cover portfolio, profile, location, notification, subscription, migration, and related records.
+- Admin-only policies protect administration, configuration, moderation, and system-management records.
+- Published help/FAQ/knowledge content and approved showcase/shared content retain their public-read paths.
 
-## Required Supabase Edge Function secrets
+## Database RLS rollout
 
-Set these in Supabase Dashboard → Edge Functions → Secrets. Do not place them in browser JavaScript or commit them to GitHub:
+RLS is enabled on all 67 public base tables in the connected Supabase project. The migration history includes:
 
-- `GEMINI_API_KEY` — primary AI provider.
-- `GROQ_API_KEY` — fallback AI provider.
-- `INITIAL_ADMIN_EMAIL` — exact email address of the first administrator's Supabase Auth account; used only for the one-time bootstrap action.
+- 20261219163426_secure_legacy_invoice_rls
+- 20261219163530_harden_remaining_legacy_rls
+- 20261219163614_tighten_legacy_rls_write_paths
+- 20261219163632_create_auth_linked_user_profiles
+- 20261219163710_fix_public_share_rls_helpers
+- 20261219163952_allow_authenticated_public_invoice_shares
 
-Optional model overrides:
+The rollout preserves existing invoice rows and invoice-item rows. It does not bulk-rewrite owner IDs or delete legacy profiles.
 
-- `GEMINI_MODEL` (default `gemini-2.5-flash-lite`)
-- `GROQ_MODEL` (default `openai/gpt-oss-20b`)
+### Identity coverage discovered
 
-Supabase supplies the project URL and server secret/service-role key to Edge Functions. The function never sends a server key to the browser.
+At rollout time, 30 profile rows existed. Only 9 had a valid auth_user_id mapping; 21 profiles were not linked and those profiles owned 244 invoices. Those rows remain in the database, but their owners cannot access private invoice data until their profiles are linked to the correct Supabase Auth users. No email-only auto-linking was performed because it could attach an account to the wrong person.
 
-## First administrator activation
+### RLS verification performed
 
-1. Create or identify the administrator's Supabase Auth account and verify its email.
-2. Set `INITIAL_ADMIN_EMAIL` to that exact email in Edge Function secrets.
-3. Sign in to the app with that account.
-4. Call the function action `bootstrap_admin` (the admin bootstrap UI can be added to the inbox if needed) to add that Auth user to `vsbil_app_admins` as `superadmin`.
-5. Remove `INITIAL_ADMIN_EMAIL` after the first successful bootstrap.
+- Confirmed all 67 public base tables have RLS enabled.
+- Simulated an authenticated linked owner: their 19 existing invoices were visible.
+- Simulated an invoice INSERT as that owner; it passed the policy check and was rolled back, leaving no test invoice in production.
+- Simulated a different authenticated user; the first user's invoices were not visible.
+- Anonymous access returned only approved shared invoices/items.
+- Anonymous access to users.password_hash was denied.
+- Verified the Auth profile-creation trigger exists.
 
-The legacy `admin_users` records are not automatically trusted as Auth identities: inspection found they are not linked to Supabase Auth users. Do not copy their role or PIN into a browser authorization check.
+These are SQL-level policy checks, not a full browser end-to-end test with real customer accounts.
 
-## Database migration
+## Operational items still required
 
-Apply `supabase/migrations/20261218000100_ai_first_support.sql` after reviewing it. It tightens only the new `vsbil_*` support tables and adds indexes/Realtime publication. It deliberately does not blanket-enable RLS on legacy application tables.
+1. Link the 21 remaining legacy profiles to the correct Auth identities before those account holders need private invoice access. Do not match by email automatically without confirming uniqueness and ownership.
+2. Provision the first administrator in vsbil_app_admins. The table is currently empty, so admin-only screens remain unavailable until a verified Auth account is bootstrapped. Set INITIAL_ADMIN_EMAIL to the exact administrator Auth email in Edge Function secrets, sign in, run the one-time bootstrap, then remove the secret.
+3. Configure GEMINI_API_KEY and GROQ_API_KEY, deploy the support-assistant Edge Function, and test a real AI response, handoff, and admin reply before calling AI support live.
+4. The legacy orders and singular user tables are now admin-only because their identity relationship is separate from the invoice profile/Auth bridge. If a customer-facing order/bundle flow still uses them, it needs its own verified ownership mapping before customer access is re-enabled.
 
-## Important security work still required before production cutover
+## Important notes
 
-The existing project has 47 public legacy tables with RLS disabled, including `users`, `invoices`, `invoice_items`, admin records, and messaging tables. The `users` table contains password/reset-token fields. This is a critical exposure. Do not apply a blanket RLS toggle: the old app uses a mixed legacy profile ID and Supabase Auth ID model, and enabling RLS without table-specific policies can lock out real users or admins.
-
-Before calling the whole app production-secure, map each legacy profile to `auth.users.id`, replace browser-trusted admin flags with server-verified roles, add owner/admin policies table by table, remove public access to credential/reset columns, migrate invoice ownership safely, and test with existing customer/admin accounts.
-
-## Validation status
-
-The source includes an automated Deno type-check workflow. A real provider response, end-to-end Realtime session, and human admin handoff still require configured provider keys and a verified administrator account. Do not advertise AI support as live until those are configured and tested.
+- No invoice or invoice-item records were deleted or re-owned by this rollout.
+- Legacy users without a Supabase Auth session are intentionally denied private invoice operations.
+- The SQL migrations are committed on the feature branch and the pull request remains a draft; the live database RLS changes have already been applied and verified at SQL level.
+- The AI-support Edge Function is not yet deployed, and provider secrets are not configured by this change.
