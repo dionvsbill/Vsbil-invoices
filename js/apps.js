@@ -986,69 +986,38 @@ class VsbilInvoiceApp {
     
     async checkAuth() {
         try {
-            // Try modern auth first
-            try {
-                const { authService } = await import('./auth-service.js');
-                const authResult = await authService.checkAuth();
-                
-                if (authResult.authenticated && authResult.user) {
-                    // Store the full user object
-                    this.activeUser = authResult.user;
-                    this.uid = authResult.user.id;
-                    this.currentUser = authResult.user;
-                    
-                    // Make sure localStorage has the user
-                    localStorage.setItem('activeUser', JSON.stringify(authResult.user));
-                    
-                    // Also store in auth-specific key for compatibility
-                    localStorage.setItem('vsbil-auth-user', JSON.stringify(authResult.user));
-                    
-                    return true;
-                }
-            } catch (authError) {
-                console.log('Auth service not available or failed:', authError);
+            // A cached localStorage profile or URL uid is not proof of identity.
+            const { data: { user }, error: authError } = await supabase.auth.getUser();
+            if (authError || !user) {
+                this.showLoginRedirect();
+                return false;
             }
-            
-            // Fallback: check localStorage for activeUser
-            this.activeUser = JSON.parse(localStorage.getItem('activeUser')) ||
-                JSON.parse(localStorage.getItem('vsbil-auth-user'));
-            
-            if (!this.activeUser) {
-                // Try to get from URL params
-                this.uid = this.params.get('uid');
-                if (this.uid) {
-                    // Try to load user from database
-                    const { data: user } = await supabase
-                        .from('users')
-                        .select('*')
-                        .or(`id.eq.${this.uid},auth_user_id.eq.${this.uid}`)
-                        .maybeSingle();
-                    
-                    if (user) {
-                        this.activeUser = user;
-                        this.currentUser = user;
-                        localStorage.setItem('activeUser', JSON.stringify(user));
-                        return true;
-                    }
-                }
-            } else {
-                this.uid = this.activeUser.id || this.activeUser.auth_user_id || this.params.get('uid');
-                this.currentUser = this.activeUser;
-                return true;
+
+            const { data: profile, error: profileError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('auth_user_id', user.id)
+                .maybeSingle();
+
+            if (profileError || !profile || profile.is_deleted || profile.is_banned || profile.status === 'banned') {
+                console.error('Unable to resolve Auth-linked invoice profile:', profileError);
+                this.showLoginRedirect();
+                return false;
             }
-            
-            // No user found
-            this.showLoginRedirect();
-            return false;
-            
+
+            this.activeUser = profile;
+            this.currentUser = profile;
+            this.uid = profile.id;
+            localStorage.setItem('activeUser', JSON.stringify(profile));
+            return true;
         } catch (error) {
-            console.error('Check auth error:', error);
+            console.error('Supabase Auth verification failed:', error);
             this.showLoginRedirect();
             return false;
         }
     }
-    
-    showLoginRedirect() {
+
+        showLoginRedirect() {
         try {
             const existingOverlay = document.querySelector('.login-redirect');
             if (existingOverlay) existingOverlay.remove();
