@@ -11,6 +11,7 @@ drop policy if exists ban_lift_requests_owner_select_insert on public.ban_lift_r
 drop policy if exists ban_lift_requests_owner_select on public.ban_lift_requests;
 create policy ban_lift_requests_owner_select on public.ban_lift_requests for select to authenticated
 using (vsbil_invoice_private.owns_legacy_user(user_id) or vsbil_invoice_private.is_admin());
+drop policy if exists ban_lift_requests_owner_insert on public.ban_lift_requests;
 create policy ban_lift_requests_owner_insert on public.ban_lift_requests for insert to authenticated
 with check (vsbil_invoice_private.owns_legacy_user(user_id));
 
@@ -18,6 +19,7 @@ drop policy if exists password_reset_requests_owner_select_insert on public.pass
 drop policy if exists password_reset_requests_owner_select on public.password_reset_requests;
 create policy password_reset_requests_owner_select on public.password_reset_requests for select to authenticated
 using (vsbil_invoice_private.owns_legacy_user(user_id) or vsbil_invoice_private.is_admin());
+drop policy if exists password_reset_requests_owner_insert on public.password_reset_requests;
 create policy password_reset_requests_owner_insert on public.password_reset_requests for insert to authenticated
 with check (vsbil_invoice_private.owns_legacy_user(user_id));
 
