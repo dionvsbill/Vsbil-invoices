@@ -986,6 +986,7 @@ class VsbilInvoiceApp {
     
     async checkAuth() {
         try {
+            // RLS requirement: only a live Supabase Auth identity can resolve a private invoice profile.
             // A cached localStorage profile or URL uid is not proof of identity.
             const { data: { user }, error: authError } = await supabase.auth.getUser();
             if (authError || !user) {
