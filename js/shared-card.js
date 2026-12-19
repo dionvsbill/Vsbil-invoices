@@ -109,7 +109,7 @@ class SharedInvoice {
         
         const { data: user, error: userError } = await supabase
             .from('users')
-            .select('*')
+            .select('id,username,full_name,logo_url,primary_color,accent_color,text_color,letterhead,is_deleted,is_banned,share_approved,phone,terms')
             .eq('id', this.uid)
             .maybeSingle();
             
