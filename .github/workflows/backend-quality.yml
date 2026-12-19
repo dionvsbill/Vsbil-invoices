@@ -23,3 +23,12 @@ jobs:
           for file in js/supabase.js js/auth-service.js js/app.js js/shared-card.js; do
             node --input-type=module --check < "$file"
           done
+
+      - name: Verify RLS migration files
+        run: |
+          test -f supabase/migrations/20261219163426_secure_legacy_invoice_rls.sql
+          test -f supabase/migrations/20261219163530_harden_remaining_legacy_rls.sql
+          test -f supabase/migrations/20261219163614_tighten_legacy_rls_write_paths.sql
+          test -f supabase/migrations/20261219163632_create_auth_linked_user_profiles.sql
+          test -f supabase/migrations/20261219163710_fix_public_share_rls_helpers.sql
+          test -f supabase/migrations/20261219163952_allow_authenticated_public_invoice_shares.sql
