@@ -32,7 +32,7 @@ At rollout time, 30 profile rows existed. Only 9 had a valid auth_user_id mappin
 
 - Confirmed all 67 public base tables have RLS enabled.
 - Simulated an authenticated linked owner: their 19 existing invoices were visible.
-- Simulated an invoice INSERT as that owner; it passed the policy check and was rolled back, leaving no test invoice in production.
+- Simulated invoice and invoice-item INSERTs as that owner in one transaction; both passed the policy checks and were rolled back, leaving no test rows in production.
 - Simulated a different authenticated user; the first user's invoices were not visible.
 - Anonymous access returned only approved shared invoices/items.
 - Anonymous access to users.password_hash was denied.
