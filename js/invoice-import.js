@@ -294,8 +294,10 @@ export function attachInvoiceImport(app) {
   const reviewButton = document.getElementById("aiReviewInvoiceBtn");
   const reviewResult = document.getElementById("aiInvoiceReviewResult");
   let latestReviewSuggestions = [];
+  let latestReviewCalculation = null;
 
   const renderReview = review => {
+    latestReviewCalculation = review.calculation || null;
     if (!reviewResult) return;
     reviewResult.hidden = false;
     reviewResult.replaceChildren();
@@ -322,6 +324,21 @@ export function attachInvoiceImport(app) {
       });
       reviewResult.appendChild(list);
     }
+
+    if (review.proofreading_message) {
+      const proofMessage = document.createElement("p");
+      proofMessage.style.color = "#b45309";
+      proofMessage.textContent = review.proofreading_message;
+      reviewResult.appendChild(proofMessage);
+    }
+
+    const applyTotals = document.createElement("button");
+    applyTotals.type = "button";
+    applyTotals.className = "btn-secondary";
+    applyTotals.dataset.applyCheckedTotals = "true";
+    applyTotals.textContent = "Apply independently checked calculations";
+    applyTotals.style.marginTop = "8px";
+    reviewResult.appendChild(applyTotals);
 
     if (Array.isArray(totals.issues) && totals.issues.length) {
       const issues = document.createElement("ul");
@@ -383,6 +400,35 @@ export function attachInvoiceImport(app) {
   };
 
   reviewResult?.addEventListener("click", event => {
+    if (event.target.closest("[data-apply-checked-totals]")) {
+      const totals = latestReviewCalculation;
+      if (!totals) return;
+      totals.lines?.forEach(line => {
+        const row = document.querySelectorAll("#itemRows tr")[Number(line.index)];
+        const amount = row?.querySelector(".amount");
+        if (amount) {
+          amount.textContent = Number(line.calculated_amount || 0).toFixed(2);
+          amount.dataset.amount = String(Number(line.calculated_amount || 0));
+        }
+      });
+      app.currentSubtotal = Number(totals.subtotal || 0);
+      app.currentWorkmanship = Number(totals.workmanship || 0);
+      app.currentDiscountAmount = Number(totals.discount_amount || 0);
+      app.currentTotalBeforeDiscount = Number(totals.subtotal || 0) + Number(totals.workmanship || 0);
+      app.currentTotal = Number(totals.calculated_total || 0);
+      const setText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = Number(value || 0).toFixed(2);
+      };
+      setText("subtotalDisplay", totals.subtotal);
+      setText("workmanshipDisplay", totals.workmanship);
+      setText("discountDisplay", totals.discount_amount);
+      setText("totalBeforeDiscountDisplay", app.currentTotalBeforeDiscount);
+      const grandTotal = document.getElementById("grandTotalDisplay");
+      if (grandTotal) grandTotal.textContent = `GHS ${app.currentTotal.toFixed(2)}`;
+      app.showToast("Independently checked calculations applied. Review the invoice before saving.", "success");
+      return;
+    }
     const applyButton = event.target.closest("[data-review-correction]");
     if (applyButton) {
       applyCorrection(Number(applyButton.dataset.reviewCorrection));
