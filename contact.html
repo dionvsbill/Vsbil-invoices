@@ -551,6 +551,17 @@
         import { supabase } from './js/supabase.js';
 
         document.addEventListener('DOMContentLoaded', function() {
+            const requestedSubject = (new URLSearchParams(window.location.search).get('subject') || '').toLowerCase();
+            const subjectMap = {
+                'feature request': 'feature',
+                'partnership': 'partnership',
+                'community support': 'support',
+                'technical support': 'support',
+                'billing issue': 'billing'
+            };
+            const subjectSelect = document.getElementById('subject');
+            if (subjectSelect && subjectMap[requestedSubject]) subjectSelect.value = subjectMap[requestedSubject];
+
             const customLogo = localStorage.getItem('customLogo');
             const favicon = document.getElementById('dynamicFavicon');
             
