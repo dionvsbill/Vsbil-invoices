@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reported Issues - Vsbil Invoice Management</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     <style>
         :root {
             --primary-color: #0086ca;
@@ -584,7 +584,7 @@
                 <a href="./user.html" class="back-button">
                     <i class="fas fa-arrow-left"></i> Back to Dashboard
                 </a>
-                <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+                <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="logo">
             </div>
             <div class="header-content">
                 <h1>Reported Issues</h1>
@@ -745,7 +745,7 @@
 
     <footer class="footer">
         <div class="container">
-            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
             <p>Professional Invoice Management System</p>
             
             <div class="footer-links">
@@ -936,7 +936,7 @@
             updateUIWithUserData() {
                 try {
                     // Update logo
-                    const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
+                    const logoUrl = this.currentUser?.logo_url || 'assets/vsbil-logo.svg';
                     document.querySelectorAll('.logo').forEach(logo => {
                         logo.src = logoUrl;
                     });
