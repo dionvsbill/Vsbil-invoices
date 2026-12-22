@@ -147,6 +147,63 @@ async function callGemini(system: string, history: Array<{ role: string; content
 }
 
 async function callGroq(system: string, history: Array<{ role: string; content: string }>) {
+async function callOpenRouter(system: string, history: Array<{ role: string; content: string }>) {
+  const key = Deno.env.get("OPENROUTER_API_KEY");
+  if (!key) throw new Error("OpenRouter key is not configured.");
+  const model = Deno.env.get("OPENROUTER_MODEL") || "openrouter/free";
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://vsbil.com",
+      "X-Title": "Vsbil Invoice Support",
+    },
+    signal: AbortSignal.timeout(18000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: system },
+        ...history.map((item) => ({ role: item.role, content: item.content })),
+      ],
+      temperature: 0.25,
+      max_tokens: 900,
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status}).`);
+  const json = await res.json();
+  const raw = json?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("OpenRouter returned an empty response.");
+  return { ...parseModelReply(raw), provider: "openrouter" };
+}
+
+async function callCloudflare(system: string, history: Array<{ role: string; content: string }>) {
+  const key = Deno.env.get("CLOUDFLARE_API_TOKEN");
+  const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  if (!key || !accountId) throw new Error("Cloudflare Workers AI is not configured.");
+  const model = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/meta/llama-3.1-8b-instruct";
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(18000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: system },
+        ...history.map((item) => ({ role: item.role, content: item.content })),
+      ],
+      temperature: 0.25,
+      max_tokens: 900,
+    }),
+  });
+  if (!res.ok) throw new Error(`Cloudflare Workers AI request failed (${res.status}).`);
+  const json = await res.json();
+  const raw = json?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("Cloudflare Workers AI returned an empty response.");
+  return { ...parseModelReply(raw), provider: "cloudflare" };
+}
+
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq key is not configured.");
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
@@ -221,7 +278,17 @@ async function generateAnswer(conversationId: string) {
     return await callGemini(system, recent);
   } catch (geminiError) {
     console.warn("Gemini unavailable; trying Groq fallback.", geminiError);
-    return await callGroq(system, recent);
+    try {
+      return await callGroq(system, recent);
+    } catch (groqError) {
+      console.warn("Groq unavailable; trying OpenRouter fallback.", groqError);
+      try {
+        return await callOpenRouter(system, recent);
+      } catch (openRouterError) {
+        console.warn("OpenRouter unavailable; trying Cloudflare Workers AI fallback.", openRouterError);
+        return await callCloudflare(system, recent);
+      }
+    }
   }
 }
 
@@ -348,7 +415,7 @@ Deno.serve(async (req: Request) => {
       try {
         answer = await generateAnswer(conversationId);
       } catch (providerError) {
-        console.error("Both AI providers failed or are unavailable.", providerError);
+        console.error("All configured AI providers failed or are unavailable.", providerError);
         const { error } = await db.from("vsbil_support_conversations").update({
           needs_human: true, status: "waiting_admin", last_message_at: new Date().toISOString(),
         }).eq("id", conversationId);
