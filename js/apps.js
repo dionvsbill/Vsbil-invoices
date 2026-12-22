@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { attachInvoiceImport } from './invoice-import.js';
 
 class VsbilInvoiceApp {
     constructor() {
@@ -3845,12 +3846,12 @@ ${location.email ? 'Email: ' + location.email : ''}
                 scope: '/',
                 icons: [
                 {
-                    src: user.logo_url || '/default-logo.png',
+                    src: user.logo_url || '/assets/vsbil-logo.svg',
                     sizes: '192x192',
                     type: 'image/png'
                 },
                 {
-                    src: user.logo_url || '/default-logo.png',
+                    src: user.logo_url || '/assets/vsbil-logo.svg',
                     sizes: '512x512',
                     type: 'image/png'
                 }]
@@ -3875,7 +3876,7 @@ ${location.email ? 'Email: ' + location.email : ''}
             const existingTags = document.querySelectorAll('meta[property^="og:"], meta[name="theme-color"]');
             existingTags.forEach(tag => tag.remove());
             
-            const logo = user.logo_url || '/default-logo.png';
+            const logo = user.logo_url || '/assets/vsbil-logo.svg';
             const title = `${user.full_name || 'Vsbil'} | Invoice Dashboard`;
             
             const tags = [
@@ -3911,7 +3912,7 @@ ${location.email ? 'Email: ' + location.email : ''}
             const link = document.createElement('link');
             link.rel = 'apple-touch-icon';
             link.sizes = '180x180';
-            link.href = logoUrl || 'default-logo.png';
+            link.href = logoUrl || 'assets/vsbil-logo.svg';
             document.head.appendChild(link);
         } catch (error) {}
     }
@@ -3953,7 +3954,7 @@ ${location.email ? 'Email: ' + location.email : ''}
             const favicon = document.querySelector("#dynamicFavicon") || document.createElement('link');
             favicon.rel = 'icon';
             favicon.id = 'dynamicFavicon';
-            favicon.href = user.logo_url || 'default-logo.png';
+            favicon.href = user.logo_url || 'assets/vsbil-logo.svg';
             document.head.appendChild(favicon);
             
             document.title = `${user.full_name || user.username || 'Vsbil'} — Vsbil Invoice`;
@@ -4058,13 +4059,13 @@ ${location.email ? 'Email: ' + location.email : ''}
     updateLogoElements(logoUrl) {
         try {
             const profileLogo = document.getElementById('profileLogo');
-            if (profileLogo) profileLogo.src = logoUrl || 'default-logo.png';
+            if (profileLogo) profileLogo.src = logoUrl || 'assets/vsbil-logo.svg';
             
             const hprofileLogo = document.getElementById('hprofileLogo');
-            if (hprofileLogo) hprofileLogo.src = logoUrl || 'default-logo.png';
+            if (hprofileLogo) hprofileLogo.src = logoUrl || 'assets/vsbil-logo.svg';
             
             const headerLogo = document.querySelector('header img');
-            if (headerLogo) headerLogo.src = logoUrl || 'default-logo.png';
+            if (headerLogo) headerLogo.src = logoUrl || 'assets/vsbil-logo.svg';
             
         } catch (error) {}
     }
@@ -4187,7 +4188,7 @@ ${location.email ? 'Email: ' + location.email : ''}
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td><input class="item" value="${this.escapeHtml(data.item || '')}" placeholder="Item Description" required></td>
-                <td><input type="number" class="qty" step="0.01" min="0.01" value="${data.qty || 1}" required></td>
+                <td><div class="invoice-qty-fields" style="display:flex;gap:4px;align-items:center;min-width:118px"><input type="number" class="qty" step="0.01" min="0.01" value="${data.qty ?? 1}" required aria-label="Quantity" style="width:58%"><input type="text" class="qty-unit" value="${this.escapeHtml(data.qty_unit || '')}" placeholder="Unit" aria-label="Quantity unit" style="width:42%;min-width:52px"></div></td>
                 <td class="meter-cell" style="${show ? '' : 'display:none'}">
                     <input type="number" class="meter" step="0.01" min="0.01" value="${data.meter || 1}" placeholder="M²">
                 </td>
@@ -4386,6 +4387,14 @@ ${location.email ? 'Email: ' + location.email : ''}
         }
         
         try {
+            // Re-check the real Auth session immediately before private invoice writes.
+            const { data: { user: sessionUser }, error: sessionError } = await supabase.auth.getUser();
+            if (sessionError || !sessionUser || sessionUser.id !== this.currentUser?.auth_user_id) {
+                this.showToast('Your secure session has expired. Please sign in again.', 'error');
+                setTimeout(() => { window.location.href = './login.html'; }, 900);
+                return;
+            }
+
             const customerNameInput = document.getElementById('customerName');
             if (!customerNameInput || !customerNameInput.value.trim()) {
                 this.showToast('Customer name is required', 'error');
@@ -4463,6 +4472,7 @@ ${location.email ? 'Email: ' + location.email : ''}
                 invoice_id: invoiceId,
                 item: item.item,
                 qty: item.qty,
+                qty_unit: item.qty_unit || '',
                 price: item.price,
                 meter: showMeter ? (item.meter || 1) : 1,
                 amount: item.amount
@@ -4515,6 +4525,7 @@ ${location.email ? 'Email: ' + location.email : ''}
                     return {
                         item: row.querySelector('.item').value,
                         qty: qty,
+                        qty_unit: row.querySelector('.qty-unit')?.value?.trim() || '',
                         price: price,
                         meter: meter,
                         amount: amount
@@ -4837,13 +4848,11 @@ ${location.email ? 'Email: ' + location.email : ''}
     setupModalEventListeners() {
         try {
             this.setupButtonListener('newInvoiceBtn', () => {
-                this.resetInvoiceForm();
-                window.showModal('invoiceFormSection');
+                window.showModal('invoiceCreationChoice');
             });
             
             this.setupButtonListener('hnewInvoiceBtn', () => {
-                this.resetInvoiceForm();
-                window.showModal('invoiceFormSection');
+                window.showModal('invoiceCreationChoice');
             });
             
             this.setupButtonListener('showcaseBtn', () => {
@@ -5643,7 +5652,7 @@ ${location.email ? 'Email: ' + location.email : ''}
         try {
             const showMeter = invoice.show_meter_square;
             const totalMeter = invoice.total_meter || 0;
-            const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
+            const logoUrl = this.currentUser?.logo_url || 'assets/vsbil-logo.svg';
             const userFullName = this.currentUser?.full_name || this.currentUser?.username || 'Vsbil';
             
             let discountText = '';
@@ -5718,7 +5727,7 @@ ${location.email ? 'Email: ' + location.email : ''}
                             ${(invoice.items || []).map(item => `
                                 <tr style="border-bottom: 1px solid var(--border-color);">
                                     <td style="padding: 1rem;">${this.escapeHtml(item.item || 'Item')}</td>
-                                    <td style="padding: 1rem; text-align: center;">${item.qty || 0}</td>
+                                    <td style="padding: 1rem; text-align: center;">${item.qty || 0}${item.qty_unit ? ' ' + this.escapeHtml(item.qty_unit) : ''}</td>
                                     ${showMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
                                     <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
                                     <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${item.amount?.toFixed(2) || '0.00'}</td>
@@ -7002,7 +7011,7 @@ ${location.email ? 'Email: ' + location.email : ''}
         try {
             document.body.innerHTML = `
             <div class="user-not-found">
-                <img src="default-logo.png" alt="Logo" style="max-width: 100px; margin-bottom: 1rem;">
+                <img src="assets/vsbil-logo.svg" alt="Logo" style="max-width: 100px; margin-bottom: 1rem;">
                 <h2>User Not Found</h2>
                 <p>This user may have been deleted or does not exist.</p>
                 <button id="logoutBtn" class="btn-primary">Login to another account</button>
@@ -7289,4 +7298,5 @@ ${location.email ? 'Email: ' + location.email : ''}
 document.addEventListener('DOMContentLoaded', () => {
     const app = new VsbilInvoiceApp();
     window.app = app;
+    attachInvoiceImport(app);
 });
