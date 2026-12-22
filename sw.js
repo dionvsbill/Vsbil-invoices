@@ -16,7 +16,7 @@ const urlsToCache = [
     '/js/shared-card.js',
     '/js/view.js',
     '/js/supabase.js',
-    '/default-logo.png',
+    '/assets/vsbil-logo.svg',
     'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap',
     'https://cdn.quilljs.com/1.3.7/quill.snow.css',
     'https://cdn.quilljs.com/1.3.7/quill.min.js'
@@ -105,8 +105,8 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
     const options = {
         body: event.data?.text() || 'New notification from Vsbil Invoice',
-        icon: '/default-logo.png',
-        badge: '/default-logo.png',
+        icon: '/assets/vsbil-logo.svg',
+        badge: '/assets/vsbil-logo.svg',
         vibrate: [100, 50, 100],
         data: {
             dateOfArrival: Date.now(),
@@ -116,12 +116,12 @@ self.addEventListener('push', event => {
             {
                 action: 'explore',
                 title: 'View',
-                icon: '/default-logo.png'
+                icon: '/assets/vsbil-logo.svg'
             },
             {
                 action: 'close',
                 title: 'Close',
-                icon: '/default-logo.png'
+                icon: '/assets/vsbil-logo.svg'
             }
         ]
     };
