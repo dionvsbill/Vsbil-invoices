@@ -351,12 +351,17 @@
       // Load user-specific branding
       await loadUserBranding();
 
-      // Check if already logged in
-      const activeUser = JSON.parse(localStorage.getItem('activeUser') || 'null');
-      if (activeUser && activeUser.id) {
-        // Check if user is banned
-        if (!activeUser.is_banned && activeUser.status !== 'banned') {
-          window.location.href = `./user.html?uid=${activeUser.id}`;
+      // Redirect only when a real Supabase Auth session and linked profile exist.
+      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+      if (!authError && authUser) {
+        const { data: profile } = await supabase
+          .from('users')
+          .select('id, is_banned, status')
+          .eq('auth_user_id', authUser.id)
+          .maybeSingle();
+        if (profile && !profile.is_banned && profile.status !== 'banned') {
+          window.location.replace(`./user.html?uid=${profile.id}`);
+          return;
         }
       }
 
