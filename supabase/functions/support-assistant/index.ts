@@ -326,6 +326,17 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, role: "superadmin" });
     }
 
+    if (action === "history") {
+      const { data, error } = await db
+        .from("vsbil_support_conversations")
+        .select("id, subject, status, needs_human, is_premium, created_at, last_message_at")
+        .eq("user_id", user.id)
+        .order("last_message_at", { ascending: false })
+        .limit(25);
+      if (error) throw error;
+      return response({ conversations: data ?? [] });
+    }
+
     if (action === "start" || action === "resume") {
       let conversation = null;
       if (action === "resume" || action === "start") {
