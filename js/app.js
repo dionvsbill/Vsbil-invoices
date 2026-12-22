@@ -20,12 +20,7 @@ class VsbilInvoiceApp {
         this.showcaseItems = [];
         
         // Initialize stats properly
-        this.prevStats = this.loadFromLocalStorage('prevStats', {
-            totalInvoices: 0,
-            totalRevenue: 0,
-            monthRevenue: 0,
-            showcaseCount: 0
-        });
+        
         
         this.stats = {
             totalInvoices: 0,
@@ -2865,22 +2860,25 @@ class VsbilInvoiceApp {
         const showcaseCountEl = document.getElementById('showcaseCount');
         if (showcaseCountEl) {
             showcaseCountEl.textContent = this.stats.showcaseCount.toString();
-            const parentCard = showcaseCountEl.closest('.stat-card');
-            if (parentCard) parentCard.classList.remove('loading');
+            showcaseCountEl.closest('.stat-card')?.classList.remove('loading');
         }
-        
+
         const showcaseTrendEl = document.getElementById('showcaseTrend');
         if (showcaseTrendEl) {
-            const trend = this.prevStats.showcaseCount > 0
-                ? ((this.stats.showcaseCount - this.prevStats.showcaseCount) / this.prevStats.showcaseCount * 100)
-                : this.stats.showcaseCount > 0 ? 100 : 0;
-            showcaseTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
-            showcaseTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
+            const current = Number(this.stats.currentMonthShowcase) || 0;
+            const previous = Number(this.stats.previousMonthShowcase) || 0;
+            const trend = previous > 0
+                ? ((current - previous) / previous) * 100
+                : (current > 0 ? null : 0);
+            showcaseTrendEl.textContent = trend === null
+                ? 'NEW'
+                : `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
+            showcaseTrendEl.className = `stat-trend ${trend === null || trend >= 0 ? 'trend-up' : 'trend-down'}`;
         }
-        
+
         const showcaseDetailEl = document.getElementById('showcaseDetail');
         if (showcaseDetailEl) {
-            showcaseDetailEl.textContent = 'Portfolio items';
+            showcaseDetailEl.textContent = `Added this month: ${this.stats.currentMonthShowcase || 0} · Previous period: ${this.stats.previousMonthShowcase || 0}`;
         }
     }
 
