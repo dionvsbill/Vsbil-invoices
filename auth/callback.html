@@ -59,6 +59,12 @@ async function init(){
   }
   if(!user)throw new Error('This login is not linked to a Vsbil profile. Do not create another account; use the legacy account upgrade page.');
   if(user.is_banned||user.is_deleted||user.status==='banned')throw new Error('This account is restricted. Please contact Vsbil support.');
+  if(isInvite){
+   // Remove the historical password value as soon as the verified owner obtains a session.
+   const cleaned=await supabase.from('users').update({password_hash:null,updated_at:new Date().toISOString()}).eq('id',user.id).select().single();
+   if(cleaned.error)throw cleaned.error;
+   user=cleaned.data;
+  }
   profile=user;
   localStorage.setItem('activeUser',JSON.stringify(user));
   localStorage.setItem('vsbil-auth-user',JSON.stringify(user));
