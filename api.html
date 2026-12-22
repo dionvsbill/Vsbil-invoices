@@ -67,6 +67,21 @@ Authorization: Bearer USER_ACCESS_TOKEN</pre>
  <div class="endpoint"><div class="method">LIVE</div><div><strong><code>/realtime/v1/websocket</code></strong><p>Realtime events for supported app features. Authenticate the channel with the user's access token.</p></div></div>
 </section>
 <section class="panel">
+ <h2>Other application APIs</h2>
+ <p>The same gateway also exposes the app's other user-facing resources. Use the exact table name as the REST resource. Every request is still filtered by the database policies; a documented route does not grant additional privileges.</p>
+ <div class="grid">
+  <div><strong>Messaging</strong><br><code>/rest/v1/chat_messages</code><br><code>/rest/v1/direct_messages</code><br><code>/rest/v1/chat_reactions</code></div>
+  <div><strong>Support tickets</strong><br><code>/rest/v1/support_tickets</code><br><code>/rest/v1/ticket_messages</code><br><code>/rest/v1/support_messages</code></div>
+  <div><strong>AI-first support</strong><br><code>/functions/v1/support-assistant</code><br><code>/rest/v1/vsbil_support_conversations</code><br><code>/rest/v1/vsbil_support_messages</code></div>
+  <div><strong>Issue reporting</strong><br><code>/rest/v1/reported_issues</code><br><code>/rest/v1/issue_comments</code><br><code>/rest/v1/user_issues</code></div>
+  <div><strong>Portfolio engagement</strong><br><code>/rest/v1/showcase_comments</code><br><code>/rest/v1/showcase_comment_replies</code><br><code>/rest/v1/showcase_likes</code><br><code>/rest/v1/showcase_ratings</code></div>
+  <div><strong>Account data</strong><br><code>/rest/v1/user_profiles</code><br><code>/rest/v1/user_achievements</code><br><code>/rest/v1/user_locations</code><br><code>/rest/v1/notifications</code></div>
+  <div><strong>Analytics and feedback</strong><br><code>/rest/v1/vsbil_analytics_events</code><br><code>/rest/v1/reviews</code><br><code>/rest/v1/contact_submissions</code></div>
+  <div><strong>Help and knowledge base</strong><br><code>/rest/v1/knowledge_base_articles</code><br><code>/rest/v1/knowledge_base_categories</code><br><code>/rest/v1/help_categories</code><br><code>/rest/v1/faq_articles</code><br><code>/rest/v1/support_knowledge</code></div>
+ </div>
+ <p class="muted">Some resources are public-read or owner-read only; some allow create but not update. Admin, billing-control, password-reset and internal configuration tables are intentionally not documented as third-party APIs.</p>
+</section>
+<section class="panel">
  <h2>Invoice integration example</h2>
  <p>Invoice creation is a two-step operation: create the invoice header, then insert its line items using the returned invoice ID. Keep the request under the same signed-in user's session.</p>
  <pre>// 1. Create invoice
