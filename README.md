@@ -78,7 +78,7 @@ Legacy accounts are no longer authenticated by browser-side password comparisons
 1. The user enters their existing username or phone, old password, and an email address they control.
 2. The `legacy-account-migration` Supabase Edge Function verifies the old credential server-side, enforces the existing failed-attempt lockout, and sends an email invitation.
 3. The existing `public.users.id` is linked to the invited Supabase Auth user. Existing invoices retain their original `user_id`; no invoice rows are rewritten.
-4. The user follows the invitation, chooses a new password, and the callback clears the old legacy password value.
+4. The Auth signup trigger recognizes this server-initiated legacy invitation and skips creating a duplicate profile; the existing profile ID remains the invoice owner. The user follows the invitation, chooses a new password, and the callback clears the old legacy password value.
 5. Private invoice pages require a real Supabase Auth session and an auth-linked profile. RLS remains enabled; do not add anonymous invoice-write policies.
 
 The migration function uses the Supabase server-side `SUPABASE_SERVICE_ROLE_KEY` only inside the Edge Function. It is never placed in Netlify or browser code. The old browser-side bulk migration script is disabled because its synthetic email and fallback-password behavior was unsafe.
