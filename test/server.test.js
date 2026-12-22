@@ -56,9 +56,11 @@ test("gateway health, CORS and route guard", async (t) => {
     method: "OPTIONS",
     headers: {
       Origin: "https://vsbil.netlify.app",
-      "Access-Control-Request-Method": "GET"
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "x-application,authorization,apikey,content-type"
     }
   });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get("access-control-allow-origin"), "https://vsbil.netlify.app");
+  assert.match(preflight.headers.get("access-control-allow-headers") || "", /x-application/i);
 });
