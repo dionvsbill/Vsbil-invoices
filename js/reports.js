@@ -448,43 +448,57 @@ class ReportsApp {
         };
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        let start = null;
-        let endExclusive = new Date(today);
-        endExclusive.setDate(endExclusive.getDate() + 1);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const range = this.filters.dateRange || 'week';
+        let previousStart = null;
+        let previousEnd = null;
 
-        switch (this.filters.dateRange || 'week') {
-            case 'today':
-                start = new Date(today);
-                break;
-            case 'week':
-                start = new Date(today);
-                start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-                break;
-            case 'month':
-                start = new Date(today.getFullYear(), today.getMonth(), 1);
-                break;
-            case 'quarter':
-                start = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1);
-                break;
-            case 'year':
-                start = new Date(today.getFullYear(), 0, 1);
-                break;
-            case 'custom':
-                start = parseLocalDate(this.filters.startDate);
-                const customEnd = parseLocalDate(this.filters.endDate);
-                if (!start || !customEnd || customEnd < start) return [];
-                endExclusive = new Date(customEnd);
-                endExclusive.setDate(endExclusive.getDate() + 1);
-                break;
-            default:
-                return [];
+        if (range === 'today') {
+            previousEnd = new Date(today);
+            previousStart = new Date(today);
+            previousStart.setDate(previousStart.getDate() - 1);
+        } else if (range === 'week') {
+            const currentStart = new Date(today);
+            currentStart.setDate(currentStart.getDate() - ((currentStart.getDay() + 6) % 7));
+            previousStart = new Date(currentStart);
+            previousStart.setDate(previousStart.getDate() - 7);
+            previousEnd = new Date(tomorrow);
+            previousEnd.setDate(previousEnd.getDate() - 7);
+        } else if (range === 'month') {
+            previousStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const daysInPreviousMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+            const comparisonDay = Math.min(today.getDate(), daysInPreviousMonth);
+            previousEnd = new Date(previousStart.getFullYear(), previousStart.getMonth(), comparisonDay + 1);
+        } else if (range === 'quarter') {
+            const currentQuarterStartMonth = Math.floor(today.getMonth() / 3) * 3;
+            const currentQuarterStart = new Date(today.getFullYear(), currentQuarterStartMonth, 1);
+            const elapsedDays = Math.round((tomorrow - currentQuarterStart) / 86400000);
+            previousStart = new Date(today.getFullYear(), currentQuarterStartMonth - 3, 1);
+            const previousQuarterEnd = new Date(today.getFullYear(), currentQuarterStartMonth, 1);
+            previousEnd = new Date(previousStart);
+            previousEnd.setDate(previousEnd.getDate() + elapsedDays);
+            if (previousEnd > previousQuarterEnd) previousEnd = previousQuarterEnd;
+        } else if (range === 'year') {
+            previousStart = new Date(today.getFullYear() - 1, 0, 1);
+            const elapsedDays = Math.round((tomorrow - new Date(today.getFullYear(), 0, 1)) / 86400000);
+            previousEnd = new Date(previousStart);
+            previousEnd.setDate(previousEnd.getDate() + elapsedDays);
+            const currentYearStart = new Date(today.getFullYear(), 0, 1);
+            if (previousEnd > currentYearStart) previousEnd = currentYearStart;
+        } else if (range === 'custom') {
+            const start = parseLocalDate(this.filters.startDate);
+            const customEnd = parseLocalDate(this.filters.endDate);
+            if (!start || !customEnd || customEnd < start) return [];
+            const durationDays = Math.max(1, Math.round((customEnd - start) / 86400000) + 1);
+            previousStart = new Date(start);
+            previousStart.setDate(previousStart.getDate() - durationDays);
+            previousEnd = new Date(start);
+        } else {
+            return [];
         }
 
-        const durationDays = Math.max(1, Math.round((endExclusive - start) / 86400000));
-        const previousStart = new Date(start);
-        previousStart.setDate(previousStart.getDate() - durationDays);
-        const previousEnd = new Date(start);
-
+        if (!previousStart || !previousEnd) return [];
         return (this.reportsData.invoices || []).filter(invoice => {
             const date = parseLocalDate(invoice.date || invoice.created_at);
             return date && date >= previousStart && date < previousEnd;
