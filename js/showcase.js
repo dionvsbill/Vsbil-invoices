@@ -44,7 +44,7 @@ class ShowcaseClientView {
         // Settings
         this.settings = {
             viewPreference: localStorage.getItem('portfolio_view_preference') || 'feed',
-            darkMode: localStorage.getItem('portfolio_dark_mode') === 'true',
+            darkMode: null,
             allowComments: true,
             allowRatings: true,
             showContactInfo: true,
@@ -1872,20 +1872,23 @@ class ShowcaseClientView {
     
     // Settings Management
     loadSettings() {
-        const savedSettings = localStorage.getItem('portfolio_settings');
+        const key = `portfolio_settings_${this.uid || 'guest'}`;
+        const savedSettings = localStorage.getItem(key) || localStorage.getItem('portfolio_settings');
         if (savedSettings) {
             try {
                 this.settings = { ...this.settings, ...JSON.parse(savedSettings) };
+                localStorage.setItem(key, JSON.stringify(this.settings));
             } catch (e) {
-                console.warn('Failed to parse saved settings');
+                console.warn('Failed to load portfolio preferences');
             }
         }
     }
     
     saveSettings() {
-        localStorage.setItem('portfolio_settings', JSON.stringify(this.settings));
-        localStorage.setItem('portfolio_view_preference', this.settings.viewPreference);
-        localStorage.setItem('portfolio_dark_mode', this.settings.darkMode);
+        const key = `portfolio_settings_${this.uid || 'guest'}`;
+        localStorage.setItem(key, JSON.stringify(this.settings));
+        localStorage.setItem(`portfolio_view_preference_${this.uid || 'guest'}`, this.settings.viewPreference);
+        localStorage.setItem(`portfolio_dark_mode_${this.uid || 'guest'}`, String(this.settings.darkMode));
     }
     
     // Apply view preference
@@ -3839,9 +3842,13 @@ class ShowcaseClientView {
                 phone: modal.querySelector('#profilePhone')?.value.trim() || this.currentUser?.phone,
                 email: modal.querySelector('#profileEmail')?.value.trim() || this.currentUser?.email,
                 website: modal.querySelector('#profileWebsite')?.value.trim() || this.currentUser?.website,
-                experience_years: parseInt(modal.querySelector('#experienceYears')?.value) || 1,
+                experience_years: Math.max(0, Math.min(50, parseInt(modal.querySelector('#experienceYears')?.value, 10) || 0)),
                 skills: modal.querySelector('#portfolioSkills')?.value.split(',').map(s => s.trim()).filter(s => s) || []
             };
+            const experienceStartDate = new Date();
+            experienceStartDate.setFullYear(experienceStartDate.getFullYear() - settings.experience_years);
+            experienceStartDate.setHours(12, 0, 0, 0);
+            settings.experience_start_date = experienceStartDate.toISOString();
             
             const { error: userError } = await supabase
                 .from('users')
@@ -3856,6 +3863,7 @@ class ShowcaseClientView {
                     primary_color: settings.primaryColor,
                     skills: settings.skills,
                     experience_years: settings.experience_years,
+                    experience_start_date: settings.experience_start_date,
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', this.uid);
@@ -3899,7 +3907,8 @@ class ShowcaseClientView {
                 website: settings.website,
                 primary_color: settings.primaryColor,
                 skills: settings.skills,
-                experience_years: settings.experience_years
+                experience_years: settings.experience_years,
+                experience_start_date: settings.experience_start_date
             });
             
             this.showcaseData = {
