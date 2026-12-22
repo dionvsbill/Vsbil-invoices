@@ -518,42 +518,8 @@
             </div>
 
             <div class="map-section">
-                <h2 class="section-title"><i class="fas fa-map-marker-alt"></i> Our Location</h2>
-                
-                <div class="contact-method" style="background: transparent; padding: 0 0 1rem 0;">
-                    <div class="contact-icon" style="background: var(--accent-color);">
-                        <i class="fas fa-building"></i>
-                    </div>
-                    <div class="contact-details">
-                        <h3>Vsbil Headquarters</h3>
-                        <p><strong>Address:</strong> 123 Business Street, East Legon, Accra, Ghana</p>
-                        <p><strong>Postal Code:</strong> GA-123-4567</p>
-                        <p><strong>Landmark:</strong> Near Accra Mall, Opposite Standard Chartered Bank</p>
-                    </div>
-                </div>
-                
-                <div class="map-container">
-                    <div class="map-placeholder">
-                        <i class="fas fa-map" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
-                        <h3>Interactive Map</h3>
-                        <p>Map loading... In a production environment, this would show Google Maps.</p>
-                        <p style="margin-top: 1rem; font-size: 0.9rem;">
-                            <i class="fas fa-info-circle"></i>
-                            Actual map integration requires Google Maps API key
-                        </p>
-                    </div>
-                </div>
-                
-                <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
-                    <a href="https://maps.google.com/?q=123+Business+Street,+Accra,+Ghana" target="_blank" 
-                       style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--primary-color); color: white; text-decoration: none; border-radius: 30px;">
-                        <i class="fas fa-directions"></i> Get Directions
-                    </a>
-                    <button onclick="copyAddress()" 
-                       style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--secondary-color); border: 2px solid var(--border-color); color: var(--text-color); border-radius: 30px; cursor: pointer;">
-                        <i class="fas fa-copy"></i> Copy Address
-                    </button>
-                </div>
+                <h2 class="section-title"><i class="fas fa-headset"></i> Online Support</h2>
+                <p>Vsbil accepts support requests through the secure contact form on this page. No walk-in office address or interactive map is currently published.</p>
             </div>
         </div>
     </main>
@@ -695,42 +661,8 @@
                 }, 5000);
             }
             
-            function simulateApiCall(data) {
-                return new Promise((resolve) => {
-                    // Simulate network delay
-                    setTimeout(() => {
-                        console.log('Contact form submitted:', data);
-                        
-                        // In a real app, you would:
-                        // 1. Send data to your backend API
-                        // 2. Store in database
-                        // 3. Send email notification
-                        // 4. Create support ticket
-                        
-                        resolve({ success: true });
-                    }, 1500);
-                });
-            }
-            
             // Copy address to clipboard
-            window.copyAddress = function() {
-                const address = "123 Business Street, East Legon, Accra, Ghana, GA-123-4567";
-                navigator.clipboard.writeText(address).then(() => {
-                    const originalText = event.target.innerHTML;
-                    event.target.innerHTML = '<i class="fas fa-check"></i> Copied!';
-                    event.target.style.background = 'var(--success-color)';
-                    event.target.style.color = 'white';
-                    
-                    setTimeout(() => {
-                        event.target.innerHTML = originalText;
-                        event.target.style.background = 'var(--secondary-color)';
-                        event.target.style.color = 'var(--text-color)';
-                    }, 2000);
-                }).catch(err => {
-                    console.error('Failed to copy: ', err);
-                    alert('Failed to copy address. Please copy manually.');
-                });
-            };
+;
         });
     </script>
 </body>
