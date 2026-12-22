@@ -1,5 +1,3 @@
-import { supabase } from './supabase.js';
-
 const PDFJS_VERSION = "4.10.38";
 
 export function parseQuantity(value, separateUnit = "") {
@@ -241,7 +239,9 @@ export function attachInvoiceImport(app) {
     if (aiFeedback) aiFeedback.textContent = "Reading your instructions and preparing the invoice details…";
 
     try {
-      const { data, error } = await supabase.functions.invoke("invoice-assistant", {
+      const client = window.supabase;
+      if (!client?.functions?.invoke) throw new Error("The secure invoice service is not ready. Refresh the page and try again.");
+      const { data, error } = await client.functions.invoke("invoice-assistant", {
         body: { instructions }
       });
       if (error) throw new Error(data?.error || error.message || "The AI invoice service is unavailable.");
