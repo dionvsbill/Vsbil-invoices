@@ -102,6 +102,63 @@ async function callGemini(instructions: string) {
 }
 
 async function callGroq(instructions: string) {
+async function callOpenRouter(instructions: string) {
+  const key = Deno.env.get("OPENROUTER_API_KEY");
+  if (!key) throw new Error("OpenRouter is not configured.");
+  const model = Deno.env.get("OPENROUTER_MODEL") || "openrouter/free";
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://vsbil.com",
+      "X-Title": "Vsbil Invoice",
+    },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: instructions },
+      ],
+      temperature: 0.1,
+      max_tokens: 1200,
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status}).`);
+  const result = await res.json();
+  const raw = result?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("OpenRouter returned an empty response.");
+  return normalizeInvoice(parseJson(raw));
+}
+
+async function callCloudflare(instructions: string) {
+  const key = Deno.env.get("CLOUDFLARE_API_TOKEN");
+  const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  if (!key || !accountId) throw new Error("Cloudflare Workers AI is not configured.");
+  const model = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/meta/llama-3.1-8b-instruct";
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: instructions },
+      ],
+      temperature: 0.1,
+      max_tokens: 1200,
+    }),
+  });
+  if (!res.ok) throw new Error(`Cloudflare Workers AI request failed (${res.status}).`);
+  const result = await res.json();
+  const raw = result?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("Cloudflare Workers AI returned an empty response.");
+  return normalizeInvoice(parseJson(raw));
+}
+
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
@@ -234,6 +291,63 @@ async function callGeminiReview(descriptions: string[]) {
 }
 
 async function callGroqReview(descriptions: string[]) {
+async function callOpenRouterReview(descriptions: string[]) {
+  const key = Deno.env.get("OPENROUTER_API_KEY");
+  if (!key) throw new Error("OpenRouter is not configured.");
+  const model = Deno.env.get("OPENROUTER_MODEL") || "openrouter/free";
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://vsbil.com",
+      "X-Title": "Vsbil Invoice",
+    },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: reviewPrompt },
+        { role: "user", content: JSON.stringify(descriptions.map((description, index) => ({ index, description }))) },
+      ],
+      temperature: 0.1,
+      max_tokens: 900,
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenRouter proofreading failed (${res.status}).`);
+  const result = await res.json();
+  const raw = result?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("OpenRouter returned an empty proofreading response.");
+  return normalizeCorrections(parseJson(raw), descriptions);
+}
+
+async function callCloudflareReview(descriptions: string[]) {
+  const key = Deno.env.get("CLOUDFLARE_API_TOKEN");
+  const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  if (!key || !accountId) throw new Error("Cloudflare Workers AI is not configured.");
+  const model = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/meta/llama-3.1-8b-instruct";
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: reviewPrompt },
+        { role: "user", content: JSON.stringify(descriptions.map((description, index) => ({ index, description }))) },
+      ],
+      temperature: 0.1,
+      max_tokens: 900,
+    }),
+  });
+  if (!res.ok) throw new Error(`Cloudflare proofreading failed (${res.status}).`);
+  const result = await res.json();
+  const raw = result?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("Cloudflare returned an empty proofreading response.");
+  return normalizeCorrections(parseJson(raw), descriptions);
+}
+
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
@@ -298,9 +412,19 @@ Deno.serve(async (req: Request) => {
         try {
           corrections = await callGroqReview(descriptions);
         } catch (groqError) {
-          console.error("Both proofreading providers failed.", groqError);
-          proofreadingAvailable = false;
-          proofreadingMessage = "Arithmetic was checked, but spelling review is temporarily unavailable.";
+          console.warn("Groq proofreading unavailable; trying OpenRouter.", groqError);
+          try {
+            corrections = await callOpenRouterReview(descriptions);
+          } catch (openRouterError) {
+            console.warn("OpenRouter proofreading unavailable; trying Cloudflare Workers AI.", openRouterError);
+            try {
+              corrections = await callCloudflareReview(descriptions);
+            } catch (cloudflareError) {
+              console.error("All proofreading providers failed.", cloudflareError);
+              proofreadingAvailable = false;
+              proofreadingMessage = "Arithmetic was checked, but spelling review is temporarily unavailable.";
+            }
+          }
         }
       }
       return json({
@@ -322,8 +446,18 @@ Deno.serve(async (req: Request) => {
       try {
         return json(await callGroq(instructions));
       } catch (groqError) {
-        console.error("Both invoice AI providers failed.", groqError);
-        return json({ error: "The AI invoice service is temporarily unavailable. Please try again shortly or create the invoice manually." }, 503);
+        console.warn("Groq invoice generation unavailable; trying OpenRouter.", groqError);
+        try {
+          return json(await callOpenRouter(instructions));
+        } catch (openRouterError) {
+          console.warn("OpenRouter unavailable; trying Cloudflare Workers AI.", openRouterError);
+          try {
+            return json(await callCloudflare(instructions));
+          } catch (cloudflareError) {
+            console.error("All invoice AI providers failed.", cloudflareError);
+            return json({ error: "The AI invoice service is temporarily unavailable. Please try again shortly or create the invoice manually." }, 503);
+          }
+        }
       }
     }
   } catch (error) {
