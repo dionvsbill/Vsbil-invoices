@@ -6714,7 +6714,7 @@ ${location.email ? 'Email: ' + location.email : ''}
                 })
                 .eq('id', this.uid);
             
-            if (userError) {}
+            if (userError) throw userError;
             
             window.hideModal('editProfileDataModal');
             
