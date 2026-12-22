@@ -1563,7 +1563,7 @@
                             <i class="fas fa-phone"></i>
                             <div>
                                 <strong>Phone</strong>
-                                <div>+233 24 123 4567</div>
+                                <div><a href="tel:+233591857827">+233 59 185 7827</a><br><a href="tel:+233264341778">+233 26 434 1778</a></div>
                             </div>
                         </li>
                         <li>
@@ -2256,13 +2256,21 @@
                 window.location.href = `mailto:support@vsbil.com?subject=Help Request - User: ${this.uid}`;
             }
             
-            startLiveChat() {
-                if (!this.isPremium) {
-                    this.openPremiumModal();
-                    return;
+            async startLiveChat() {
+                try {
+                    const { data: { session } } = await supabase.auth.getSession();
+                    if (!session) {
+                        this.showNotification('Please sign in to start live support chat.', 'warning');
+                        return;
+                    }
+                    const { aiSupport } = await import('./js/ai-support-client.js');
+                    const conversation = await aiSupport.startConversation('Help Centre support request', false);
+                    if (!conversation?.id) throw new Error('Support conversation could not be opened.');
+                    window.location.href = './support.html?chat=' + encodeURIComponent(conversation.id);
+                } catch (error) {
+                    console.error('Could not start support chat:', error);
+                    this.showNotification(error.message || 'Live chat is temporarily unavailable. Please use Contact Support.', 'error');
                 }
-                
-                this.showNotification('Connecting to live chat support...', 'info');
             }
             
             contactPhone() {
@@ -2271,7 +2279,7 @@
                     return;
                 }
                 
-                window.location.href = 'tel:+15551234567';
+                window.location.href = 'tel:+233591857827';
             }
             
             openPremiumModal() {
