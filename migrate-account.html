@@ -59,6 +59,7 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();status.className='status';
  const id=identifier.value.trim(), oldPassword=password.value, address=email.value.trim().toLowerCase();
  if(!id||!oldPassword||!/^\S+@\S+\.\S+$/.test(address)){show('Enter all three fields and a valid email address.','error');return;}
+ if(address!==confirmEmail.value.trim().toLowerCase()){show('The email addresses do not match. Please check them before continuing.','error');return;}
  button.disabled=true;button.textContent='Verifying securely…';
  try{
   const {data,error}=await supabase.functions.invoke('legacy-account-migration',{body:{identifier:id,password:oldPassword,email:address}});
