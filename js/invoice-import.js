@@ -2,10 +2,10 @@ const PDFJS_VERSION = "4.10.38";
 
 export function parseQuantity(value, separateUnit = "") {
   const raw = String(value ?? "").trim();
-  const match = raw.match(/^([+-]?\\d+(?:[.,]\\d+)?)\\s*(.*)$/);
+  const match = raw.match(/^([+-]?\d+(?:[.,]\d+)?)\s*(.*)$/);
   if (!match) return { qty: 1, qty_unit: String(separateUnit || raw).trim() };
   const qty = Number(match[1].replace(",", "."));
-  const embeddedUnit = match[2].trim().replace(/^\\((.*)\\)$/, "$1");
+  const embeddedUnit = match[2].trim().replace(/^\((.*)\)$/, "$1");
   return {
     qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
     qty_unit: String(separateUnit || embeddedUnit).trim()
@@ -15,7 +15,7 @@ export function parseQuantity(value, separateUnit = "") {
 function parseMoney(value) {
   const raw = String(value ?? "").trim();
   if (!raw || raw === "-" || raw === "—" || raw.toLowerCase() === "n/a") return 0;
-  const normalized = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\\d{3}(?:\\D|$))/g, "").replace(",", ".");
+  const normalized = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(",", ".");
   const parsed = Number.parseFloat(normalized);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
@@ -25,9 +25,9 @@ function normalizeHeader(value) {
 }
 
 export function parseCSV(text) {
-  const sample = String(text || "").replace(/^\\uFEFF/, "");
-  const firstLine = sample.split(/\\r?\\n/, 1)[0] || "";
-  const delimiters = [",", ";", "\\t"];
+  const sample = String(text || "").replace(/^\uFEFF/, "");
+  const firstLine = sample.split(/\r?\n/, 1)[0] || "";
+  const delimiters = [",", ";", "\t"];
   const delimiter = delimiters.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
   const rows = [];
   let row = [], cell = "", quoted = false;
@@ -36,8 +36,8 @@ export function parseCSV(text) {
     if (ch === '"' && quoted && sample[i + 1] === '"') { cell += '"'; i++; }
     else if (ch === '"') quoted = !quoted;
     else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ""; }
-    else if ((ch === "\\n" || ch === "\\r") && !quoted) {
-      if (ch === "\\r" && sample[i + 1] === "\\n") i++;
+    else if ((ch === "\n" || ch === "\r") && !quoted) {
+      if (ch === "\r" && sample[i + 1] === "\n") i++;
       row.push(cell.trim()); cell = "";
       if (row.some(value => value !== "")) rows.push(row);
       row = [];
@@ -66,27 +66,35 @@ export function parseCSV(text) {
 }
 
 function lineText(items) {
-  return items.sort((a, b) => a.x - b.x).map(item => item.str).join(" ").replace(/\\s+/g, " ").trim();
+  const sorted = items.sort((a, b) => a.x - b.x);
+  let output = "";
+  let previousX = null;
+  for (const item of sorted) {
+    const gap = previousX === null ? 0 : item.x - previousX;
+    output += (output ? (gap > 22 ? "  " : " ") : "") + item.str;
+    previousX = item.x;
+  }
+  return output.replace(/\s+/g, " ").trim();
 }
 
 function parsePdfTextLines(lines) {
   const headerLine = lines.find(line => /item|description/i.test(line.text) && /qty|quantity/i.test(line.text) && /price|rate/i.test(line.text));
   const parsed = [];
   for (const line of lines) {
-    if (!line.text || /^(?:item|description)\\s+(?:qty|quantity)/i.test(line.text)) continue;
+    if (!line.text || /^(?:item|description)\s+(?:qty|quantity)/i.test(line.text)) continue;
     let item = "", quantity = "", price = "";
     if (headerLine && line.columns) {
       item = line.columns.item || "";
       quantity = line.columns.qty || "";
       price = line.columns.price || "";
     } else {
-      const parts = line.text.split(/\\s{2,}/).map(part => part.trim()).filter(Boolean);
+      const parts = line.text.split(/\s{2,}/).map(part => part.trim()).filter(Boolean);
       if (parts.length >= 3) {
         item = parts.slice(0, -2).join(" ");
         quantity = parts[parts.length - 2];
         price = parts[parts.length - 1];
       } else {
-        const match = line.text.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s*\\([^)]*\\)|\\s+[A-Za-z]+)?)\\s+(-|(?:GHS\\s*)?[\\d,]+(?:\\.\\d{1,2})?)$/i);
+        const match = line.text.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z]+)?)\s+(-|(?:GHS\s*)?[\d,]+(?:\.\d{1,2})?)$/i);
         if (match) [, item, quantity, price] = match;
       }
     }
