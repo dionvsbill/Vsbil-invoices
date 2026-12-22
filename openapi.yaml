@@ -59,6 +59,16 @@ components:
         description: { type: string }
         type: { type: string }
         priority: { type: string }
+    ContactSubmission:
+      type: object
+      required: [name, email, subject, message]
+      properties:
+        name: { type: string, maxLength: 100 }
+        email: { type: string, format: email }
+        phone: { type: string }
+        subject: { type: string }
+        message: { type: string, minLength: 1, maxLength: 10000 }
+        newsletter_opt_in: { type: boolean, default: false }
 paths:
   /auth/v1/token:
     post:
@@ -490,6 +500,11 @@ paths:
       summary: Submit a contact request
       security:
         - PublicApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactSubmission" }
       responses:
         "201": { description: Contact submission created }
   /rest/v1/knowledge_base_articles:
