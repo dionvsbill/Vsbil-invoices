@@ -51,6 +51,15 @@ Unknown paths are rejected. CORS is restricted to the configured origins. API re
 
 The Render gateway is deployed at `https://vsbil-backend.onrender.com`. The `js/supabase.js` client base URL has been updated on this branch to use that gateway while retaining the existing public anon key. The currently published Netlify deploy is a manual deploy with no Git branch attached, so it still needs a fresh publish of this branch's frontend file before browser traffic will use the gateway. Keep the Supabase redirect URLs configured for `https://vsbil.netlify.app`.
 
+## AI support provider keys
+
+The `support-assistant` Edge Function is deployed to the active Supabase project. To enable the requested Gemini-primary / Groq-fallback responses, add these two secrets in [Supabase Edge Function Secrets](https://supabase.com/dashboard/project/tkfuzbbomhzbkkxktwjx/functions/secrets):
+
+- `GEMINI_API_KEY`
+- `GROQ_API_KEY`
+
+Do not put either key in GitHub, Netlify browser variables, or frontend JavaScript. Supabase makes Edge Function secrets available to the deployed function immediately; a function redeploy is not required after adding them. If both provider keys are missing or unavailable, the function sends the conversation to the human-support queue rather than losing the user's message.
+
 ## Important free-plan limitation
 
 Render Free services sleep after inactivity, have no persistent local disk, and can have a cold start. Supabase remains the durable data store. Free is suitable for initial validation, but it is not a dependable always-on production tier for customers. Upgrade the Render service before relying on it for time-critical customer operations.
