@@ -21,7 +21,7 @@ function response(status: number, body: Record<string, unknown>, origin: string 
 }
 
 function normalizePhone(value: string): string {
-  let digits = value.replace(/\\D/g, "");
+  let digits = value.replace(/\D/g, "");
   if (digits.startsWith("0") && digits.length >= 10) digits = "233" + digits.slice(1);
   return digits;
 }
@@ -41,7 +41,7 @@ async function constantTimeTextEqual(a: string, b: string): Promise<boolean> {
 
 async function verifyLegacyPassword(input: string, stored: string): Promise<boolean> {
   if (!stored) return false;
-  if (/^\\$2[aby]\\$/.test(stored)) {
+  if (/^\$2[aby]\$/.test(stored)) {
     try { return await bcrypt.compare(input, stored); } catch { return false; }
   }
   // Historical Vsbil accounts used a direct legacy comparison. This is done
@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
 
   if (!identifier || identifier.length > 160 || !password || password.length > 256 ||
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return response(400, { error: "Enter your old username or phone, old password, and a valid email address." }, origin);
   }
 
@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
 
     if (identifier.includes("@")) {
       query = query.eq("email", identifier.toLowerCase());
-    } else if (identifier.replace(/\\D/g, "").length >= 9) {
+    } else if (identifier.replace(/\D/g, "").length >= 9) {
       query = query.eq("phone", normalizePhone(identifier));
     } else {
       query = query.eq("username", identifier.toLowerCase());
