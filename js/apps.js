@@ -6094,7 +6094,7 @@ ${location.email ? 'Email: ' + location.email : ''}
     }
     
     updateShowcaseStats() {
-        this.stats.showcaseCount = this.showcaseItems.length;
+        // Keep the full active-item count from loadStats(); the carousel intentionally loads only 10 items.
         const showcaseCountEl = document.getElementById('showcaseCount');
         if (showcaseCountEl) {
             showcaseCountEl.textContent = this.stats.showcaseCount.toString();
