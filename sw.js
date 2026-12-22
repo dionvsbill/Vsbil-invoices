@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vsbil-invoice-v1.0.0';
+const CACHE_NAME = 'vsbil-invoice-v1.0.1-brand-import';
 const urlsToCache = [
     '/',
     '/index.html',
@@ -12,6 +12,9 @@ const urlsToCache = [
     '/css/components.css',
     '/css/animations.css',
     '/js/app.js',
+    '/js/invoice-import.js',
+    '/api.html',
+    '/openapi.yaml',
     '/js/showcase.js',
     '/js/shared-card.js',
     '/js/view.js',
