@@ -6660,8 +6660,12 @@ ${location.email ? 'Email: ' + location.email : ''}
             const bio = document.getElementById('editProfileBio').value.trim();
             const title = document.getElementById('editProfileTitle').value.trim();
             const skillsText = document.getElementById('editProfileSkills').value.trim();
-            const experience = parseInt(document.getElementById('editProfileExperience').value) || 0;
-            const clientCount = parseInt(document.getElementById('editProfileClients').value) || 0;
+            const experience = Math.max(0, Math.min(50, parseInt(document.getElementById('editProfileExperience').value, 10) || 0));
+            const clientCount = Math.max(0, parseInt(document.getElementById('editProfileClients').value, 10) || 0);
+            const experienceStartDate = new Date();
+            experienceStartDate.setFullYear(experienceStartDate.getFullYear() - experience);
+            experienceStartDate.setHours(12, 0, 0, 0);
+            const experience_start_date = experienceStartDate.toISOString();
             
             const skills = skillsText.split(',').map(skill => skill.trim()).filter(skill => skill.length > 0);
             
@@ -6705,6 +6709,7 @@ ${location.email ? 'Email: ' + location.email : ''}
                     title: title || null,
                     skills: skills.length > 0 ? JSON.stringify(skills) : null,
                     experience_years: experience,
+                    experience_start_date,
                     client_count: clientCount
                 })
                 .eq('id', this.uid);
