@@ -1482,11 +1482,12 @@
                     API & Integrations
                 </a>
 
+                <a href="./contact.html" class="nav-item" id="contactCenterLink"><i class="fas fa-address-book nav-icon" aria-hidden="true"></i>Contacts</a>
+                <a href="./support.html" class="nav-item" id="supportCenterLink"><i class="fas fa-headset nav-icon" aria-hidden="true"></i>Support</a>
+                <a href="./important.html" class="nav-item" id="importantInfoLink"><i class="fas fa-circle-exclamation nav-icon" aria-hidden="true"></i>Important</a>
                 <div class="nav-section-label" style="padding:16px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--text-light)">HELP & POLICIES</div>
                 <a href="./help.html" class="nav-item" id="helpCenterLink"><i class="fas fa-circle-question nav-icon" aria-hidden="true"></i>Help Center</a>
-                <a href="./support.html" class="nav-item" id="supportCenterLink"><i class="fas fa-headset nav-icon" aria-hidden="true"></i>Support & AI Chat</a>
                 <a href="./team.html" class="nav-item" id="teamDirectoryLink"><i class="fas fa-people-group nav-icon" aria-hidden="true"></i>Our Team</a>
-                <a href="./contact.html" class="nav-item" id="contactCenterLink"><i class="fas fa-envelope nav-icon" aria-hidden="true"></i>Contact Vsbil</a>
                 <a href="./privacy.html" class="nav-item" id="privacyPolicyLink"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Privacy Policy</a>
                 <a href="./terms.html" class="nav-item" id="termsPolicyLink"><i class="fas fa-file-contract nav-icon" aria-hidden="true"></i>Terms of Service</a>
                 <a href="./cookie.html" class="nav-item" id="cookiePolicyLink"><i class="fas fa-cookie-bite nav-icon" aria-hidden="true"></i>Cookie Policy</a>
@@ -2534,26 +2535,6 @@
                         <script>
                             window.onload = function() { window.print(); }
                         <\/script>
-                        <script type="module">
-      import { aiSupport } from "./js/ai-support-client.js";
-      import { supabase } from "./js/supabase.js";
-      const adminLink = document.getElementById("adminPanelSwitch");
-      (async () => {
-        try {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (!session || !adminLink) return;
-          const status = await aiSupport.adminStatus();
-          if (status && status.is_admin) {
-            adminLink.hidden = false;
-            adminLink.style.display = "flex";
-            adminLink.title = "Open administrator workspace (" + (status.role || "admin") + ")";
-          }
-        } catch (error) {
-          console.warn("Admin navigation hidden because server authorization could not be verified.", error);
-        }
-      })();
-    </script>
-    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>
             `);
