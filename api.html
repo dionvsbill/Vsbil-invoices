@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vsbil API & Integrations</title>
+<link rel="icon" href="assets/vsbil-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--blue:#0086ca;--dark:#075985;--ink:#17212b;--muted:#64748b;--line:#dce5ec;--surface:#f5f8fb}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--surface);line-height:1.65}
+header{background:linear-gradient(135deg,#075985,#0086ca);color:white;padding:30px 20px}header .wrap,main{max-width:1050px;margin:auto}.brand{display:flex;align-items:center;gap:14px}.brand img{width:56px;height:56px;object-fit:contain;background:white;border-radius:12px;padding:6px}.brand h1{font-size:25px;margin:0}.brand p{margin:2px 0 0;opacity:.9}
+main{padding:24px 18px 70px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;box-shadow:0 5px 20px rgba(15,23,42,.04)}h2{font-size:21px;margin:0 0 12px}h3{font-size:16px;margin:20px 0 8px}.muted{color:var(--muted)}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}code{background:#edf4f8;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow:auto;font-size:13px}.pill{display:inline-block;border:1px solid #b6d9ed;color:#075985;background:#eff8fd;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}.endpoint{display:grid;grid-template-columns:70px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.endpoint:last-child{border:0}.method{font-weight:800;font-size:12px;color:#075985}.endpoint p{margin:2px 0;color:var(--muted);font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.grid>div{background:#f8fafc;border:1px solid var(--line);padding:14px;border-radius:10px}a{color:#0369a1}button{border:0;background:var(--blue);color:white;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}.toplinks{display:flex;gap:14px;flex-wrap:wrap;margin-top:15px;color:white}.toplinks a{color:white}footer{max-width:1050px;margin:0 auto;padding:0 18px 36px;color:var(--muted);font-size:13px}
+@media(max-width:600px){header{padding:22px 16px}.brand h1{font-size:21px}.panel{padding:16px}.endpoint{grid-template-columns:56px 1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="brand"><img src="assets/vsbil-logo.svg" alt="Vsbil"><div><h1>Vsbil API & Integrations</h1><p>Connect invoices, portfolios, support and reports to other applications.</p></div></div>
+ <nav class="toplinks"><a href="index.html">Vsbil Home</a><a href="help.html">Help Center</a><a href="support.html">Support</a><a href="openapi.yaml" download>Download OpenAPI spec</a></nav>
+</div></header>
+<main>
+<section class="panel">
+ <h2>API overview</h2>
+ <p>Vsbil exposes its application data through the Render-hosted gateway and Supabase REST, Auth, Storage, Functions and Realtime APIs. Use this documented interface to connect a website, mobile app, accounting workflow or server integration.</p>
+ <div class="grid">
+  <div><strong>API base URL</strong><br><code>https://vsbil-backend.onrender.com</code></div>
+  <div><strong>REST base path</strong><br><code>/rest/v1</code></div>
+  <div><strong>Authentication</strong><br><span class="pill">Supabase user access token</span></div>
+ </div>
+</section>
+<section class="panel">
+ <h2>Authentication and security</h2>
+ <ol>
+  <li>Use the Vsbil public Supabase publishable/anon key as the <code>apikey</code> header. It is a public client identifier, not a secret.</li>
+  <li>Sign the user in through <code>POST /auth/v1/token?grant_type=password</code> and keep the returned access token securely on the integrating app's server or protected session store.</li>
+  <li>Send <code>Authorization: Bearer ACCESS_TOKEN</code> on every private request. Tokens expire; refresh them through Supabase Auth.</li>
+  <li>Keep the user's original Vsbil profile ID for invoice ownership fields. Database Row Level Security remains the authority for what that user can access.</li>
+ </ol>
+ <p><strong>Never use a service-role key in a browser, mobile app, public repository or third-party client.</strong> Admin tables and privileged operations are not exposed as public integration endpoints.</p>
+ <p class="muted">This is a user-authenticated REST API, not a permanent unrestricted API key. Each integration acts with the permissions of the signed-in Vsbil user.</p>
+ <h3>Sign in example</h3>
+ <pre>POST https://vsbil-backend.onrender.com/auth/v1/token?grant_type=password
+apikey: YOUR_VSBIL_PUBLIC_KEY
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "USER_PASSWORD"
+}</pre>
+ <h3>Authenticated request example</h3>
+ <pre>GET https://vsbil-backend.onrender.com/rest/v1/invoices?select=id,date,customer_name,total&order=date.desc
+apikey: YOUR_VSBIL_PUBLIC_KEY
+Authorization: Bearer USER_ACCESS_TOKEN</pre>
+</section>
+<section class="panel">
+ <h2>Application resources</h2>
+ <div class="endpoint"><div class="method">AUTH</div><div><strong><code>/auth/v1</code></strong><p>Sign up, sign in, refresh sessions, sign out and password recovery through Supabase Auth.</p></div></div>
+ <div class="endpoint"><div class="method">CRUD</div><div><strong><code>/rest/v1/invoices</code></strong><p>Create, list, read, update and delete invoices owned by the authenticated user, subject to RLS.</p></div></div>
+ <div class="endpoint"><div class="method">CRUD</div><div><strong><code>/rest/v1/invoice_items</code></strong><p>Invoice line items, including numeric quantity, quantity unit, unit price, meter and amount.</p></div></div>
+ <div class="endpoint"><div class="method">CRUD</div><div><strong><code>/rest/v1/users</code></strong><p>Read and update the authenticated user's permitted profile fields. Request only safe columns; never request password hashes, reset tokens or internal flags.</p></div></div>
+ <div class="endpoint"><div class="method">CRUD</div><div><strong><code>/rest/v1/showcase_items</code>, <code>/rest/v1/showcase_data</code></strong><p>Portfolio/showcase content. Public reads and owner writes depend on the relevant RLS policy.</p></div></div>
+ <div class="endpoint"><div class="method">CRUD</div><div><strong><code>/rest/v1/vsbil_portfolio_profiles</code>, <code>/rest/v1/vsbil_portfolio_projects</code></strong><p>Structured portfolio profiles and projects where enabled for the account.</p></div></div>
+ <div class="endpoint"><div class="method">CRUD</div><div><strong><code>/rest/v1/reported_issues</code></strong><p>Submit and track issue reports. Users can create reports and read only records permitted by the database policies.</p></div></div>
+ <div class="endpoint"><div class="method">AI</div><div><strong><code>/functions/v1/support-assistant</code></strong><p>AI-first support workflow, with human handoff when required. The Edge Function validates the user's session and applies its own request contract.</p></div></div>
+ <div class="endpoint"><div class="method">DATA</div><div><strong><code>/rest/v1/help_articles</code>, <code>/rest/v1/help_faqs</code>, <code>/rest/v1/help_tutorials</code></strong><p>Published help and knowledge content where public-read policies apply.</p></div></div>
+ <div class="endpoint"><div class="method">FILES</div><div><strong><code>/storage/v1/object</code></strong><p>Upload and download files through the user's authorized Storage policies.</p></div></div>
+ <div class="endpoint"><div class="method">LIVE</div><div><strong><code>/realtime/v1/websocket</code></strong><p>Realtime events for supported app features. Authenticate the channel with the user's access token.</p></div></div>
+</section>
+<section class="panel">
+ <h2>Invoice integration example</h2>
+ <p>Invoice creation is a two-step operation: create the invoice header, then insert its line items using the returned invoice ID. Keep the request under the same signed-in user's session.</p>
+ <pre>// 1. Create invoice
+POST /rest/v1/invoices
+Prefer: return=representation
+
+{
+  "user_id": "VSBIL_PROFILE_UUID",
+  "date": "2026-12-22",
+  "customer_name": "Customer name",
+  "customer_address": "Customer address",
+  "subtotal": 250,
+  "total": 250,
+  "workmanship": 0,
+  "discount": 0
+}
+
+// 2. Add rows using the invoice ID returned above
+POST /rest/v1/invoice_items
+Prefer: return=representation
+
+[
+  {
+    "invoice_id": "CREATED_INVOICE_UUID",
+    "item": "20mm PVC Conduit (3m)",
+    "qty": 7,
+    "qty_unit": "Lengths",
+    "price": 0,
+    "amount": 0
+  },
+  {
+    "invoice_id": "CREATED_INVOICE_UUID",
+    "item": "Saddles clips",
+    "qty": 25,
+    "qty_unit": "Pieces",
+    "price": 0,
+    "amount": 0
+  }
+]</pre>
+ <p class="muted">Use the real invoice ID returned by step 1. Calculate line amounts and invoice totals in your integration, and validate imported rows before saving. The examples use zero prices only to illustrate the item shape.</p>
+</section>
+<section class="panel">
+ <h2>Connecting a browser-based third-party app</h2>
+ <p>The Render gateway currently allows the Vsbil production website origin. A third-party browser app will need its exact HTTPS origin added to the Render service's <code>ALLOWED_ORIGINS</code> environment variable. Do not use a wildcard CORS origin. Server-to-server integrations do not send a browser Origin header and can call the gateway directly.</p>
+ <p>For production integrations, keep user tokens server-side where possible, use HTTPS, refresh expired sessions, handle <code>401</code>, <code>403</code> and <code>429</code> responses, and never share one user's token between customers.</p>
+</section>
+<section class="panel">
+ <h2>OpenAPI specification</h2>
+ <p>Use the downloadable <a href="openapi.yaml">OpenAPI 3.1 document</a> to import the Vsbil API into Postman, Insomnia, Swagger UI or an API client generator.</p>
+ <p><a href="openapi.yaml" download><button type="button">Download OpenAPI YAML</button></a></p>
+</section>
+</main>
+<footer>Vsbil API access is subject to account permissions, applicable policies and database Row Level Security. Never attempt to bypass ownership restrictions.</footer>
+</body></html>
