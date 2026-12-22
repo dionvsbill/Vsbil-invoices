@@ -188,6 +188,8 @@ paths:
         "204": { description: Profile updated }
   /rest/v1/showcase_items:
     get:
+      security:
+        - PublicApiKey: []
       summary: Read portfolio showcase items allowed by public or owner policy
       responses:
         "200": { description: Showcase items }
@@ -197,6 +199,8 @@ paths:
         "201": { description: Showcase item created }
   /rest/v1/showcase_data:
     get:
+      security:
+        - PublicApiKey: []
       summary: Read showcase data allowed by policy
       responses:
         "200": { description: Showcase data }
@@ -206,6 +210,8 @@ paths:
         "201": { description: Showcase data created }
   /rest/v1/vsbil_portfolio_profiles:
     get:
+      security:
+        - PublicApiKey: []
       summary: Read permitted portfolio profiles
       responses:
         "200": { description: Portfolio profiles }
@@ -215,6 +221,8 @@ paths:
         "201": { description: Portfolio profile created }
   /rest/v1/vsbil_portfolio_projects:
     get:
+      security:
+        - PublicApiKey: []
       summary: Read permitted portfolio projects
       responses:
         "200": { description: Portfolio projects }
