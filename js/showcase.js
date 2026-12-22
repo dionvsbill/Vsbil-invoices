@@ -2010,51 +2010,31 @@ class ShowcaseClientView {
         }
     }
     
-    // Calculate years of experience automatically
+    // Calculate the portfolio experience counter from the user's chosen baseline.
     async calculateYearsOfExperience() {
         try {
-            const { data: user, error } = await supabase
-                .from('users')
-                .select('created_at, experience_start_date')
-                .eq('id', this.uid)
-                .single();
-                
-            if (error) throw error;
-            
-            let startDate;
-            if (user.experience_start_date) {
-                startDate = new Date(user.experience_start_date);
-            } else {
-                startDate = new Date(user.created_at);
+            const user = this.currentUser || {};
+            let startDate = user.experience_start_date ? new Date(user.experience_start_date) : null;
+            if (!startDate || Number.isNaN(startDate.getTime())) {
+                const baselineYears = Math.max(0, Number(user.experience_years) || 0);
+                startDate = new Date();
+                startDate.setFullYear(startDate.getFullYear() - baselineYears);
             }
-            
-            const currentDate = new Date();
-            const yearsDiff = currentDate.getFullYear() - startDate.getFullYear();
-            const monthDiff = currentDate.getMonth() - startDate.getMonth();
-            
-            let experienceYears = yearsDiff;
-            if (monthDiff < 0) {
-                experienceYears--;
-            }
-            
-            experienceYears = Math.max(1, experienceYears);
-            
-            const { error: updateError } = await supabase
-                .from('users')
-                .update({ 
-                    experience_years: experienceYears,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', this.uid);
-                
-            if (updateError) throw updateError;
-            
-            if (this.currentUser) {
-                this.currentUser.experience_years = experienceYears;
-            }
-            
+
+            const now = new Date();
+            let experienceYears = now.getFullYear() - startDate.getFullYear();
+            const anniversaryPassed = now.getMonth() > startDate.getMonth() ||
+                (now.getMonth() === startDate.getMonth() && now.getDate() >= startDate.getDate());
+            if (!anniversaryPassed) experienceYears--;
+            experienceYears = Math.max(0, experienceYears);
+
+            this.currentUser.experience_years = experienceYears;
+            const counter = document.getElementById('statExperience');
+            if (counter) counter.textContent = String(experienceYears);
+            return experienceYears;
         } catch (error) {
             console.error('Error calculating years of experience:', error);
+            return Number(this.currentUser?.experience_years) || 0;
         }
     }
     
