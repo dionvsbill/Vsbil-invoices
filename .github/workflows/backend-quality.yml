@@ -14,8 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check Edge Function
-        run: deno check --config supabase/functions/support-assistant/deno.json supabase/functions/support-assistant/index.ts
+      - name: Check Edge Functions
+        run: |
+          deno check --config supabase/functions/support-assistant/deno.json supabase/functions/support-assistant/index.ts
+          deno check --config supabase/functions/invoice-assistant/deno.json supabase/functions/invoice-assistant/index.ts
       - name: Check legacy migration Edge Function
         run: deno check --config supabase/functions/legacy-account-migration/deno.json supabase/functions/legacy-account-migration/index.ts
       - name: Check browser support client syntax
