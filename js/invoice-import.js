@@ -77,7 +77,7 @@ function lineText(items) {
   return output.trim();
 }
 
-function parsePdfTextLines(lines) {
+export function parsePdfTextLines(lines) {
   const headerLine = lines.find(line => /item|description/i.test(line.text) && /qty|quantity/i.test(line.text) && /price|rate/i.test(line.text));
   const parsed = [];
   for (const line of lines) {
