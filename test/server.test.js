@@ -44,6 +44,17 @@ test("gateway health, CORS and route guard", async (t) => {
   assert.equal(health.status, 200);
   assert.equal((await health.json()).service, "vsbil-backend-gateway");
 
+  const browserHealth = await fetch(`http://127.0.0.1:${port}/healthz`, {
+    headers: { Origin: "https://vsbil.netlify.app" }
+  });
+  assert.equal(browserHealth.status, 200);
+  assert.equal(browserHealth.headers.get("access-control-allow-origin"), "https://vsbil.netlify.app");
+
+  const blockedHealth = await fetch(`http://127.0.0.1:${port}/healthz`, {
+    headers: { Origin: "https://attacker.example" }
+  });
+  assert.equal(blockedHealth.status, 403);
+
   const unknown = await fetch(`http://127.0.0.1:${port}/admin/secrets`);
   assert.equal(unknown.status, 404);
 
