@@ -1474,6 +1474,7 @@
                     </svg>
                     Reports & Analytics
                 </a>
+                <a href="./admin.html" class="nav-item" id="adminPanelSwitch" hidden style="display:none"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Switch to Admin Panel</a>
                 <a href="./api.html" class="nav-item" id="apiDocsLink">
                     <svg class="nav-icon">
                         <use href="#settings-icon"></use>
@@ -2489,7 +2490,26 @@
                         <script>
                             window.onload = function() { window.print(); }
                         <\/script>
-                    </body>
+                        <script type="module">
+      import { aiSupport } from "./js/ai-support-client.js";
+      import { supabase } from "./js/supabase.js";
+      const adminLink = document.getElementById("adminPanelSwitch");
+      (async () => {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session || !adminLink) return;
+          const status = await aiSupport.adminStatus();
+          if (status && status.is_admin) {
+            adminLink.hidden = false;
+            adminLink.style.display = "flex";
+            adminLink.title = "Open administrator workspace (" + (status.role || "admin") + ")";
+          }
+        } catch (error) {
+          console.warn("Admin navigation hidden because server authorization could not be verified.", error);
+        }
+      })();
+    </script>
+</body>
                 </html>
             `);
             printWindow.document.close();
