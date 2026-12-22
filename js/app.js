@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { attachInvoiceImport } from './invoice-import.js';
 
 class VsbilInvoiceApp {
     constructor() {
@@ -425,12 +426,12 @@ class VsbilInvoiceApp {
                 scope: '/',
                 icons: [
                     {
-                        src: user.logo_url || '/default-logo.png',
+                        src: user.logo_url || '/assets/vsbil-logo.svg',
                         sizes: '192x192',
                         type: 'image/png'
                     },
                     {
-                        src: user.logo_url || '/default-logo.png',
+                        src: user.logo_url || '/assets/vsbil-logo.svg',
                         sizes: '512x512',
                         type: 'image/png'
                     }
@@ -462,7 +463,7 @@ class VsbilInvoiceApp {
             const existingTags = document.querySelectorAll('meta[property^="og:"], meta[name="theme-color"]');
             existingTags.forEach(tag => tag.remove());
 
-            const logo = user.logo_url || '/default-logo.png';
+            const logo = user.logo_url || '/assets/vsbil-logo.svg';
             const title = `${user.full_name || 'Vsbil'} | Invoice Dashboard`;
             
             const tags = [
@@ -500,7 +501,7 @@ class VsbilInvoiceApp {
             const link = document.createElement('link');
             link.rel = 'apple-touch-icon';
             link.sizes = '180x180';
-            link.href = logoUrl || 'default-logo.png';
+            link.href = logoUrl || 'assets/vsbil-logo.svg';
             document.head.appendChild(link);
         } catch (error) {
             console.error('Error injecting apple touch icon:', error);
@@ -549,7 +550,7 @@ class VsbilInvoiceApp {
             const favicon = document.querySelector("#dynamicFavicon") || document.createElement('link');
             favicon.rel = 'icon';
             favicon.id = 'dynamicFavicon';
-            favicon.href = user.logo_url || 'default-logo.png';
+            favicon.href = user.logo_url || 'assets/vsbil-logo.svg';
             document.head.appendChild(favicon);
 
             // Update document title
@@ -604,14 +605,14 @@ class VsbilInvoiceApp {
         try {
             // Update profile logos
             const profileLogo = document.getElementById('profileLogo');
-            if (profileLogo) profileLogo.src = logoUrl || 'default-logo.png';
+            if (profileLogo) profileLogo.src = logoUrl || 'assets/vsbil-logo.svg';
             
             const hprofileLogo = document.getElementById('hprofileLogo');
-            if (hprofileLogo) hprofileLogo.src = logoUrl || 'default-logo.png';
+            if (hprofileLogo) hprofileLogo.src = logoUrl || 'assets/vsbil-logo.svg';
 
             // Update header logo
             const headerLogo = document.querySelector('header img');
-            if (headerLogo) headerLogo.src = logoUrl || 'default-logo.png';
+            if (headerLogo) headerLogo.src = logoUrl || 'assets/vsbil-logo.svg';
 
         } catch (error) {
             console.error('Error updating logo elements:', error);
@@ -1573,13 +1574,11 @@ class VsbilInvoiceApp {
         try {
             // Invoice buttons
             this.setupButtonListener('newInvoiceBtn', () => {
-                this.resetInvoiceForm();
-                window.showModal('invoiceFormSection');
+                window.showModal('invoiceCreationChoice');
             });
             
             this.setupButtonListener('hnewInvoiceBtn', () => {
-                this.resetInvoiceForm();
-                window.showModal('invoiceFormSection');
+                window.showModal('invoiceCreationChoice');
             });
 
             // Showcase buttons
@@ -2420,7 +2419,7 @@ class VsbilInvoiceApp {
         try {
             const showMeter = invoice.show_meter_square;
             const totalMeter = invoice.total_meter || 0;
-            const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
+            const logoUrl = this.currentUser?.logo_url || 'assets/vsbil-logo.svg';
             const userFullName = this.currentUser?.full_name || this.currentUser?.username || 'Vsbil';
             
             // Calculate discount amount based on discount type
@@ -3906,7 +3905,7 @@ class VsbilInvoiceApp {
         try {
             document.body.innerHTML = `
                 <div class="user-not-found">
-                    <img src="default-logo.png" alt="Logo" style="max-width: 100px; margin-bottom: 1rem;">
+                    <img src="assets/vsbil-logo.svg" alt="Logo" style="max-width: 100px; margin-bottom: 1rem;">
                     <h2>User Not Found</h2>
                     <p>This user may have been deleted or does not exist.</p>
                     <button id="logoutBtn" class="btn-primary">Login to another account</button>
@@ -3990,4 +3989,5 @@ class VsbilInvoiceApp {
 document.addEventListener('DOMContentLoaded', () => {
     const app = new VsbilInvoiceApp();
     window.app = app;
+    attachInvoiceImport(app);
 });
