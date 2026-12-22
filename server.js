@@ -76,7 +76,7 @@ function applyCors(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Accept,Authorization,Content-Type,apikey,cache-control,content-profile,prefer,range,accept-profile,x-client-info,x-client-version,x-supabase-api-version,x-upsert"
+    "Accept,Authorization,Content-Type,apikey,cache-control,content-profile,prefer,range,accept-profile,x-application,x-client-info,x-client-version,x-supabase-api-version,x-upsert"
   );
   res.setHeader("Access-Control-Expose-Headers", "Content-Range,Preference-Applied");
   res.setHeader("Access-Control-Max-Age", "600");
