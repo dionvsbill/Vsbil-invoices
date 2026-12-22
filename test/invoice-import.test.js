@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCSV, parseQuantity } from "../js/invoice-import.js";
+import { parseCSV, parseQuantity, parsePdfTextLines } from "../js/invoice-import.js";
 
 test("parses a quantity and unit from one CSV field", () => {
   assert.deepEqual(parseQuantity("7 Lengths"), { qty: 7, qty_unit: "Lengths" });
@@ -20,5 +20,22 @@ test("supports CSV files with a separate unit column", () => {
   const csv = "Description,Quantity,Unit,Unit Price\nSaddles clips,25,Pieces,0.50";
   assert.deepEqual(parseCSV(csv), [
     { item: "Saddles clips", qty: 25, qty_unit: "Pieces", price: 0.5 }
+  ]);
+});
+
+test("maps PDF item, quantity and price columns into editable invoice rows", () => {
+  const rows = parsePdfTextLines([
+    { text: "ITEM  QTY  PRICE" },
+    {
+      text: "20mm PVC Conduit (3m)  7 Lengths  -",
+      columns: {
+        item: "20mm PVC Conduit (3m)",
+        qty: "7 Lengths",
+        price: "-"
+      }
+    }
+  ]);
+  assert.deepEqual(rows, [
+    { item: "20mm PVC Conduit (3m)", qty: 7, qty_unit: "Lengths", price: 0 }
   ]);
 });
