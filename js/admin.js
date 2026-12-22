@@ -5,16 +5,35 @@ import './modals.js';
 import './realtime.js';
 import { loadRecentLogs } from './logs.js';
 import { supabase } from './supabase.js';
+import { aiSupport } from './ai-support-client.js';
 
 // Initialize admin panel
 document.addEventListener('DOMContentLoaded', async () => {
     try {
-        // Check admin authentication
-        const admin = JSON.parse(localStorage.getItem('adminUser'));
-        if (!admin) {
-            window.location.href = 'adminlogin.html';
+        // Verify the shared Supabase login and server-managed administrator role.
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.user) {
+            window.location.href = 'login.html?redirect=admin.html';
             return;
         }
+        const status = await aiSupport.adminStatus();
+        if (status?.is_admin !== true) {
+            localStorage.removeItem('adminUser');
+            window.location.href = 'user.html';
+            return;
+        }
+        const { data: profile, error: profileError } = await supabase
+            .from('users')
+            .select('id, auth_user_id, username, full_name, email, logo_url')
+            .eq('auth_user_id', session.user.id)
+            .maybeSingle();
+        if (profileError || !profile) throw new Error('Administrator profile could not be loaded.');
+        const admin = {
+            ...profile,
+            role: status.role || 'admin',
+            username: profile.username || profile.email || session.user.email
+        };
+        localStorage.setItem('adminUser', JSON.stringify(admin));
 
         // Load admin branding
         await loadAdminBranding();
