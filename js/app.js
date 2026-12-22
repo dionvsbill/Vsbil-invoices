@@ -1332,228 +1332,127 @@ class VsbilInvoiceApp {
     }
 
     async loadStats() {
-        console.log('Loading stats for user:', this.uid);
-        
-        if (!this.uid) {
-            console.error('No user ID available for loading stats');
-            return;
-        }
+        if (!this.uid) return;
+
+        const toLocalDate = value => {
+            if (!value) return null;
+            const raw = String(value).slice(0, 10);
+            const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const date = match
+                ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+                : new Date(value);
+            if (Number.isNaN(date.getTime())) return null;
+            return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        };
+        const inRange = (date, start, endExclusive) => date && date >= start && date < endExclusive;
+        const changePercent = (current, previous) => previous > 0
+            ? Number((((current - previous) / previous) * 100).toFixed(1))
+            : (current > 0 ? null : 0);
 
         try {
-            // Load invoices
-            const { data: invoices, error } = await supabase
-                .from('invoices')
-                .select('total, date, created_at')
-                .eq('user_id', this.uid);
-
-            if (error) {
-                console.error('Error loading invoices for stats:', error);
-                throw error;
-            }
-
-            console.log('Invoices loaded for stats:', invoices?.length || 0);
+            const [{ data: invoices, error }, { data: showcaseItems, error: showcaseError }] = await Promise.all([
+                supabase.from('invoices').select('total, date, created_at').eq('user_id', this.uid),
+                supabase.from('showcase_items').select('created_at').eq('user_id', this.uid).eq('is_active', true)
+            ]);
+            if (error) throw error;
+            if (showcaseError) console.warn('Showcase trend data unavailable:', showcaseError);
 
             const now = new Date();
-            const currentMonth = now.getMonth();
-            const currentYear = now.getFullYear();
-            
-            const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-            const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+            const currentEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+            const previousStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const previousMonthDays = Math.min(today.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate());
+            const previousEnd = new Date(previousStart.getFullYear(), previousStart.getMonth(), previousMonthDays + 1);
 
-            let totalInvoices = 0;
+            const rows = invoices || [];
             let totalRevenue = 0;
-            let monthRevenue = 0;
+            let currentMonthRevenue = 0;
             let previousMonthRevenue = 0;
+            let currentMonthInvoices = 0;
             let previousMonthInvoices = 0;
 
-            // Calculate stats
-            if (invoices && invoices.length > 0) {
-                invoices.forEach(invoice => {
-                    totalInvoices++;
-                    totalRevenue += invoice.total || 0;
-
-                    const invoiceDate = new Date(invoice.date || invoice.created_at);
-                    if (invoiceDate.getMonth() === currentMonth && invoiceDate.getFullYear() === currentYear) {
-                        monthRevenue += invoice.total || 0;
-                    }
-                    
-                    if (invoiceDate.getMonth() === prevMonth && invoiceDate.getFullYear() === prevYear) {
-                        previousMonthRevenue += invoice.total || 0;
-                        previousMonthInvoices++;
-                    }
-                });
-            }
-
-            console.log('Basic stats calculated:', {
-                totalInvoices,
-                totalRevenue,
-                monthRevenue,
-                previousMonthRevenue,
-                previousMonthInvoices
+            rows.forEach(invoice => {
+                const amount = Number(invoice.total) || 0;
+                const date = toLocalDate(invoice.date || invoice.created_at);
+                totalRevenue += amount;
+                if (inRange(date, currentStart, currentEnd)) {
+                    currentMonthRevenue += amount;
+                    currentMonthInvoices++;
+                } else if (inRange(date, previousStart, previousEnd)) {
+                    previousMonthRevenue += amount;
+                    previousMonthInvoices++;
+                }
             });
 
-            // Load showcase count
-            let showcaseCount = 0;
-            try {
-                const { count, error: showcaseError } = await supabase
-                    .from('showcase_items')
-                    .select('*', { count: 'exact' })
-                    .eq('user_id', this.uid)
-                    .eq('is_active', true);
+            const activeShowcase = showcaseItems || [];
+            const currentMonthShowcase = activeShowcase.filter(item => inRange(toLocalDate(item.created_at), currentStart, currentEnd)).length;
+            const previousMonthShowcase = activeShowcase.filter(item => inRange(toLocalDate(item.created_at), previousStart, previousEnd)).length;
 
-                if (showcaseError) {
-                    console.error('Error loading showcase count:', showcaseError);
-                } else {
-                    showcaseCount = count || 0;
-                }
-            } catch (showcaseError) {
-                console.error('Exception loading showcase count:', showcaseError);
-            }
-
-            console.log('Showcase count:', showcaseCount);
-
-            // Calculate trends
-            const revenueTrend = previousMonthRevenue > 0 
-                ? ((monthRevenue - previousMonthRevenue) / previousMonthRevenue * 100)
-                : monthRevenue > 0 ? 100 : 0;
-                
-            const invoicesTrend = this.prevStats.totalInvoices > 0
-                ? ((totalInvoices - this.prevStats.totalInvoices) / this.prevStats.totalInvoices * 100)
-                : totalInvoices > 0 ? 100 : 0;
-
-            // Update stats object
             this.stats = {
-                totalInvoices,
+                totalInvoices: rows.length,
                 totalRevenue,
-                monthRevenue,
-                showcaseCount,
-                previousMonthRevenue,
+                monthRevenue: currentMonthRevenue,
+                showcaseCount: activeShowcase.length,
+                currentMonthInvoices,
                 previousMonthInvoices,
-                revenueTrend: parseFloat(revenueTrend.toFixed(1)),
-                invoicesTrend: parseFloat(invoicesTrend.toFixed(1))
+                previousMonthRevenue,
+                currentMonthShowcase,
+                previousMonthShowcase,
+                revenueTrend: changePercent(currentMonthRevenue, previousMonthRevenue),
+                invoicesTrend: changePercent(currentMonthInvoices, previousMonthInvoices),
+                showcaseTrend: changePercent(currentMonthShowcase, previousMonthShowcase)
             };
 
-            console.log('Final stats:', this.stats);
-
-            // Update UI
             this.updateStatsUI();
-            
-            // Save current stats for next comparison
-            this.saveCurrentStats();
-
         } catch (error) {
-            console.error('❌ Error loading stats:', error);
-            console.error('Error stack:', error.stack);
-            this.showToast('Failed to load statistics', 'error');
-        }
-    }
-
-    saveCurrentStats() {
-        try {
-            this.saveToLocalStorage('prevStats', {
-                totalInvoices: this.stats.totalInvoices,
-                totalRevenue: this.stats.totalRevenue,
-                monthRevenue: this.stats.monthRevenue,
-                showcaseCount: this.stats.showcaseCount
-            });
-        } catch (error) {
-            console.error('Error saving current stats:', error);
+            console.error('Failed to load dashboard statistics:', error);
+            this.showToast('Failed to load statistics. Please refresh to try again.', 'error');
         }
     }
 
     updateStatsUI() {
-        try {
-            // Update Total Invoices
-            const totalInvoicesEl = document.getElementById('totalInvoices');
-            const invoicesTrendEl = document.getElementById('invoicesTrend');
-            const invoicesDetailEl = document.getElementById('invoicesDetail');
-            
-            if (totalInvoicesEl) {
-                totalInvoicesEl.textContent = this.stats.totalInvoices.toString();
-                const parentCard = totalInvoicesEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (invoicesTrendEl) {
-                const trend = this.stats.invoicesTrend;
-                invoicesTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend)}%`;
-                invoicesTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (invoicesDetailEl) {
-                invoicesDetailEl.textContent = `Prev: ${this.prevStats.totalInvoices} invoices`;
-            }
+        const trendText = (current, previous) => {
+            if (previous === 0) return current > 0 ? 'NEW' : '0.0%';
+            const percent = ((current - previous) / previous) * 100;
+            return `${percent >= 0 ? '↑' : '↓'} ${Math.abs(percent).toFixed(1)}%`;
+        };
+        const trendClass = (current, previous) => previous === 0
+            ? (current > 0 ? 'trend-up' : 'stat-trend')
+            : (current >= previous ? 'trend-up' : 'trend-down');
+        const setTrend = (id, current, previous) => {
+            const element = document.getElementById(id);
+            if (!element) return;
+            element.textContent = trendText(current, previous);
+            element.className = `stat-trend ${trendClass(current, previous)}`;
+        };
+        const setValue = (id, value, formatter = value => String(value)) => {
+            const element = document.getElementById(id);
+            if (!element) return;
+            element.textContent = formatter(value);
+            element.closest('.stat-card')?.classList.remove('loading');
+        };
 
-            // Update Total Revenue
-            const totalRevenueEl = document.getElementById('totalRevenue');
-            const revenueTrendEl = document.getElementById('revenueTrend');
-            const revenueDetailEl = document.getElementById('revenueDetail');
-            
-            if (totalRevenueEl) {
-                totalRevenueEl.textContent = `GHS ${this.stats.totalRevenue.toFixed(2)}`;
-                const parentCard = totalRevenueEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (revenueTrendEl) {
-                const trend = this.stats.revenueTrend;
-                revenueTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend)}%`;
-                revenueTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (revenueDetailEl) {
-                revenueDetailEl.textContent = `Prev: GHS ${this.prevStats.totalRevenue.toFixed(2)}`;
-            }
+        setValue('totalInvoices', this.stats.totalInvoices);
+        setTrend('invoicesTrend', this.stats.currentMonthInvoices, this.stats.previousMonthInvoices);
+        setValue('invoicesDetail', this.stats.currentMonthInvoices,
+            current => `This month: ${current} · Previous period: ${this.stats.previousMonthInvoices}`);
 
-            // Update This Month Revenue
-            const monthRevenueEl = document.getElementById('monthRevenue');
-            const monthTrendEl = document.getElementById('monthTrend');
-            const monthDetailEl = document.getElementById('monthDetail');
-            
-            if (monthRevenueEl) {
-                monthRevenueEl.textContent = `GHS ${this.stats.monthRevenue.toFixed(2)}`;
-                const parentCard = monthRevenueEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (monthTrendEl) {
-                const trend = this.prevStats.monthRevenue > 0
-                    ? ((this.stats.monthRevenue - this.prevStats.monthRevenue) / this.prevStats.monthRevenue * 100)
-                    : this.stats.monthRevenue > 0 ? 100 : 0;
-                monthTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
-                monthTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (monthDetailEl) {
-                monthDetailEl.textContent = 'Current month revenue';
-            }
+        setValue('totalRevenue', this.stats.totalRevenue,
+            value => `GHS ${value.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        setTrend('revenueTrend', this.stats.monthRevenue, this.stats.previousMonthRevenue);
+        setValue('revenueDetail', this.stats.monthRevenue,
+            current => `Month to date: GHS ${current.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Previous: GHS ${this.stats.previousMonthRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
-            // Update Showcase Items
-            const showcaseCountEl = document.getElementById('showcaseCount');
-            const showcaseTrendEl = document.getElementById('showcaseTrend');
-            const showcaseDetailEl = document.getElementById('showcaseDetail');
-            
-            if (showcaseCountEl) {
-                showcaseCountEl.textContent = this.stats.showcaseCount.toString();
-                const parentCard = showcaseCountEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (showcaseTrendEl) {
-                const trend = this.prevStats.showcaseCount > 0
-                    ? ((this.stats.showcaseCount - this.prevStats.showcaseCount) / this.prevStats.showcaseCount * 100)
-                    : this.stats.showcaseCount > 0 ? 100 : 0;
-                showcaseTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
-                showcaseTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (showcaseDetailEl) {
-                showcaseDetailEl.textContent = 'Portfolio items';
-            }
+        setValue('monthRevenue', this.stats.monthRevenue,
+            value => `GHS ${value.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        setTrend('monthTrend', this.stats.monthRevenue, this.stats.previousMonthRevenue);
+        setValue('monthDetail', this.stats.monthRevenue, () => 'Compared with the same number of days last month');
 
-        } catch (error) {
-            console.error('Error updating stats UI:', error);
-        }
+        setValue('showcaseCount', this.stats.showcaseCount);
+        setTrend('showcaseTrend', this.stats.currentMonthShowcase, this.stats.previousMonthShowcase);
+        setValue('showcaseDetail', this.stats.currentMonthShowcase,
+            current => `Added this month: ${current} · Previous period: ${this.stats.previousMonthShowcase}`);
     }
 
     setupEventListeners() {
