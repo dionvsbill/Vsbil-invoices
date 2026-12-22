@@ -811,52 +811,21 @@
             
             async checkAuth() {
                 try {
-                    // Try modern auth first
-                    try {
-                        const { authService } = await import('./js/auth-service.js');
-                        const authResult = await authService.checkAuth();
-                        
-                        if (authResult.authenticated && authResult.user) {
-                            this.activeUser = authResult.user;
-                            this.uid = authResult.user.id;
-                            this.currentUser = authResult.user;
-                            localStorage.setItem('activeUser', JSON.stringify(authResult.user));
-                            return true;
-                        }
-                    } catch (authError) {
-                        console.log('Auth service not available:', authError);
+                    const { authService } = await import('./js/auth-service.js');
+                    const authResult = await authService.checkAuth();
+                    if (!authResult?.authenticated || !authResult.user?.id) {
+                        this.redirectToLogin();
+                        return false;
                     }
-                    
-                    // Fallback to localStorage
-                    this.activeUser = JSON.parse(localStorage.getItem('activeUser')) ||
-                        JSON.parse(localStorage.getItem('vsbil-auth-user'));
-                    
-                    if (this.activeUser) {
-                        this.uid = this.activeUser.id || this.activeUser.auth_user_id || this.params.get('uid');
-                        this.currentUser = this.activeUser;
-                        return true;
-                    }
-                    
-                    // Check if user exists in database
-                    if (this.uid) {
-                        const { data: user } = await supabase
-                            .from('users')
-                            .select('*')
-                            .or(`id.eq.${this.uid},auth_user_id.eq.${this.uid}`)
-                            .maybeSingle();
-                        
-                        if (user) {
-                            this.currentUser = user;
-                            localStorage.setItem('activeUser', JSON.stringify(user));
-                            return true;
-                        }
-                    }
-                    
-                    this.redirectToLogin();
-                    return false;
-                    
+
+                    // A URL uid or cached profile is never accepted as proof of identity.
+                    this.activeUser = authResult.user;
+                    this.uid = authResult.user.id;
+                    this.currentUser = authResult.user;
+                    localStorage.setItem('activeUser', JSON.stringify(authResult.user));
+                    return true;
                 } catch (error) {
-                    console.error('Auth check error:', error);
+                    console.error('Issue reporting authentication failed:', error);
                     this.redirectToLogin();
                     return false;
                 }
@@ -870,37 +839,17 @@
                 if (!this.uid) return;
                 
                 try {
-                    let user;
-                    
-                    if (this.activeUser?.auth_user_id) {
-                        const { data: authUser } = await supabase
-                            .from('users')
-                            .select('*')
-                            .eq('auth_user_id', this.activeUser.auth_user_id)
-                            .maybeSingle();
-                        
-                        if (authUser) user = authUser;
-                    }
-                    
-                    if (!user) {
-                        const { data: idUser } = await supabase
-                            .from('users')
-                            .select('*')
-                            .eq('id', this.uid)
-                            .maybeSingle();
-                        
-                        if (idUser) user = idUser;
-                    }
-                    
-                    if (!user && this.activeUser) {
-                        user = this.activeUser;
-                    }
-                    
-                    if (!user || user.is_deleted) {
+                    const { data: user, error } = await supabase
+                        .from('users')
+                        .select('id, auth_user_id, full_name, username, email, phone, logo_url, is_banned, is_deleted')
+                        .eq('id', this.uid)
+                        .maybeSingle();
+
+                    if (error || !user || user.is_deleted || user.is_banned) {
                         this.showUserNotFound();
                         return;
                     }
-                    
+
                     this.currentUser = user;
                     
                 } catch (error) {
