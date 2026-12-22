@@ -1668,7 +1668,10 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+        window.supabase = supabase;
+
         class VsbilHelpCenter {
             constructor() {
                 this.currentUser = null;
