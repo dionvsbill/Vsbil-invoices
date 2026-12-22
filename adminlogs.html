@@ -43,7 +43,7 @@
   <header>
     <div class="brand">
       <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
-      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <img id="adminLogo" src="assets/vsbil-logo.svg" alt="Admin Logo" />
       <h2 id="adminName">Vsbil</h2>
     </div>
     <div>
@@ -165,7 +165,7 @@
         .select('*')
         .in('key', ['admin_logo', 'admin_name']);
       const config = Object.fromEntries(data.map(i => [i.key, i.value]));
-      document.getElementById('adminLogo').src = config.admin_logo || 'default-logo.png';
+      document.getElementById('adminLogo').src = config.admin_logo || 'assets/vsbil-logo.svg';
       document.getElementById('adminName').textContent = config.admin_name || 'Vsbil';
     }
     
