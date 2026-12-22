@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/loading-attribute-polyfill@2.0.0/dist/loading-attribute-polyfill.min.css">
-    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     <style>
         :root {
             --primary-color: #0086ca;
@@ -1706,7 +1706,7 @@
             <a href="./user.html" class="back-button">
                 <i class="fas fa-arrow-left"></i> Back to App
             </a>
-            <img src="default-logo.png" alt="Vsbil Logo" class="logo" id="dynamicLogo">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="logo" id="dynamicLogo">
             <h1>Support Center</h1>
             <p>Find answers, get help, and learn how to make the most of Vsbil Invoice Management</p>
             <div id="premiumStatus" style="margin-top: 1rem;"></div>
@@ -2208,7 +2208,7 @@
 
     <footer class="footer">
         <div class="container">
-            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem; object-fit: cover;" id="footerLogo">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem; object-fit: cover;" id="footerLogo">
             <p>Professional Invoice Management System</p>
             
             <div class="footer-links">
@@ -2287,13 +2287,13 @@
 
             loadUserLogo() {
                 try {
-                    const customLogo = localStorage.getItem('customLogo') || 'default-logo.png';
+                    const customLogo = localStorage.getItem('customLogo') || 'assets/vsbil-logo.svg';
                     const logos = document.querySelectorAll('#dynamicLogo, #footerLogo');
                     logos.forEach(logo => {
                         if (logo) {
                             logo.src = customLogo;
                             logo.onerror = () => {
-                                logo.src = 'default-logo.png';
+                                logo.src = 'assets/vsbil-logo.svg';
                             };
                         }
                     });
