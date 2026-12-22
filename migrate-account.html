@@ -35,6 +35,8 @@ a{color:#087fbd}footer{margin-top:20px;text-align:center;font-size:14px}
 <input id="legacyPassword" name="legacyPassword" type="password" autocomplete="current-password" required maxlength="256" placeholder="Your old Vsbil password">
 <label for="email">Email address you can access</label>
 <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+<label for="confirmEmail">Confirm your email address</label>
+<input id="confirmEmail" name="confirmEmail" type="email" autocomplete="email" required maxlength="254" placeholder="Enter the same email again">
 <button id="submitButton" type="submit">Verify account and send invitation</button>
 </form>
 <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -46,6 +48,7 @@ const form=document.getElementById('migrationForm');
 const identifier=document.getElementById('identifier');
 const password=document.getElementById('legacyPassword');
 const email=document.getElementById('email');
+const confirmEmail=document.getElementById('confirmEmail');
 const button=document.getElementById('submitButton');
 const status=document.getElementById('status');
 const params=new URLSearchParams(location.search);
