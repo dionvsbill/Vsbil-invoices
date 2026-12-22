@@ -1,0 +1,14 @@
+{
+  "name": "vsbil-backend-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Render-hosted API gateway for the Vsbil Invoice application and Supabase backend.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  }
+}
