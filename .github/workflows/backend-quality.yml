@@ -20,9 +20,15 @@ jobs:
         run: node --input-type=module --check < js/ai-support-client.js
       - name: Check Auth and invoice client syntax
         run: |
-          for file in js/supabase.js js/auth-service.js js/app.js js/apps.js js/shared-card.js; do
+          for file in js/supabase.js js/auth-service.js js/app.js js/apps.js js/invoice-import.js js/reports.js js/support-service.js js/shared-card.js; do
             node --input-type=module --check < "$file"
           done
+
+      - name: Run backend and invoice import tests
+        run: npm test
+
+      - name: Verify quantity unit migration
+        run: test -f supabase/migrations/20261222220000_add_invoice_item_quantity_unit.sql
 
       - name: Verify RLS migration files
         run: |
