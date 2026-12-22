@@ -1021,6 +1021,24 @@ class VsbilInvoiceApp {
             this.showToast('Cannot save invoice while offline', 'error');
             return;
         }
+
+        // Re-check the real Auth session immediately before any private invoice write.
+        // A cached activeUser object is never accepted as proof of identity.
+        try {
+            const { data: { user: sessionUser }, error: sessionError } = await supabase.auth.getUser();
+            if (sessionError || !sessionUser ||
+                sessionUser.id !== this.currentUser?.auth_user_id ||
+                this.uid !== this.currentUser?.id) {
+                this.showToast('Your secure session has expired. Please sign in again.', 'error');
+                setTimeout(() => { window.location.href = './login.html'; }, 900);
+                return;
+            }
+        } catch (sessionCheckError) {
+            console.error('Invoice session verification failed:', sessionCheckError);
+            this.showToast('Unable to verify your secure session. Please sign in again.', 'error');
+            setTimeout(() => { window.location.href = './login.html'; }, 900);
+            return;
+        }
         
         try {
             // Validate form
@@ -1142,7 +1160,10 @@ class VsbilInvoiceApp {
             
         } catch (error) {
             console.error('Save error:', error);
-            this.showToast('Failed to save invoice. Please try again.', 'error');
+            const message = /row-level security|unauthorized|jwt|401/i.test(error?.message || '')
+                ? 'Your secure session or invoice permissions need attention. Please sign in again.'
+                : (error?.message || 'Failed to save invoice. Please try again.');
+            this.showToast(message, 'error');
         }
     }
 
