@@ -1442,7 +1442,7 @@
                     </svg>
                     Dashboard
                 </a>
-                <a href="#" class="nav-item" id="newInvoiceBtn">
+                <a href="#" class="nav-item" id="newInvoiceBtn" role="button" aria-haspopup="dialog" aria-controls="invoiceCreationChoice">
                     <svg class="nav-icon">
                         <use href="#add-icon"></use>
                     </svg>
@@ -1896,6 +1896,13 @@
                     
                     <div id="meterWarning" class="p-3 bg-warning rounded hidden" style="color: #856404; background-color: #fff3cd; border-color: #ffeaa7;">
                         ⚠️ Some meter values are invalid. Please check all meter inputs.
+                    </div>
+                    <div style="margin:18px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px">
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                            <button type="button" id="aiReviewInvoiceBtn" class="btn-secondary"><i class="fas fa-spell-check"></i> AI Check Invoice</button>
+                            <span style="font-size:12px;color:var(--text-light)">Second check for arithmetic, spelling and item descriptions.</span>
+                        </div>
+                        <div id="aiInvoiceReviewResult" hidden aria-live="polite" style="margin-top:12px"></div>
                     </div>
                 </form>
             </div>
@@ -2406,6 +2413,29 @@
             document.getElementById('mobilePreviewModal').classList.remove('open');
         };
         
+        // Capture invoice-button clicks before navigation handlers so the # link
+        // never changes the page position and the modal opens even if app startup is delayed.
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('#newInvoiceBtn, #hnewInvoiceBtn');
+            if (!trigger) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const modal = document.getElementById('invoiceCreationChoice');
+            if (!modal) {
+                console.error('Invoice creation modal is missing from the page.');
+                return;
+            }
+            document.querySelectorAll('.modal.show').forEach(other => {
+                if (other !== modal) {
+                    other.classList.remove('show');
+                    other.classList.add('hidden');
+                }
+            });
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.add('show'));
+            document.body.style.overflow = 'hidden';
+        }, true);
+
         // Close modals when clicking outside
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('modal') && e.target.id) {
