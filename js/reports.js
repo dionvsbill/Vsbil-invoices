@@ -900,18 +900,25 @@ class ReportsApp {
             let mimeType = '';
             
             switch(format) {
-                case 'pdf':
-                    // For PDF, we would typically use a server-side generator
-                    // Here we'll create a simple HTML representation
-                    content = this.createPDFContent(exportData);
-                    filename = `vsbil-report-${Date.now()}.html`;
-                    mimeType = 'text/html';
-                    break;
+                case 'pdf': {
+                    // Open a print-ready report so the user can save it as a PDF.
+                    const printWindow = window.open('', '_blank');
+                    if (!printWindow) throw new Error('Allow pop-ups for Vsbil to export this report as PDF.');
+                    printWindow.document.open();
+                    printWindow.document.write(this.createPDFContent(exportData));
+                    printWindow.document.close();
+                    setTimeout(() => {
+                        try { printWindow.focus(); printWindow.print(); } catch (printError) {
+                            console.error('Print dialog could not be opened:', printError);
+                        }
+                    }, 350);
+                    return;
+                }
                     
                 case 'excel':
                 case 'csv':
                     content = this.createCSVContent(exportData);
-                    filename = `vsbil-report-${Date.now()}.${format}`;
+                    filename = `vsbil-report-${Date.now()}.${format === 'excel' ? 'xls' : 'csv'}`;
                     mimeType = format === 'excel' ? 'application/vnd.ms-excel' : 'text/csv';
                     break;
             }
