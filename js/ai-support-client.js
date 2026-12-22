@@ -54,6 +54,10 @@ export const aiSupport = {
     if (channel) supabase.removeChannel(channel);
   },
 
+  async adminStatus() {
+    return invoke("admin_status");
+  },
+
   async adminList() {
     return invoke('admin_list');
   },
