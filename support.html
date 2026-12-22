@@ -2233,6 +2233,7 @@
         // Import the support service
         import { supportService } from './js/support-service.js';
         import { aiSupport } from './js/ai-support-client.js';
+        import { supabase } from './js/supabase.js';
         
         class SupportPage {
             constructor() {
@@ -2251,6 +2252,27 @@
 
             async init() {
                 try {
+                    // Support pages require a real Supabase Auth session, not a cached profile.
+                    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+                    if (authError || !authUser) {
+                        window.location.replace('./login.html');
+                        return;
+                    }
+                    const { data: profile, error: profileError } = await supabase
+                        .from('users')
+                        .select('id, auth_user_id, full_name, username, email, phone, logo_url, is_banned, is_deleted, support_tier, premium_features')
+                        .eq('auth_user_id', authUser.id)
+                        .maybeSingle();
+                    if (profileError || !profile || profile.is_banned || profile.is_deleted) {
+                        window.location.replace('./login.html');
+                        return;
+                    }
+                    this.currentUser = profile;
+                    this.uid = profile.id;
+                    localStorage.setItem('activeUser', JSON.stringify(profile));
+                    supportService.activeUser = profile;
+                    supportService.uid = profile.id;
+
                     // Set current year
                     document.getElementById('currentYear').textContent = new Date().getFullYear();
                     
