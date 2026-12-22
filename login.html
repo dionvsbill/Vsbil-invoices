@@ -1148,57 +1148,16 @@
     }
   });
 
-  // Legacy form submission - FIXED VERSION
-  legacyForm.addEventListener('submit', async (e) => {
+  // Legacy accounts must be upgraded before private data access.
+  legacyForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    
     const identifier = legacyIdentifier.value.trim();
-    const password = legacyPassword.value.trim();
-    
-    if (!identifier || !password) {
-      showMessage('legacy', 'Please enter both username/phone and password');
-      legacyForm.classList.add('shake');
-      setTimeout(() => legacyForm.classList.remove('shake'), 500);
+    if (!identifier) {
+      showMessage('legacy', 'Please enter your old username or phone number.');
       return;
     }
-
-    setLoading('legacy', true);
-    
-    try {
-      const result = await authService.loginLegacy(identifier, password);
-      
-      if (result.success) {
-        // Store legacy user data
-        if (result.user) {
-          localStorage.setItem('activeUser', JSON.stringify(result.user));
-          
-          // Store user ID for set-password page
-          localStorage.setItem('setPasswordUserId', result.user.id);
-          
-          // Also store in sessionStorage for immediate access
-          sessionStorage.setItem('currentUser', JSON.stringify(result.user));
-        }
-        
-        showMessage('legacy', 'Legacy login successful! Redirecting...', 'success');
-        
-        setTimeout(() => {
-          if (result.requiresPasswordChange) {
-            // Redirect to set-password with user ID
-            window.location.href = `./set-password.html?uid=${result.user.id}`;
-          } else {
-            redirectUser(result.user);
-          }
-        }, 1500);
-        
-      } else {
-        showMessage('legacy', result.error, 'error', result.requiresSupport ? 'Account Issue' : null);
-        setLoading('legacy', false);
-      }
-    } catch (error) {
-      console.error('Legacy login error:', error);
-      showMessage('legacy', 'An unexpected error occurred. Please try again.', 'error', 'System Error');
-      setLoading('legacy', false);
-    }
+    localStorage.setItem('vsbil-legacy-migration-identifier', identifier);
+    window.location.href = './migrate-account.html';
   });
 
   // Social login
