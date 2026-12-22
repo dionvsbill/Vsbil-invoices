@@ -581,7 +581,9 @@
         </div>
     </footer>
 
-    <script>
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+
         document.addEventListener('DOMContentLoaded', function() {
             const customLogo = localStorage.getItem('customLogo');
             const favicon = document.getElementById('dynamicFavicon');
@@ -632,9 +634,34 @@
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
                 
                 try {
-                    // In a real application, you would send this to your backend
-                    // For demo purposes, we'll simulate an API call
-                    await simulateApiCall(formData);
+                    // Save the contact request to the live Vsbil support inbox.
+                    let userId = null;
+                    try {
+                        const { data: { user } } = await supabase.auth.getUser();
+                        if (user) {
+                            const { data: profile } = await supabase
+                                .from('users')
+                                .select('id')
+                                .eq('auth_user_id', user.id)
+                                .maybeSingle();
+                            userId = profile?.id || null;
+                        }
+                    } catch (authLookupError) {
+                        // Public visitors can submit without signing in.
+                    }
+
+                    const { error: submitError } = await supabase
+                        .from('contact_submissions')
+                        .insert([{
+                            user_id: userId,
+                            name: formData.name,
+                            email: formData.email,
+                            phone: formData.phone || null,
+                            subject: formData.subject,
+                            message: formData.message,
+                            newsletter_opt_in: formData.newsletter
+                        }]);
+                    if (submitError) throw submitError;
                     
                     // Show success
                     showAlert('Thank you! Your message has been sent. We\'ll respond within 24 hours.', 'success');
