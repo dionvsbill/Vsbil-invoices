@@ -27,7 +27,8 @@ button:disabled{opacity:.6}.status{margin-top:16px;color:#9e2424;overflow-wrap:a
 <script type="module">
 import {supabase} from '../js/supabase.js';
 const heading=document.getElementById('heading'),message=document.getElementById('message'),status=document.getElementById('status'),form=document.getElementById('passwordForm'),save=document.getElementById('saveButton');
-const isInvite=new URLSearchParams(location.search).get('flow')==='legacy-invite';
+const inviteHash=new URLSearchParams(location.hash.replace(/^#/,'')).get('type');
+const isInvite=new URLSearchParams(location.search).get('flow')==='legacy-invite'||inviteHash==='invite';
 let profile=null;
 function fail(text){heading.textContent='Sign-in could not be completed';message.textContent='Your existing invoices have not been changed.';status.textContent=text;}
 function safeName(user){return (user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'user').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,15)||'user';}
