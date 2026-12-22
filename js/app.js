@@ -29,8 +29,12 @@ class VsbilInvoiceApp {
             showcaseCount: 0,
             previousMonthRevenue: 0,
             previousMonthInvoices: 0,
+            currentMonthInvoices: 0,
+            currentMonthShowcase: 0,
+            previousMonthShowcase: 0,
             revenueTrend: 0,
-            invoicesTrend: 0
+            invoicesTrend: 0,
+            showcaseTrend: 0
         };
         
         this.isBanned = false;
