@@ -4115,7 +4115,7 @@ ${location.email ? 'Email: ' + location.email : ''}
     
     closeAllModals() {
         try {
-            ['editProfileSection', 'letterheadEditor', 'termsEditorSection', 'colorForm', 'invoiceFormSection',
+            ['editProfileSection', 'letterheadEditor', 'termsEditorSection', 'colorForm', 'invoiceCreationChoice', 'invoiceFormSection',
                 'showcaseUploadModal', 'manageShowcaseModal', 'editShowcaseModal', 'editProfileDataModal',
                 'achievementsModal', 'officeLocationsModal', 'sharePortfolioModal'
             ]
@@ -4786,11 +4786,13 @@ ${location.email ? 'Email: ' + location.email : ''}
     
     setupModalEventListeners() {
         try {
-            this.setupButtonListener('newInvoiceBtn', () => {
+            this.setupButtonListener('newInvoiceBtn', (event) => {
+                event?.preventDefault();
                 window.showModal('invoiceCreationChoice');
             });
             
-            this.setupButtonListener('hnewInvoiceBtn', () => {
+            this.setupButtonListener('hnewInvoiceBtn', (event) => {
+                event?.preventDefault();
                 window.showModal('invoiceCreationChoice');
             });
             
