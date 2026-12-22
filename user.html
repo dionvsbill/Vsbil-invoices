@@ -2512,6 +2512,28 @@
     </script>
     <script src="./js/cookie-consent.js" defer></script>
 
+    <script type="module">
+      import { aiSupport } from "./js/ai-support-client.js";
+      import { supabase } from "./js/supabase.js";
+      const adminLink = document.getElementById("adminPanelSwitch");
+      (async () => {
+        if (!adminLink) return;
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session) return;
+          const status = await aiSupport.adminStatus();
+          if (status && status.is_admin === true) {
+            adminLink.hidden = false;
+            adminLink.style.display = "flex";
+            adminLink.title = "Open administrator workspace (" + (status.role || "admin") + ")";
+          }
+        } catch (error) {
+          console.warn("Admin navigation hidden because server authorization could not be verified.", error);
+        }
+      })();
+    </script>
+    <script type="module" src="./js/home-support-widget.js"></script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>
             `);
