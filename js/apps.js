@@ -4509,6 +4509,8 @@ ${location.email ? 'Email: ' + location.email : ''}
             if (!itemRows) return [];
             
             const useMeter = this.meterPreference;
+            const userHasFurniture = this.activeUser?.furniture === true ||
+                this.currentUser?.furniture === true;
             
             return Array.from(itemRows.children)
                 .filter(row => {
@@ -4519,7 +4521,9 @@ ${location.email ? 'Email: ' + location.email : ''}
                     const qty = parseFloat(row.querySelector('.qty')?.value) || 0;
                     const price = parseFloat(row.querySelector('.price')?.value) || 0;
                     const meter = useMeter ? (parseFloat(row.querySelector('.meter')?.value) || 0) : 1;
-                    const amount = qty * price * meter;
+                    // Keep saved item amounts consistent with updateAmounts() and the
+                    // independent invoice checker for furniture accounts.
+                    const amount = qty * price * (useMeter && !userHasFurniture ? meter : 1);
                     
                     return {
                         item: row.querySelector('.item').value,
