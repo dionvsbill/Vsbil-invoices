@@ -311,6 +311,33 @@ class ReportsApp {
             });
         }
         
+        // Date range and custom date filters
+        const dateRangeSelect = document.getElementById('dateRange');
+        const customDateRange = document.getElementById('customDateRange');
+        const customEndDate = document.getElementById('customEndDate');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const updateCustomVisibility = () => {
+            const custom = dateRangeSelect?.value === 'custom';
+            if (customDateRange) customDateRange.style.display = custom ? 'block' : 'none';
+            if (customEndDate) customEndDate.style.display = custom ? 'block' : 'none';
+        };
+        if (dateRangeSelect) {
+            updateCustomVisibility();
+            dateRangeSelect.addEventListener('change', () => {
+                this.filters.dateRange = dateRangeSelect.value;
+                updateCustomVisibility();
+                this.saveFilters();
+            });
+        }
+        [startDateInput, endDateInput].forEach(input => {
+            input?.addEventListener('change', () => {
+                this.filters.startDate = startDateInput?.value || null;
+                this.filters.endDate = endDateInput?.value || null;
+                this.saveFilters();
+            });
+        });
+
         // Real-time filter changes
         const reportTypeSelect = document.getElementById('reportType');
         if (reportTypeSelect) {
@@ -368,8 +395,47 @@ class ReportsApp {
         }
     }
     
+    getFilteredInvoices() {
+        const invoices = this.reportsData.invoices || [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const toIsoDate = date => {
+            const copy = new Date(date);
+            copy.setHours(0, 0, 0, 0);
+            return `${copy.getFullYear()}-${String(copy.getMonth() + 1).padStart(2, '0')}-${String(copy.getDate()).padStart(2, '0')}`;
+        };
+
+        let start = null;
+        let end = toIsoDate(today);
+        const range = this.filters.dateRange || 'week';
+        if (range === 'today') {
+            start = toIsoDate(today);
+        } else if (range === 'week') {
+            const monday = new Date(today);
+            monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+            start = toIsoDate(monday);
+        } else if (range === 'month') {
+            start = toIsoDate(new Date(today.getFullYear(), today.getMonth(), 1));
+        } else if (range === 'quarter') {
+            start = toIsoDate(new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1));
+        } else if (range === 'year') {
+            start = toIsoDate(new Date(today.getFullYear(), 0, 1));
+        } else if (range === 'custom') {
+            start = this.filters.startDate || null;
+            end = this.filters.endDate || null;
+        } else {
+            return invoices;
+        }
+
+        if (range === 'custom' && (!start || !end)) return invoices;
+        return invoices.filter(invoice => {
+            const invoiceDate = String(invoice.date || invoice.created_at || '').slice(0, 10);
+            return invoiceDate && (!start || invoiceDate >= start) && (!end || invoiceDate <= end);
+        });
+    }
+
     calculateSummaryStats() {
-        const invoices = this.reportsData.invoices;
+        const invoices = this.getFilteredInvoices();
         
         let totalRevenue = 0;
         const totalInvoices = invoices.length;
@@ -390,7 +456,7 @@ class ReportsApp {
     }
     
     calculateClientData() {
-        const invoices = this.reportsData.invoices;
+        const invoices = this.getFilteredInvoices();
         const clients = {};
         
         invoices.forEach(invoice => {
@@ -619,7 +685,7 @@ class ReportsApp {
             // Recent Invoices Table
             const invoicesBody = document.getElementById('recentInvoicesBody');
             if (invoicesBody) {
-                const recentInvoices = this.reportsData.invoices.slice(0, 10);
+                const recentInvoices = this.getFilteredInvoices().slice(0, 10);
                 
                 if (recentInvoices.length === 0) {
                     invoicesBody.innerHTML = `
@@ -720,11 +786,12 @@ class ReportsApp {
             if (this.filters.dateRange === 'custom') {
                 const startDateInput = document.getElementById('startDate');
                 const endDateInput = document.getElementById('endDate');
-                
-                if (startDateInput.value && endDateInput.value) {
-                    this.filters.startDate = startDateInput.value;
-                    this.filters.endDate = endDateInput.value;
+                if (!startDateInput?.value || !endDateInput?.value || startDateInput.value > endDateInput.value) {
+                    this.showNotification('Choose a valid start and end date for the custom report.', 'error');
+                    return;
                 }
+                this.filters.startDate = startDateInput.value;
+                this.filters.endDate = endDateInput.value;
             }
             
             this.saveFilters();
@@ -807,29 +874,29 @@ class ReportsApp {
         }
     }
     
-    resetFilters() {
+    async resetFilters() {
         try {
             document.getElementById('dateRange').value = 'week';
             document.getElementById('reportType').value = 'overview';
             document.getElementById('chartPeriod').value = '12';
-            
+            const startDateInput = document.getElementById('startDate');
+            const endDateInput = document.getElementById('endDate');
+            if (startDateInput) startDateInput.value = '';
+            if (endDateInput) endDateInput.value = '';
+
             const customDateRange = document.getElementById('customDateRange');
             const customEndDate = document.getElementById('customEndDate');
             if (customDateRange) customDateRange.style.display = 'none';
             if (customEndDate) customEndDate.style.display = 'none';
-            
-            this.filters = {
-                dateRange: 'week',
-                reportType: 'overview',
-                startDate: null,
-                endDate: null,
-                chartPeriod: '12'
-            };
-            
+
+            this.filters = { dateRange: 'week', reportType: 'overview', startDate: null, endDate: null, chartPeriod: '12' };
             this.saveFilters();
-            
-            this.showNotification('Filters have been reset', 'info');
-            
+            await this.loadInitialData();
+            this.updateCharts();
+            this.updateSummaryCards();
+            this.updateDataTables();
+            this.updateReportContent();
+            this.showNotification('Filters reset and report refreshed', 'success');
         } catch (error) {
             console.error('Error resetting filters:', error);
             this.showNotification('Error resetting filters', 'error');
@@ -889,7 +956,7 @@ class ReportsApp {
                     email: this.currentUser.email
                 },
                 summary: this.reportsData.summary,
-                recentInvoices: this.reportsData.invoices.slice(0, 10),
+                recentInvoices: this.getFilteredInvoices().slice(0, 10),
                 topClients: Object.values(this.reportsData.clients)
                     .sort((a, b) => b.totalSpent - a.totalSpent)
                     .slice(0, 10)
