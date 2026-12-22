@@ -84,3 +84,11 @@ Legacy accounts are no longer authenticated by browser-side password comparisons
 The migration function uses the Supabase server-side `SUPABASE_SERVICE_ROLE_KEY` only inside the Edge Function. It is never placed in Netlify or browser code. The old browser-side bulk migration script is disabled because its synthetic email and fallback-password behavior was unsafe.
 
 For production invitation delivery, configure a custom SMTP provider and ensure `https://vsbil.netlify.app/auth/callback.html` is included in Supabase Auth redirect URLs. Users who cannot receive the invitation should contact support; do not manually link accounts by email.
+
+## Invoice import and API integrations
+
+The active dashboard entry point is `js/apps.js`. New Invoice opens a choice dialog for manual entry, CSV import or PDF import. CSV files are parsed locally; text-based PDFs are read with PDF.js in the browser. Imported rows are inserted into the existing editable invoice form and must be reviewed before saving. Image-only/scanned PDFs may not contain selectable text and should be converted to text/CSV or entered manually.
+
+Invoice line quantities remain numeric for calculations, with the display unit stored separately in `invoice_items.qty_unit` (for example `7 Lengths`, `25 Pieces`, or `3 doubles`). The additive migration is `20261222220000_add_invoice_item_quantity_unit.sql`; existing rows receive an empty unit by default.
+
+API documentation is published at `/api.html`, with an OpenAPI 3.1 specification at `/openapi.yaml`. The production API base is `https://vsbil-backend.onrender.com`. Integrations authenticate as the Vsbil user with Supabase Auth access tokens and remain subject to Row Level Security. The public publishable/anon key is not a secret; never expose a service-role key. Browser integrations from other domains require their exact origin to be added to Render's `ALLOWED_ORIGINS`.
