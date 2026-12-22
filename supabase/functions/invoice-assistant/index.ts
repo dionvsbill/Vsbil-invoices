@@ -101,7 +101,7 @@ async function callGemini(instructions: string) {
   return normalizeInvoice(parseJson(raw));
 }
 
-async function callGroq(instructions: string) {
+
 async function callOpenRouter(instructions: string) {
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) throw new Error("OpenRouter is not configured.");
@@ -159,6 +159,7 @@ async function callCloudflare(instructions: string) {
   return normalizeInvoice(parseJson(raw));
 }
 
+async function callGroq(instructions: string) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
@@ -290,7 +291,7 @@ async function callGeminiReview(descriptions: string[]) {
   return normalizeCorrections(parseJson(raw), descriptions);
 }
 
-async function callGroqReview(descriptions: string[]) {
+
 async function callOpenRouterReview(descriptions: string[]) {
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) throw new Error("OpenRouter is not configured.");
@@ -348,6 +349,7 @@ async function callCloudflareReview(descriptions: string[]) {
   return normalizeCorrections(parseJson(raw), descriptions);
 }
 
+async function callGroqReview(descriptions: string[]) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
