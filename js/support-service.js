@@ -898,8 +898,13 @@ class SupportService {
 
     async checkAPI() {
         try {
-            const response = await fetch('/api/health', { method: 'HEAD' });
-            return response.ok;
+            const response = await fetch('https://vsbil-backend.onrender.com/healthz', {
+                method: 'GET',
+                cache: 'no-store'
+            });
+            if (!response.ok) return false;
+            const data = await response.json();
+            return data?.status === 'ok';
         } catch (error) {
             return false;
         }
