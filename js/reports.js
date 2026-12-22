@@ -65,36 +65,21 @@ class ReportsApp {
     
     async checkAuth() {
         try {
-            // Try auth service first
-            try {
-                const { authService } = await import('./auth-service.js');
-                const authResult = await authService.checkAuth();
-                
-                if (authResult.authenticated && authResult.user) {
-                    this.activeUser = authResult.user;
-                    this.uid = authResult.user.id;
-                    this.currentUser = authResult.user;
-                    
-                    localStorage.setItem('activeUser', JSON.stringify(authResult.user));
-                    return true;
-                }
-            } catch (authError) {
-                console.log('Auth service error:', authError);
-            }
-            
-            // Fallback to localStorage
-            this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
-            this.uid = this.params.get('uid') || this.activeUser?.id;
-            
-            if (!this.activeUser || !this.uid) {
+            const { authService } = await import('./auth-service.js');
+            const authResult = await authService.checkAuth();
+            if (!authResult?.authenticated || !authResult.user?.id) {
                 this.showLoginRedirect();
                 return false;
             }
-            
+
+            // Never trust a uid query parameter or cached localStorage profile as authentication.
+            this.activeUser = authResult.user;
+            this.currentUser = authResult.user;
+            this.uid = authResult.user.id;
+            localStorage.setItem('activeUser', JSON.stringify(authResult.user));
             return true;
-            
         } catch (error) {
-            console.error('Auth check error:', error);
+            console.error('Reports authentication check failed:', error);
             this.showLoginRedirect();
             return false;
         }
@@ -146,7 +131,7 @@ class ReportsApp {
     applyUserBranding(user) {
         try {
             // Set logo
-            const logoUrl = user.logo_url || 'default-logo.png';
+            const logoUrl = user.logo_url || 'assets/vsbil-logo.svg';
             const logos = document.querySelectorAll('.logo');
             logos.forEach(logo => {
                 if (logo) logo.src = logoUrl;
@@ -376,7 +361,7 @@ class ReportsApp {
                 totalRevenue: 0,
                 totalInvoices: 0,
                 avgInvoice: 0,
-                pendingInvoices: 0
+                totalItems: 0
             };
             this.reportsData.clients = {};
             this.reportsData.monthlyData = [];
@@ -387,22 +372,20 @@ class ReportsApp {
         const invoices = this.reportsData.invoices;
         
         let totalRevenue = 0;
-        let totalInvoices = invoices.length;
-        let pendingInvoices = 0;
-        
+        const totalInvoices = invoices.length;
+        const totalItems = invoices.reduce((count, invoice) => count + (invoice.invoice_items?.length || 0), 0);
+
         invoices.forEach(invoice => {
-            totalRevenue += invoice.total || 0;
-            // Assuming all invoices are "pending" since we don't have status field
-            pendingInvoices++;
+            totalRevenue += Number(invoice.total) || 0;
         });
-        
+
         const avgInvoice = totalInvoices > 0 ? totalRevenue / totalInvoices : 0;
-        
+
         this.reportsData.summary = {
             totalRevenue,
             totalInvoices,
             avgInvoice,
-            pendingInvoices
+            totalItems
         };
     }
     
@@ -477,7 +460,7 @@ class ReportsApp {
                             return new Date(year, month - 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
                         }),
                         datasets: [{
-                            label: 'Revenue ($)',
+                            label: 'Revenue (GHS)',
                             data: monthlyData.map(d => d.revenue),
                             borderColor: '#0086ca',
                             backgroundColor: 'rgba(0, 134, 202, 0.1)',
@@ -502,7 +485,7 @@ class ReportsApp {
                                 },
                                 ticks: {
                                     callback: function(value) {
-                                        return '$' + value.toLocaleString();
+                                        return 'GHS ' + value.toLocaleString();
                                     }
                                 }
                             },
@@ -584,19 +567,19 @@ class ReportsApp {
             // Total Revenue
             const revenueDisplay = document.getElementById('totalRevenueDisplay');
             if (revenueDisplay) {
-                revenueDisplay.textContent = `$${summary.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                revenueDisplay.textContent = `GHS ${summary.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
             
-            // Pending Invoices
+            // Invoice Items
             const pendingDisplay = document.getElementById('pendingCountDisplay');
             if (pendingDisplay) {
-                pendingDisplay.textContent = summary.pendingInvoices.toString();
+                pendingDisplay.textContent = (summary.totalItems || 0).toString();
             }
             
             // Average Invoice
             const avgInvoiceDisplay = document.getElementById('avgInvoiceDisplay');
             if (avgInvoiceDisplay) {
-                avgInvoiceDisplay.textContent = `$${summary.avgInvoice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                avgInvoiceDisplay.textContent = `GHS ${summary.avgInvoice.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
             
             // Total Invoices
@@ -615,26 +598,19 @@ class ReportsApp {
     
     updateTrendIndicators() {
         try {
-            // Simplified trend indicators
-            const trendElements = document.querySelectorAll('.summary-card-change');
-            
-            trendElements.forEach((element, index) => {
-                // Use random trends for demo purposes
-                const trends = [
-                    { text: '+12.5% from last period', positive: true },
-                    { text: '-3.2% from last week', positive: false },
-                    { text: '+8.1% change', positive: true },
-                    { text: '+5.3% from last period', positive: true }
-                ];
-                
-                const trend = trends[index] || { text: 'No data', positive: false };
-                
-                element.innerHTML = `<i class="fas fa-arrow-${trend.positive ? 'up' : 'down'}"></i> ${trend.text}`;
-                element.className = `summary-card-change ${trend.positive ? 'positive' : 'negative'}`;
+            const summary = this.reportsData.summary || {};
+            const messages = [
+                'Revenue from your saved invoices',
+                `${summary.totalItems || 0} line items across your invoices`,
+                'Average value of saved invoices',
+                'All invoices visible to this account'
+            ];
+            document.querySelectorAll('.summary-card-change').forEach((element, index) => {
+                element.textContent = messages[index] || 'Based on saved invoice records';
+                element.className = 'summary-card-change';
             });
-            
         } catch (error) {
-            console.error('Error updating trend indicators:', error);
+            console.error('Error updating report descriptions:', error);
         }
     }
     
@@ -659,10 +635,10 @@ class ReportsApp {
                             <td>${this.formatInvoiceNumber(invoice.id)}</td>
                             <td>${this.escapeHtml(invoice.customer_name || 'Unknown Client')}</td>
                             <td>${new Date(invoice.date || invoice.created_at).toISOString().split('T')[0]}</td>
-                            <td>$${(invoice.total || 0).toFixed(2)}</td>
+                            <td>GHS ${(invoice.total || 0).toFixed(2)}</td>
                             <td>
-                                <span class="status-badge status-pending">
-                                    ${this.getStatusText('pending')}
+                                <span class="status-badge status-recorded">
+                                    ${'Recorded'}
                                 </span>
                             </td>
                         </tr>
@@ -689,7 +665,7 @@ class ReportsApp {
                     clientsBody.innerHTML = clients.map(client => `
                         <tr>
                             <td>${this.escapeHtml(client.name)}</td>
-                            <td>$${client.totalSpent.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td>GHS ${client.totalSpent.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td>${client.invoiceCount}</td>
                             <td>${new Date(client.lastInvoice).toISOString().split('T')[0]}</td>
                         </tr>
@@ -988,7 +964,7 @@ class ReportsApp {
                     <div class="summary-grid">
                         <div class="summary-card">
                             <h3>Total Revenue</h3>
-                            <p>$${data.summary.totalRevenue.toLocaleString()}</p>
+                            <p>GHS ${data.summary.totalRevenue.toLocaleString()}</p>
                         </div>
                         <div class="summary-card">
                             <h3>Total Invoices</h3>
@@ -996,11 +972,11 @@ class ReportsApp {
                         </div>
                         <div class="summary-card">
                             <h3>Average Invoice</h3>
-                            <p>$${data.summary.avgInvoice.toFixed(2)}</p>
+                            <p>GHS ${data.summary.avgInvoice.toFixed(2)}</p>
                         </div>
                         <div class="summary-card">
-                            <h3>Pending Invoices</h3>
-                            <p>${data.summary.pendingInvoices}</p>
+                            <h3>Invoice Items</h3>
+                            <p>${data.summary.totalItems}</p>
                         </div>
                     </div>
                 </div>
@@ -1021,7 +997,7 @@ class ReportsApp {
                                 <tr>
                                     <td>${this.escapeHtml(invoice.customer_name || 'Unknown')}</td>
                                     <td>${new Date(invoice.date || invoice.created_at).toLocaleDateString()}</td>
-                                    <td>$${(invoice.total || 0).toFixed(2)}</td>
+                                    <td>GHS ${(invoice.total || 0).toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -1044,7 +1020,7 @@ class ReportsApp {
                             ${data.topClients.map(client => `
                                 <tr>
                                     <td>${this.escapeHtml(client.name)}</td>
-                                    <td>$${client.totalSpent.toLocaleString()}</td>
+                                    <td>GHS ${client.totalSpent.toLocaleString()}</td>
                                     <td>${client.invoiceCount}</td>
                                 </tr>
                             `).join('')}
@@ -1074,7 +1050,7 @@ class ReportsApp {
         csv += `Total Revenue,${data.summary.totalRevenue}\n`;
         csv += `Total Invoices,${data.summary.totalInvoices}\n`;
         csv += `Average Invoice,${data.summary.avgInvoice}\n`;
-        csv += `Pending Invoices,${data.summary.pendingInvoices}\n\n`;
+        csv += `Invoice Items,${data.summary.totalItems}\n\n`;
         
         // Recent invoices
         if (data.recentInvoices.length > 0) {
