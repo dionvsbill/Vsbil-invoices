@@ -344,6 +344,15 @@ paths:
       summary: Create a support ticket
       responses:
         "201": { description: Ticket created }
+  /rest/v1/support_messages:
+    get:
+      summary: Read support messages allowed by the current user's ticket policies
+      responses:
+        "200": { description: Authorized support messages }
+    post:
+      summary: Add a support message where ticket ownership policy permits
+      responses:
+        "201": { description: Support message created }
   /rest/v1/ticket_messages:
     get:
       summary: Read messages for tickets visible to the current user
