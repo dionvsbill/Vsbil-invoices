@@ -27,8 +27,9 @@ jobs:
       - name: Run backend and invoice import tests
         run: npm test
 
-      - name: Verify quantity unit migration
-        run: test -f supabase/migrations/20261222220000_add_invoice_item_quantity_unit.sql
+      - name: Verify application migrations
+        run: |
+          test -f supabase/migrations/20261222220000_add_invoice_item_quantity_unit.sql
           test -f supabase/migrations/20261222221500_extend_contact_submission_fields.sql
 
       - name: Verify RLS migration files
