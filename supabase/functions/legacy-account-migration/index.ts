@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
       return response(409, { error: "That email is already attached to another Vsbil profile. Use a different email or contact support." }, origin);
     }
 
-    const redirectTo = `${SITE_URL}/auth/callback.html?flow=legacy-invite`;
+    const redirectTo = `${SITE_URL}/auth/callback.html`;
     const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
       data: {
