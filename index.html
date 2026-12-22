@@ -2049,8 +2049,9 @@
                 </div>
                 
                 <div class="form-group">
-                    <label for="editProfileExperience" class="form-label">Years of Experience</label>
-                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" value="0">
+                    <label for="editProfileExperience" class="form-label">Starting Years of Experience</label>
+                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" step="1" value="0" inputmode="numeric" aria-describedby="experienceStartHelp">
+                    <small id="experienceStartHelp" class="form-text">Set the number of years you already have. Vsbil will calculate from this starting point and increase your experience automatically over time.</small>
                 </div>
                 
                 <div class="form-group">
