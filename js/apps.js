@@ -5339,8 +5339,7 @@ ${location.email ? 'Email: ' + location.email : ''}
                 const createBtn = document.getElementById('createFirstInvoice');
                 if (createBtn) {
                     createBtn.addEventListener('click', () => {
-                        this.resetInvoiceForm();
-                        window.showModal('invoiceFormSection');
+                        window.showModal('invoiceCreationChoice');
                     });
                 }
                 
