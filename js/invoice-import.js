@@ -1,3 +1,5 @@
+import { supabase } from './supabase.js';
+
 const PDFJS_VERSION = "4.10.38";
 
 export function parseQuantity(value, separateUnit = "") {
@@ -180,6 +182,12 @@ export function attachInvoiceImport(app) {
   document.getElementById("hnewInvoiceBtn")?.addEventListener("click", openChoice);
 
   const manual = document.getElementById("createInvoiceManually");
+  const aiButton = document.getElementById("createInvoiceWithAiBtn");
+  const aiComposer = document.getElementById("aiInvoiceComposer");
+  const aiInstructions = document.getElementById("aiInvoiceInstructions");
+  const aiGenerateButton = document.getElementById("generateAiInvoiceBtn");
+  const aiCancelButton = document.getElementById("cancelAiInvoiceBtn");
+  const aiFeedback = document.getElementById("aiInvoiceFeedback");
   const csvButton = document.getElementById("importInvoiceCsvBtn");
   const pdfButton = document.getElementById("importInvoicePdfBtn");
   const csvInput = document.getElementById("invoiceCsvFile");
@@ -206,6 +214,83 @@ export function attachInvoiceImport(app) {
   };
 
   manual?.addEventListener("click", openManual);
+  aiButton?.addEventListener("click", () => {
+    if (aiComposer) aiComposer.classList.remove("hidden");
+    aiInstructions?.focus();
+    if (aiFeedback) aiFeedback.textContent = "Tell the AI who the invoice is for and list each item with its quantity and unit price. It will ask if any important details are missing.";
+  });
+  aiCancelButton?.addEventListener("click", () => {
+    aiComposer?.classList.add("hidden");
+    if (aiFeedback) aiFeedback.textContent = "";
+  });
+  aiGenerateButton?.addEventListener("click", async () => {
+    const instructions = aiInstructions?.value?.trim() || "";
+    if (instructions.length < 8) {
+      if (aiFeedback) aiFeedback.textContent = "Please describe the customer and the work or items to invoice.";
+      aiInstructions?.focus();
+      return;
+    }
+    if (instructions.length > 4000) {
+      if (aiFeedback) aiFeedback.textContent = "Please keep the instructions under 4,000 characters.";
+      return;
+    }
+
+    const originalLabel = aiGenerateButton.innerHTML;
+    aiGenerateButton.disabled = true;
+    aiGenerateButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing invoice…';
+    if (aiFeedback) aiFeedback.textContent = "Reading your instructions and preparing the invoice details…";
+
+    try {
+      const { data, error } = await supabase.functions.invoke("invoice-assistant", {
+        body: { instructions }
+      });
+      if (error) throw new Error(data?.error || error.message || "The AI invoice service is unavailable.");
+      if (!data || data.error) throw new Error(data?.error || "The AI could not prepare this invoice.");
+
+      if (!data.ready) {
+        if (aiFeedback) aiFeedback.textContent = data.question || "Please add the missing customer, quantity or price details and try again.";
+        return;
+      }
+
+      const invoice = data.invoice || {};
+      const items = Array.isArray(invoice.items) ? invoice.items : [];
+      if (!invoice.customer_name || !items.length) throw new Error("The AI response did not include a customer and invoice items.");
+
+      app.resetInvoiceForm();
+      const setValue = (id, value) => {
+        const field = document.getElementById(id);
+        if (field && value !== undefined && value !== null) field.value = String(value);
+      };
+      setValue("customerName", invoice.customer_name);
+      setValue("customerAddress", invoice.customer_address || "");
+      setValue("invoiceDate", invoice.invoice_date || "");
+      setValue("workmanship", Number(invoice.workmanship || 0));
+      setValue("discount", Number(invoice.discount || 0));
+      setValue("discountType", invoice.discount_type === "fixed" ? "fixed" : "percentage");
+
+      const rows = document.getElementById("itemRows");
+      if (rows) rows.innerHTML = "";
+      items.forEach(item => app.addItemRow({
+        item: item.item,
+        qty: item.qty,
+        qty_unit: item.qty_unit || "",
+        price: item.price
+      }));
+      app.updateAmounts();
+
+      window.hideModal("invoiceCreationChoice");
+      window.showModal("invoiceFormSection");
+      if (aiComposer) aiComposer.classList.add("hidden");
+      if (aiInstructions) aiInstructions.value = "";
+      app.showToast("AI prepared your invoice. Check every detail and total before saving.", "success");
+    } catch (error) {
+      console.error("AI invoice creation failed:", error);
+      if (aiFeedback) aiFeedback.textContent = error.message || "Could not prepare the invoice. Please try again.";
+    } finally {
+      aiGenerateButton.disabled = false;
+      aiGenerateButton.innerHTML = originalLabel;
+    }
+  });
   csvButton?.addEventListener("click", () => openFile(csvInput));
   pdfButton?.addEventListener("click", () => openFile(pdfInput));
 
