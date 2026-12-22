@@ -1,0 +1,207 @@
+const PDFJS_VERSION = "4.10.38";
+
+export function parseQuantity(value, separateUnit = "") {
+  const raw = String(value ?? "").trim();
+  const match = raw.match(/^([+-]?\\d+(?:[.,]\\d+)?)\\s*(.*)$/);
+  if (!match) return { qty: 1, qty_unit: String(separateUnit || raw).trim() };
+  const qty = Number(match[1].replace(",", "."));
+  const embeddedUnit = match[2].trim().replace(/^\\((.*)\\)$/, "$1");
+  return {
+    qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
+    qty_unit: String(separateUnit || embeddedUnit).trim()
+  };
+}
+
+function parseMoney(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw === "-" || raw === "—" || raw.toLowerCase() === "n/a") return 0;
+  const normalized = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\\d{3}(?:\\D|$))/g, "").replace(",", ".");
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+function normalizeHeader(value) {
+  return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function parseCSV(text) {
+  const sample = String(text || "").replace(/^\\uFEFF/, "");
+  const firstLine = sample.split(/\\r?\\n/, 1)[0] || "";
+  const delimiters = [",", ";", "\\t"];
+  const delimiter = delimiters.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < sample.length; i++) {
+    const ch = sample[i];
+    if (ch === '"' && quoted && sample[i + 1] === '"') { cell += '"'; i++; }
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ""; }
+    else if ((ch === "\\n" || ch === "\\r") && !quoted) {
+      if (ch === "\\r" && sample[i + 1] === "\\n") i++;
+      row.push(cell.trim()); cell = "";
+      if (row.some(value => value !== "")) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell.trim());
+  if (row.some(value => value !== "")) rows.push(row);
+  if (rows.length < 2) throw new Error("The CSV file has no item rows. Include a header row and at least one item.");
+
+  const headers = rows[0].map(normalizeHeader);
+  const find = names => headers.findIndex(header => names.includes(header));
+  const itemIndex = find(["item", "description", "itemdescription", "product", "productname", "name"]);
+  const qtyIndex = find(["qty", "quantity", "amount"]);
+  const unitIndex = find(["unit", "units", "quantityunit", "uom"]);
+  const priceIndex = find(["price", "unitprice", "rate", "cost"]);
+  const hasHeaders = itemIndex >= 0 || qtyIndex >= 0 || priceIndex >= 0;
+  const indexes = hasHeaders
+    ? { item: itemIndex >= 0 ? itemIndex : 0, qty: qtyIndex >= 0 ? qtyIndex : 1, unit: unitIndex, price: priceIndex >= 0 ? priceIndex : 2 }
+    : { item: 0, qty: 1, unit: -1, price: 2 };
+  const dataRows = hasHeaders ? rows.slice(1) : rows;
+  return dataRows.map(values => {
+    const item = String(values[indexes.item] || "").trim();
+    const quantity = parseQuantity(values[indexes.qty], indexes.unit >= 0 ? values[indexes.unit] : "");
+    return { item, ...quantity, price: parseMoney(values[indexes.price]) };
+  }).filter(item => item.item);
+}
+
+function lineText(items) {
+  return items.sort((a, b) => a.x - b.x).map(item => item.str).join(" ").replace(/\\s+/g, " ").trim();
+}
+
+function parsePdfTextLines(lines) {
+  const headerLine = lines.find(line => /item|description/i.test(line.text) && /qty|quantity/i.test(line.text) && /price|rate/i.test(line.text));
+  const parsed = [];
+  for (const line of lines) {
+    if (!line.text || /^(?:item|description)\\s+(?:qty|quantity)/i.test(line.text)) continue;
+    let item = "", quantity = "", price = "";
+    if (headerLine && line.columns) {
+      item = line.columns.item || "";
+      quantity = line.columns.qty || "";
+      price = line.columns.price || "";
+    } else {
+      const parts = line.text.split(/\\s{2,}/).map(part => part.trim()).filter(Boolean);
+      if (parts.length >= 3) {
+        item = parts.slice(0, -2).join(" ");
+        quantity = parts[parts.length - 2];
+        price = parts[parts.length - 1];
+      } else {
+        const match = line.text.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s*\\([^)]*\\)|\\s+[A-Za-z]+)?)\\s+(-|(?:GHS\\s*)?[\\d,]+(?:\\.\\d{1,2})?)$/i);
+        if (match) [, item, quantity, price] = match;
+      }
+    }
+    if (!item || !quantity) continue;
+    if (/^(item|description|total|subtotal|workmanship|discount)$/i.test(item.trim())) continue;
+    const parsedQty = parseQuantity(quantity);
+    parsed.push({ item: item.trim(), ...parsedQty, price: parseMoney(price) });
+  }
+  return parsed;
+}
+
+export async function parsePDF(file) {
+  const pdfjs = await import(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.mjs`);
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.mjs`;
+  const buffer = await file.arrayBuffer();
+  const pdf = await pdfjs.getDocument({ data: buffer }).promise;
+  const allLines = [];
+  for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+    const page = await pdf.getPage(pageNo);
+    const content = await page.getTextContent();
+    const groups = new Map();
+    for (const item of content.items) {
+      if (!item.str || !item.str.trim()) continue;
+      const x = item.transform?.[4] || 0;
+      const y = item.transform?.[5] || 0;
+      const key = Math.round(y / 2) * 2;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ str: item.str.trim(), x });
+    }
+    const pageLines = [...groups.entries()].sort((a, b) => b[0] - a[0]).map(([y, items]) => ({ y, items, text: lineText([...items]) }));
+    const header = pageLines.find(line => /item|description/i.test(line.text) && /qty|quantity/i.test(line.text) && /price|rate/i.test(line.text));
+    if (header) {
+      const headerItems = header.items;
+      const findX = pattern => headerItems.find(item => pattern.test(item.str))?.x;
+      const itemX = findX(/item|description/i);
+      const qtyX = findX(/qty|quantity/i);
+      const priceX = findX(/price|rate/i);
+      if ([itemX, qtyX, priceX].every(value => Number.isFinite(value))) {
+        const first = (itemX + qtyX) / 2, second = (qtyX + priceX) / 2;
+        for (const line of pageLines) {
+          if (line === header) continue;
+          const columns = { item: [], qty: [], price: [] };
+          for (const entry of line.items) {
+            const key = entry.x < first ? "item" : entry.x < second ? "qty" : "price";
+            columns[key].push(entry.str);
+          }
+          line.columns = Object.fromEntries(Object.entries(columns).map(([key, values]) => [key, values.join(" ").trim()]));
+        }
+      }
+    }
+    allLines.push(...pageLines);
+  }
+  const result = parsePdfTextLines(allLines);
+  if (!result.length) {
+    throw new Error("No readable item table was found. This may be a scanned PDF. Try a text-based PDF or CSV, or create the rows manually.");
+  }
+  return result;
+}
+
+export function attachInvoiceImport(app) {
+  const manual = document.getElementById("createInvoiceManually");
+  const csvButton = document.getElementById("importInvoiceCsvBtn");
+  const pdfButton = document.getElementById("importInvoicePdfBtn");
+  const csvInput = document.getElementById("invoiceCsvFile");
+  const pdfInput = document.getElementById("invoicePdfFile");
+
+  const openManual = () => {
+    app.resetInvoiceForm();
+    window.hideModal("invoiceCreationChoice");
+    window.showModal("invoiceFormSection");
+  };
+  const openFile = input => {
+    input?.click();
+  };
+  const populate = items => {
+    if (!items.length) throw new Error("No invoice item rows were found in that file.");
+    app.resetInvoiceForm();
+    const body = document.getElementById("itemRows");
+    if (body) body.innerHTML = "";
+    items.forEach(item => app.addItemRow(item));
+    app.updateAmounts();
+    window.hideModal("invoiceCreationChoice");
+    window.showModal("invoiceFormSection");
+    app.showToast(`${items.length} item rows imported. Review quantities and prices before saving.`, "success");
+  };
+
+  manual?.addEventListener("click", openManual);
+  csvButton?.addEventListener("click", () => openFile(csvInput));
+  pdfButton?.addEventListener("click", () => openFile(pdfInput));
+
+  csvInput?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error("CSV files must be smaller than 10 MB.");
+      const rows = parseCSV(await file.text());
+      populate(rows);
+    } catch (error) {
+      app.showToast(error.message || "Could not read this CSV file.", "error");
+    } finally {
+      event.target.value = "";
+    }
+  });
+
+  pdfInput?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error("PDF files must be smaller than 20 MB.");
+      const rows = await parsePDF(file);
+      populate(rows);
+    } catch (error) {
+      app.showToast(error.message || "Could not read this PDF file.", "error");
+    } finally {
+      event.target.value = "";
+    }
+  });
+}
