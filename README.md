@@ -33,3 +33,15 @@ Vsbil provides Privacy, Terms of Service, and Cookie Policy pages. Visitors can 
 ---
 
 Vsbil Invoice — professional invoicing, business management, and portfolio presentation in one place.
+
+
+## AI provider fallback configuration
+
+The Supabase Edge Functions `invoice-assistant` and `support-assistant` try providers in this order:
+
+1. Google Gemini (`GEMINI_API_KEY`, optional `GEMINI_MODEL`)
+2. Groq (`GROQ_API_KEY`, optional `GROQ_MODEL`)
+3. OpenRouter (`OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`; defaults to `openrouter/free`)
+4. Cloudflare Workers AI (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, optional `CLOUDFLARE_MODEL`; defaults to `@cf/meta/llama-3.1-8b-instruct`)
+
+Add provider credentials only as Supabase Edge Function secrets (Supabase Dashboard → Edge Functions → Secrets). Never put API keys in frontend files, GitHub source, or client-side environment variables. OpenRouter's free models have strict request quotas; Cloudflare Workers AI has a daily free Neuron allowance, so neither should be treated as unlimited production capacity. If all providers fail, invoice AI returns a temporary-unavailable response and support safely hands the conversation to the human support queue.
