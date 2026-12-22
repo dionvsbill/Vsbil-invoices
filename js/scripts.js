@@ -1034,7 +1034,7 @@ if (cleanedPhone.length !== 12 || !cleanedPhone.startsWith('233')) {
     const rows = inv.items.map(i => `
       <tr>
         <td>${i.item}</td>
-        <td>${i.qty}</td>
+        <td>${i.qty}${i.qty_unit ? ' ' + i.qty_unit : ''}</td>
         ${hasMeter ? `<td class="meter-td">${i.meter ?? ''}</td>` : ''}
         <td>${i.price.toFixed(2)}</td>
         <td>${parseFloat(i.amount).toFixed(2)}</td>
