@@ -240,6 +240,12 @@ Deno.serve(async (req: Request) => {
     const action = normalizeText(body.action, 40);
     const admin = await isAdmin(user.id);
 
+    if (action === "admin_status") {
+      const { data: adminRecord, error: adminError } = await db.from("vsbil_app_admins").select("role").eq("user_id", user.id).eq("active", true).maybeSingle();
+      if (adminError) throw adminError;
+      return response({ is_admin: !!adminRecord, role: adminRecord?.role ?? null });
+    }
+
     if (action === "bootstrap_admin") {
       const allowedEmail = (Deno.env.get("INITIAL_ADMIN_EMAIL") ?? "").trim().toLowerCase();
       if (!allowedEmail || !user.email || user.email.toLowerCase() !== allowedEmail) {
