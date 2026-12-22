@@ -1797,6 +1797,18 @@
                     <button type="button" id="createInvoiceManually" class="btn-primary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
                         <i class="fas fa-pen-to-square" style="font-size:26px"></i><strong>Create Manually</strong><small>Add items one by one</small>
                     </button>
+                    <button type="button" id="createInvoiceWithAiBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-wand-magic-sparkles" style="font-size:26px"></i><strong>Create with AI</strong><small>Describe the invoice in your own words</small>
+                    </button>
+                </div>
+                <div id="aiInvoiceComposer" class="hidden" style="margin-top:18px;padding:16px;border:1px solid var(--border-color);border-radius:12px">
+                    <label for="aiInvoiceInstructions" style="display:block;font-weight:600;margin-bottom:8px">Describe the invoice</label>
+                    <textarea id="aiInvoiceInstructions" rows="5" maxlength="4000" placeholder="Example: Create an invoice for Kofi Mensah for 12 bags of cement at GH₵95 each and 4 lengths of roofing sheet at GH₵120 each. Add GH₵50 workmanship." style="width:100%;resize:vertical;padding:12px;border:1px solid var(--border-color);border-radius:8px;font:inherit"></textarea>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+                        <button type="button" id="generateAiInvoiceBtn" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Generate invoice</button>
+                        <button type="button" id="cancelAiInvoiceBtn" class="btn-secondary">Back</button>
+                    </div>
+                    <p id="aiInvoiceFeedback" role="status" aria-live="polite" style="font-size:13px;margin:10px 0 0;color:var(--text-light)"></p>
                 </div>
                 <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
                 <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
