@@ -112,6 +112,13 @@ const server = http.createServer((req, res) => {
   setSecurityHeaders(res);
 
   const pathname = new URL(req.url || "/", "http://gateway.local").pathname;
+  // Apply CORS before health routes too, so the browser support page can
+  // verify the live Render service from the approved Vsbil frontend origin.
+  if (!applyCors(req, res)) return sendJson(res, 403, { error: "Origin is not allowed." });
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
+  }
   if (pathname === "/" || pathname === "/healthz" || pathname === "/health") {
     if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Method not allowed." });
     return sendJson(res, 200, {
@@ -120,12 +127,6 @@ const server = http.createServer((req, res) => {
       timestamp: new Date().toISOString(),
       upstream: target.hostname
     });
-  }
-
-  if (!applyCors(req, res)) return sendJson(res, 403, { error: "Origin is not allowed." });
-  if (req.method === "OPTIONS") {
-    res.writeHead(204);
-    return res.end();
   }
   if (!allowedMethods.has(req.method)) return sendJson(res, 405, { error: "Method not allowed." });
   if (!isAllowedPath(pathname)) return sendJson(res, 404, { error: "Unknown backend route." });
