@@ -3766,7 +3766,7 @@
             }
 
             showWebinarSchedule() {
-                this.showToast('Webinar schedule would open here.', 'info');
+                this.showToast('No upcoming webinar sessions are published yet. Contact support to request a walkthrough.', 'info');
             }
 
             showBlog() {
@@ -3774,24 +3774,28 @@
             }
 
             showCertification() {
-                this.showToast('Certification page would open here.', 'info');
+                this.showToast('Certification resources are not currently published. The Help Center and Support team can guide you through the product.', 'info');
             }
 
-            async downloadImportTemplates() {
-                try {
-                    const url = await supportService.getImportTemplateUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('Import templates download is temporarily unavailable.', 'error');
-                }
+            downloadImportTemplates() {
+                const csv = 'ITEM,QTY,PRICE\\n"20mm PVC Conduit (3m)","7 Lengths",""\\n"Saddles clips","25 Pieces",""';
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'vsbil-invoice-import-template.csv';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
             }
 
             downloadMobileApp() {
-                window.open('https://apps.apple.com', '_blank');
+                this.showToast('To install Vsbil on iPhone, open the Share menu in Safari and choose Add to Home Screen.', 'info');
             }
 
             showAPIDocs() {
-                window.open('https://api.vsbil.com/docs', '_blank');
+                window.location.href = './api.html';
             }
 
             async downloadReportTemplates() {
@@ -3821,7 +3825,7 @@
             }
 
             submitFeatureRequest() {
-                this.showToast('Feature request form would open here.', 'info');
+                window.location.href = './contact.html?subject=Feature%20Request';
             }
 
             showSuccessStories() {
