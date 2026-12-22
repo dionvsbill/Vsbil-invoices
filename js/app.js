@@ -722,7 +722,7 @@ class VsbilInvoiceApp {
 
     closeAllModals() {
         try {
-            ['editProfileSection', 'letterheadEditor', 'termsEditorSection', 'colorForm', 'invoiceFormSection', 
+            ['editProfileSection', 'letterheadEditor', 'termsEditorSection', 'colorForm', 'invoiceCreationChoice', 'invoiceFormSection', 
              'showcaseUploadModal', 'manageShowcaseModal', 'editShowcaseModal', 'editProfileDataModal',
              'achievementsModal', 'officeLocationsModal', 'sharePortfolioModal']
                 .forEach(id => window.hideModal(id));
@@ -1472,11 +1472,13 @@ class VsbilInvoiceApp {
     setupModalEventListeners() {
         try {
             // Invoice buttons
-            this.setupButtonListener('newInvoiceBtn', () => {
+            this.setupButtonListener('newInvoiceBtn', (event) => {
+                event?.preventDefault();
                 window.showModal('invoiceCreationChoice');
             });
             
-            this.setupButtonListener('hnewInvoiceBtn', () => {
+            this.setupButtonListener('hnewInvoiceBtn', (event) => {
+                event?.preventDefault();
                 window.showModal('invoiceCreationChoice');
             });
 
