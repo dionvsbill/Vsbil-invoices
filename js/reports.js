@@ -762,11 +762,18 @@ class ReportsApp {
     
     updateReportContent() {
         try {
-            const reportType = this.filters.reportType;
-            
-            // You can customize what sections to show based on report type
-            // For now, all sections are visible for all report types
-            
+            const type = this.filters.reportType || 'overview';
+            const summary = document.querySelector('.report-summary');
+            const charts = document.querySelector('.charts-section');
+            const recentCard = document.getElementById('recentInvoicesTable')?.closest('.table-card');
+            const clientsCard = document.getElementById('topClientsTable')?.closest('.table-card');
+            const tables = document.querySelector('.data-tables');
+
+            if (summary) summary.style.display = 'grid';
+            if (charts) charts.style.display = type === 'invoices' || type === 'clients' ? 'none' : 'grid';
+            if (tables) tables.style.display = type === 'revenue' ? 'none' : 'grid';
+            if (recentCard) recentCard.style.display = type === 'clients' ? 'none' : 'block';
+            if (clientsCard) clientsCard.style.display = type === 'invoices' ? 'none' : 'block';
         } catch (error) {
             console.error('Error updating report content:', error);
         }
