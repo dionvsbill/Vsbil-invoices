@@ -917,7 +917,7 @@ class ReportsApp {
             
             switch(format) {
                 case 'pdf':
-                    message = 'PDF report is being prepared for download...';
+                    message = 'Opening print-ready report...';
                     icon = 'file-pdf';
                     break;
                 case 'excel':
@@ -937,13 +937,14 @@ class ReportsApp {
             
             this.showNotification(message, 'info');
             
-            // Simulate file generation delay
-            setTimeout(() => {
-                // Create and download file
-                this.createExportFile(format);
-                
-                this.showNotification('Report exported successfully! Check your downloads.', 'success');
-            }, 2000);
+            // Start immediately from the user's click so browser downloads and the PDF print window are not blocked.
+            this.createExportFile(format);
+            this.showNotification(
+                format === 'pdf'
+                    ? 'Print-ready report opened. Choose Save as PDF in the print dialog.'
+                    : 'Report export started. Check your downloads.',
+                'success'
+            );
             
         } catch (error) {
             console.error('Error exporting report:', error);
