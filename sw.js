@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vsbil-invoice-v1.0.1-brand-import';
+const CACHE_NAME = 'vsbil-invoice-v1.0.2-dashboard-modal-analytics';
 const urlsToCache = [
     '/',
     '/index.html',
