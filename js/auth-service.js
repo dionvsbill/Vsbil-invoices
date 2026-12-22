@@ -474,7 +474,8 @@ export const authService = {
         // Try to create profile from auth
         const created = await this.createUserProfileFromAuth(authResponse.data.user);
         if (!created) {
-          return { success: true, user: null, message: 'Authenticated but profile missing. Contact support.' };
+          await supabase.auth.signOut();
+          return { success: false, user: null, error: 'Your sign-in was accepted but your Vsbil profile could not be loaded. Please contact support.' };
         }
         try {
           localStorage.setItem('activeUser', JSON.stringify(created));
@@ -497,76 +498,13 @@ export const authService = {
   },
   
   async loginLegacy(identifier, password) {
-    // Keep existing legacy login logic...
-    try {
-      if (!identifier || !password) {
-        return { success: false, error: 'Please enter both identifier and password' };
-      }
-      
-      const identifierLower = String(identifier).trim().toLowerCase();
-      
-      // Try to find user by email, phone, or username
-      const { data: user, error } = await supabase
-        .from('users')
-        .select('*')
-        .or(`email.eq.${identifierLower},phone.eq.${identifierLower},username.eq.${identifierLower}`)
-        .maybeSingle();
-      
-      if (error || !user) {
-        return { success: false, error: 'User not found', requiresSupport: false };
-      }
-      
-      if (user.auth_user_id) {
-        return { success: false, error: 'This is a modern account. Please use the main login page.', requiresSupport: false };
-      }
-      
-      if (user.is_banned || user.status === 'banned') {
-        return { success: false, error: 'Account has been suspended. Please contact support.', requiresSupport: true };
-      }
-      
-      const failedAttempts = user.failed_login_attempts || 0;
-      if (failedAttempts >= 5) {
-        return { success: false, error: 'Too many failed attempts. Account is locked. Please contact support.', requiresSupport: true };
-      }
-      
-      // NOTE: legacy password handling must be replaced with secure hashing in production.
-      const isPasswordCorrect = user.password_hash === password;
-      if (!isPasswordCorrect) {
-        const newAttempts = failedAttempts + 1;
-        try {
-          await supabase.from('users').update({ failed_login_attempts: newAttempts }).eq('id', user.id);
-        } catch (e) {}
-        let errorMessage = `Incorrect password. (${newAttempts}/5 attempts)`;
-        if (newAttempts >= 3) {
-          errorMessage += ' Consider contacting support.';
-          return { success: false, error: errorMessage, requiresSupport: true };
-        }
-        return { success: false, error: errorMessage, requiresSupport: false };
-      }
-      
-      // Successful legacy login
-      try {
-        await supabase.from('users').update({
-          failed_login_attempts: 0,
-          last_login: new Date().toISOString()
-        }).eq('id', user.id);
-      } catch (e) {}
-      
-      try {
-        localStorage.setItem('activeUser', JSON.stringify(user));
-      } catch (e) {}
-      
-      return {
-        success: true,
-        user,
-        isLegacy: true,
-        requiresPasswordChange: user.must_change_password || false,
-        message: 'Legacy login successful!'
-      };
-    } catch (error) {
-      console.error('Legacy login error:', error);
-      return { success: false, error: 'Legacy authentication failed. Please try again or contact support.', requiresSupport: true };
-    }
+    // Legacy credentials are verified only by the server-side migration function.
+    // Never authenticate a private Vsbil session from a localStorage profile.
+    return {
+      success: false,
+      requiresMigration: true,
+      error: 'Legacy accounts must be upgraded using the secure account migration page before accessing invoices.'
+    };
   },
   
   async socialLogin(provider) {
