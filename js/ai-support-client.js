@@ -30,6 +30,11 @@ export const aiSupport = {
     return data || [];
   },
 
+  async listConversations() {
+    const data = await invoke('history');
+    return data.conversations || [];
+  },
+
   async sendMessage(conversationId, message) {
     return invoke('message', { conversation_id: conversationId, message });
   },
