@@ -1138,7 +1138,7 @@
 <body>
     <header>
         <div class="brand">
-            <button id="toggleSidebar" onclick="openMenu()">
+            <button id="toggleSidebar" type="button" aria-label="Toggle admin menu">
                 ☰ <span class="counter" id="total-pending-requests-count"></span>
             </button>
             <img id="adminLogo" src="assets/vsbil-logo.svg" alt="Admin Logo" onerror="this.src='assets/vsbil-logo.svg'" />
@@ -1367,15 +1367,6 @@
     <script type="module" src="js/chat/all-counter.js"></script>
     
     <script>
-        // Menu functions
-        window.openMenu = () => {
-            document.getElementById('sidebar').classList.add('open');
-        };
-
-        window.closeMenu = () => {
-            document.getElementById('sidebar').classList.remove('open');
-        };
-
         // Set filter function
         window.setFilter = (filter) => {
             const filterMap = {
@@ -1408,15 +1399,6 @@
                 cb.checked = selectAll.checked;
             });
             updateBulkActions();
-        };
-
-        // Mark all notifications as read
-        window.markAllNotificationsRead = () => {
-            document.querySelectorAll('.notification-item.unread').forEach(item => {
-                item.classList.remove('unread');
-                item.classList.add('read');
-            });
-            document.getElementById('indexUnreadBadge').textContent = '0';
         };
 
         // Session storage for last visited
