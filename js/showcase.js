@@ -2410,7 +2410,7 @@ class ShowcaseClientView {
             }
             
             if (statExperience) {
-                const experienceYears = this.currentUser?.experience_years || this.showcaseData?.experience_years || 0;
+                const experienceYears = this.currentUser?.experience_years ?? this.showcaseData?.experience_years ?? 0;
                 statExperience.textContent = experienceYears;
             }
             
@@ -3655,8 +3655,9 @@ class ShowcaseClientView {
                         </div>
                         
                         <div class="form-group">
-                            <label class="form-label">Years of Experience</label>
-                            <input type="number" class="form-input" id="experienceYears" value="${this.currentUser?.experience_years || 1}" min="1">
+                            <label class="form-label">Starting Years of Experience</label>
+                            <input type="number" class="form-input" id="experienceYears" value="${this.currentUser?.experience_years ?? 0}" min="0" max="50" step="1" inputmode="numeric">
+                            <small class="form-hint">Set your current experience. The portfolio will count forward from this baseline automatically.</small>
                         </div>
                         
                         <div class="form-group">
