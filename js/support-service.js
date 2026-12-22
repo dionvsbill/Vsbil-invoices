@@ -13,9 +13,32 @@ class SupportService {
     }
 
     async init() {
-        // Verify user authentication
-        if (!this.uid) {
-            throw new Error('User not authenticated');
+        // Verify a real Supabase Auth session before assigning a private support identity.
+        try {
+            const { data: { user }, error } = await supabase.auth.getUser();
+            if (error || !user) {
+                this.activeUser = null;
+                this.uid = null;
+                return false;
+            }
+            const { data: profile, error: profileError } = await supabase
+                .from('users')
+                .select('id, auth_user_id, full_name, email, phone, logo_url, is_banned, is_deleted')
+                .eq('auth_user_id', user.id)
+                .maybeSingle();
+            if (profileError || !profile || profile.is_banned || profile.is_deleted) {
+                this.activeUser = null;
+                this.uid = null;
+                return false;
+            }
+            this.activeUser = profile;
+            this.uid = profile.id;
+            return true;
+        } catch (error) {
+            console.error('Support authentication check failed:', error);
+            this.activeUser = null;
+            this.uid = null;
+            return false;
         }
     }
 
