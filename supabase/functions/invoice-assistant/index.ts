@@ -127,6 +127,138 @@ async function callGroq(instructions: string) {
   return normalizeInvoice(parseJson(raw));
 }
 
+const reviewPrompt = [
+  "You are the proofreading assistant for Vsbil invoices.",
+  "Proofread only the invoice item descriptions supplied. Identify clear spelling mistakes and obvious grammar/wording errors that affect readability.",
+  "Do not change customer names, brands, product models, measurements, quantities, units, prices, trade terms, or local Ghanaian wording unless there is an unmistakable typo.",
+  "Do not rewrite descriptions for style. Preserve their meaning exactly. If uncertain, return no correction.",
+  "Return only JSON: {corrections:[{index:number,original:string,correction:string,reason:string}]}. Index is the zero-based item position.",
+].join("\n");
+
+function calculateInvoiceCheck(invoice: Record<string, unknown>) {
+  const rawItems = Array.isArray(invoice.items) ? invoice.items.slice(0, 40) : [];
+  const meterEnabled = invoice.meter_enabled === true && invoice.furniture !== true;
+  const issues: string[] = [];
+  let subtotal = 0;
+  const lines = rawItems.map((entry, index) => {
+    const item = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
+    const description = text(item.description, 180);
+    const qty = Number(item.qty);
+    const unitPrice = Number(item.unit_price);
+    const meter = Number(item.meter ?? 1);
+    if (!description) issues.push(`Item ${index + 1} is missing a description.`);
+    if (!Number.isFinite(qty) || qty <= 0) issues.push(`Item ${index + 1} has an invalid quantity.`);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) issues.push(`Item ${index + 1} has an invalid unit price.`);
+    if (meterEnabled && (!Number.isFinite(meter) || meter <= 0)) issues.push(`Item ${index + 1} has an invalid meter value.`);
+    const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
+    const safePrice = Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0;
+    const safeMeter = meterEnabled && Number.isFinite(meter) && meter > 0 ? meter : 1;
+    const calculatedAmount = safeQty * safePrice * (meterEnabled ? safeMeter : 1);
+    subtotal += calculatedAmount;
+    const displayedAmount = Number(item.displayed_amount);
+    if (Number.isFinite(displayedAmount) && Math.abs(displayedAmount - calculatedAmount) > 0.011) {
+      issues.push(`Item ${index + 1} displayed amount differs from the independently calculated amount.`);
+    }
+    return {
+      index,
+      description,
+      qty: safeQty,
+      qty_unit: text(item.qty_unit, 32),
+      unit_price: safePrice,
+      meter: safeMeter,
+      calculated_amount: Number(calculatedAmount.toFixed(2)),
+    };
+  });
+  const workmanshipRaw = Number(invoice.workmanship ?? 0);
+  const workmanship = Number.isFinite(workmanshipRaw) && workmanshipRaw >= 0 ? workmanshipRaw : 0;
+  const discountRaw = Number(invoice.discount ?? 0);
+  const discount = Number.isFinite(discountRaw) && discountRaw >= 0 ? discountRaw : 0;
+  const beforeDiscount = subtotal + workmanship;
+  const discountType = invoice.discount_type === "fixed" ? "fixed" : "percentage";
+  const discountAmount = discountType === "percentage"
+    ? beforeDiscount * (Math.min(discount, 100) / 100)
+    : Math.min(discount, beforeDiscount);
+  const calculatedTotal = Math.max(0, beforeDiscount - discountAmount);
+  const displayedTotal = Number(invoice.displayed_total);
+  if (Number.isFinite(displayedTotal) && Math.abs(displayedTotal - calculatedTotal) > 0.011) {
+    issues.push("The displayed grand total differs from the independently calculated total.");
+  }
+  return {
+    matches: issues.length === 0,
+    issues,
+    lines,
+    subtotal: Number(subtotal.toFixed(2)),
+    workmanship: Number(workmanship.toFixed(2)),
+    discount_amount: Number(discountAmount.toFixed(2)),
+    calculated_total: Number(calculatedTotal.toFixed(2)),
+    displayed_total: Number.isFinite(displayedTotal) ? Number(displayedTotal.toFixed(2)) : 0,
+  };
+}
+
+function normalizeCorrections(raw: Record<string, unknown>, descriptions: string[]) {
+  const entries = Array.isArray(raw.corrections) ? raw.corrections : [];
+  return entries.slice(0, 40).flatMap(entry => {
+    if (!entry || typeof entry !== "object") return [];
+    const item = entry as Record<string, unknown>;
+    const index = Number(item.index);
+    const original = text(item.original, 180);
+    const correction = text(item.correction, 180);
+    if (!Number.isInteger(index) || index < 0 || index >= descriptions.length) return [];
+    if (original !== descriptions[index] || !correction || correction === original) return [];
+    return [{ index, original, correction, reason: text(item.reason, 120) }];
+  });
+}
+
+async function callGeminiReview(descriptions: string[]) {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new Error("Gemini is not configured.");
+  const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash-lite";
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: reviewPrompt }] },
+        contents: [{ role: "user", parts: [{ text: JSON.stringify(descriptions.map((description, index) => ({ index, description }))) }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 900, responseMimeType: "application/json" },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`Gemini proofreading failed (${res.status}).`);
+  const result = await res.json();
+  const raw = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
+  if (!raw) throw new Error("Gemini returned an empty proofreading response.");
+  return normalizeCorrections(parseJson(raw), descriptions);
+}
+
+async function callGroqReview(descriptions: string[]) {
+  const key = Deno.env.get("GROQ_API_KEY");
+  if (!key) throw new Error("Groq is not configured.");
+  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: reviewPrompt },
+        { role: "user", content: JSON.stringify(descriptions.map((description, index) => ({ index, description }))) },
+      ],
+      temperature: 0.1,
+      max_tokens: 900,
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!res.ok) throw new Error(`Groq proofreading failed (${res.status}).`);
+  const result = await res.json();
+  const raw = result?.choices?.[0]?.message?.content ?? "";
+  if (!raw) throw new Error("Groq returned an empty proofreading response.");
+  return normalizeCorrections(parseJson(raw), descriptions);
+}
+
 const systemPrompt = [
   "You are Vsbil Invoice's invoice-preparation assistant.",
   "Turn the user's natural-language instructions into structured invoice fields. Do not create or save the invoice.",
@@ -150,6 +282,35 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return json({ error: "Your session has expired. Please sign in again." }, 401);
 
     const body = await req.json().catch(() => ({}));
+    if (body.mode === "review") {
+      const invoice = body.invoice && typeof body.invoice === "object" ? body.invoice as Record<string, unknown> : {};
+      const rawItems = Array.isArray(invoice.items) ? invoice.items.slice(0, 40) : [];
+      if (!rawItems.length) return json({ error: "Add at least one invoice item before checking." }, 400);
+      const calculation = calculateInvoiceCheck(invoice);
+      const descriptions = calculation.lines.map(line => line.description);
+      let corrections: ReturnType<typeof normalizeCorrections> = [];
+      let proofreadingAvailable = true;
+      let proofreadingMessage = "";
+      try {
+        corrections = await callGeminiReview(descriptions);
+      } catch (geminiError) {
+        console.warn("Gemini proofreading unavailable; trying Groq.", geminiError);
+        try {
+          corrections = await callGroqReview(descriptions);
+        } catch (groqError) {
+          console.error("Both proofreading providers failed.", groqError);
+          proofreadingAvailable = false;
+          proofreadingMessage = "Arithmetic was checked, but spelling review is temporarily unavailable.";
+        }
+      }
+      return json({
+        calculation,
+        corrections,
+        proofreading_available: proofreadingAvailable,
+        proofreading_message: proofreadingMessage,
+      });
+    }
+
     const instructions = text(body.instructions, 4000);
     if (instructions.length < 8) return json({ error: "Please provide more detail about the invoice." }, 400);
     if (instructions.length > 4000) return json({ error: "Instructions are too long." }, 400);
