@@ -49,7 +49,7 @@ Unknown paths are rejected. CORS is restricted to the configured origins. API re
 
 ## Frontend cutover
 
-After the Render service has a confirmed URL and passes health and API checks, update the Supabase client base URL in `js/supabase.js` to the Render service URL. Keep the existing public anon key. The Supabase redirect URLs must continue to include the Netlify site URL.
+The Render gateway is deployed at `https://vsbil-backend.onrender.com`. The `js/supabase.js` client base URL has been updated on this branch to use that gateway while retaining the existing public anon key. The currently published Netlify deploy is a manual deploy with no Git branch attached, so it still needs a fresh publish of this branch's frontend file before browser traffic will use the gateway. Keep the Supabase redirect URLs configured for `https://vsbil.netlify.app`.
 
 ## Important free-plan limitation
 
