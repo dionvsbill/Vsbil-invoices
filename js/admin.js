@@ -87,22 +87,15 @@ function initializeUI() {
     const notificationBtn = document.getElementById('openMessagesBtn');
     const notificationPanel = document.getElementById('notificationPanel');
 
-    // Load sidebar state
+    // Keep desktop collapse and mobile slide-in state in sync.
     const savedState = localStorage.getItem('sidebarState');
-    if (savedState === 'open') {
-        sidebar?.classList.remove('collapsed');
-        mainContent?.classList.remove('full');
-    } else {
-        sidebar?.classList.add('collapsed');
-        mainContent?.classList.add('full');
-    }
-
-    // Sidebar toggle
+    setSidebarOpen(savedState === 'open', false);
     toggleBtn?.addEventListener('click', () => {
-        sidebar?.classList.toggle('collapsed');
-        mainContent?.classList.toggle('full');
-        const isOpen = !sidebar?.classList.contains('collapsed');
-        localStorage.setItem('sidebarState', isOpen ? 'open' : 'closed');
+        const mobile = window.matchMedia('(max-width: 768px)').matches;
+        const isOpen = mobile
+            ? sidebar?.classList.contains('open')
+            : !sidebar?.classList.contains('collapsed');
+        setSidebarOpen(!isOpen);
     });
 
     // Dark mode
@@ -193,22 +186,25 @@ async function loadCounters() {
             resetCounter.style.display = resetCount > 0 ? 'inline-block' : 'none';
         }
 
-        // Support requests
-        const { count: supportCount } = await supabase
-            .from('support_requests')
-            .select('*', { count: 'exact', head: true })
-            .eq('status', 'pending');
+        const admin = JSON.parse(localStorage.getItem('adminUser') || 'null');
+        // The live support inbox is stored in support_tickets; support_requests was never a table.
+        const { count: supportCount, error: supportError } = await supabase
+            .from('support_tickets')
+            .select('id', { count: 'exact', head: true })
+            .in('status', ['open', 'pending', 'in_progress', 'waiting_admin']);
+        if (supportError) throw supportError;
+
+        const { count: unreadCount, error: unreadError } = await supabase
+            .from('user_admin_chat')
+            .select('id', { count: 'exact', head: true })
+            .eq('receiver_id', admin?.id || '00000000-0000-0000-0000-000000000000')
+            .eq('is_read', false);
+        if (unreadError) throw unreadError;
 
         const totalPending = document.getElementById('total-pending-requests-count');
         if (totalPending) {
-            totalPending.textContent = (banCount || 0) + (resetCount || 0) + (supportCount || 0);
+            totalPending.textContent = (banCount || 0) + (resetCount || 0) + (supportCount || 0) + (unreadCount || 0);
         }
-
-        // Admin unread messages
-        const { count: unreadCount } = await supabase
-            .from('admin_messages')
-            .select('*', { count: 'exact', head: true })
-            .eq('read', false);
 
         const adminUnread = document.getElementById('adminUnreadBadge');
         if (adminUnread) {
@@ -228,38 +224,48 @@ async function loadCounters() {
     }
 }
 
-// Load notifications
+// Load unread user-to-admin messages for the notification dropdown.
+// The previous code queried admin_notifications, a table that does not exist.
 async function loadNotifications() {
     const notificationList = document.getElementById('notificationList');
     if (!notificationList) return;
+    const admin = JSON.parse(localStorage.getItem('adminUser') || 'null');
+    if (!admin?.id) {
+        notificationList.innerHTML = '<li style="padding:1rem;text-align:center;color:#dc3545;">Admin session not found. Please sign in again.</li>';
+        return;
+    }
 
+    notificationList.innerHTML = '<li style="padding:1rem;text-align:center;color:#666;">Loading messages…</li>';
     try {
         const { data: notifications, error } = await supabase
-            .from('admin_notifications')
-            .select('*')
+            .from('user_admin_chat')
+            .select('id, sender_id, message, created_at, timestamp, is_read')
+            .eq('receiver_id', admin.id)
+            .eq('is_read', false)
             .order('created_at', { ascending: false })
             .limit(10);
-
         if (error) throw error;
 
         if (!notifications?.length) {
-            notificationList.innerHTML = '<li style="padding: 1rem; text-align: center; color: #666;">No new notifications</li>';
+            notificationList.innerHTML = '<li style="padding:1rem;text-align:center;color:#666;">You’re all caught up. No unread messages.</li>';
             return;
         }
 
-        notificationList.innerHTML = notifications.map(notif => `
-            <li class="notification-item ${notif.read ? 'read' : 'unread'}" data-id="${notif.id}">
-                <div class="notification-content" onclick="markNotificationRead('${notif.id}')">
-                    <strong>${escapeHtml(notif.title)}</strong>
-                    <p>${escapeHtml(notif.message)}</p>
-                    <small>${new Date(notif.created_at).toLocaleString()}</small>
-                </div>
-            </li>
-        `).join('');
-
+        notificationList.innerHTML = notifications.map(notif => {
+            const sender = String(notif.sender_id || 'user').slice(0, 8);
+            const createdAt = notif.created_at || notif.timestamp;
+            return `
+                <li class="notification-item unread" data-id="${escapeHtml(notif.id)}">
+                    <div class="notification-content" role="button" tabindex="0" onclick="markNotificationRead('${escapeHtml(notif.id)}')">
+                        <strong>New message from user ${escapeHtml(sender)}</strong>
+                        <p>${escapeHtml(notif.message || 'You received a new message.')}</p>
+                        <small>${createdAt ? new Date(createdAt).toLocaleString() : 'Just now'}</small>
+                    </div>
+                </li>`;
+        }).join('');
     } catch (error) {
-        console.error('Failed to load notifications:', error);
-        notificationList.innerHTML = '<li style="padding: 1rem; text-align: center; color: #dc3545;">Failed to load notifications</li>';
+        console.error('Failed to load admin notifications:', error);
+        notificationList.innerHTML = '<li style="padding:1rem;text-align:center;color:#dc3545;">Could not load messages. Check your admin session and connection.</li>';
     }
 }
 
@@ -314,24 +320,40 @@ function setupRealtimeSubscriptions() {
         .subscribe();
 }
 
-// Mark notification as read
+// Mark an unread admin chat message as read.
 window.markNotificationRead = async (id) => {
     try {
-        await supabase
-            .from('admin_notifications')
-            .update({ read: true })
+        const { error } = await supabase
+            .from('user_admin_chat')
+            .update({ is_read: true })
             .eq('id', id);
-
+        if (error) throw error;
         const item = document.querySelector(`.notification-item[data-id="${id}"]`);
-        if (item) {
-            item.classList.remove('unread');
-            item.classList.add('read');
+        item?.remove();
+        if (!document.querySelector('#notificationList .notification-item')) {
+            document.getElementById('notificationList').innerHTML = '<li style="padding:1rem;text-align:center;color:#666;">You’re all caught up. No unread messages.</li>';
         }
-
         await loadCounters();
-
     } catch (error) {
-        console.error('Failed to mark notification as read:', error);
+        console.error('Failed to mark message as read:', error);
+        showToast('Could not mark message as read', 'error');
+    }
+};
+
+window.markAllNotificationsRead = async () => {
+    const admin = JSON.parse(localStorage.getItem('adminUser') || 'null');
+    if (!admin?.id) return;
+    try {
+        const { error } = await supabase
+            .from('user_admin_chat')
+            .update({ is_read: true })
+            .eq('receiver_id', admin.id)
+            .eq('is_read', false);
+        if (error) throw error;
+        await Promise.all([loadNotifications(), loadCounters()]);
+    } catch (error) {
+        console.error('Failed to mark all messages as read:', error);
+        showToast('Could not mark messages as read', 'error');
     }
 };
 
@@ -359,24 +381,19 @@ function showToast(message, type = 'info') {
 // Export for use in other modules
 export { showToast, closeAllModals, loadCounters };
 
-// Menu functions
-window.openMenu = () => {
+// One sidebar state controller for desktop and mobile layouts.
+function setSidebarOpen(open, persist = true) {
     const sidebar = document.getElementById('sidebar');
-    if (sidebar) {
-        sidebar.classList.remove('collapsed');
-        document.getElementById('mainContent')?.classList.remove('full');
-        localStorage.setItem('sidebarState', 'open');
-    }
-};
+    const mainContent = document.getElementById('mainContent');
+    if (!sidebar) return;
+    sidebar.classList.toggle('collapsed', !open);
+    sidebar.classList.toggle('open', open);
+    mainContent?.classList.toggle('full', !open);
+    if (persist) localStorage.setItem('sidebarState', open ? 'open' : 'closed');
+}
 
-window.closeMenu = () => {
-    const sidebar = document.getElementById('sidebar');
-    if (sidebar) {
-        sidebar.classList.add('collapsed');
-        document.getElementById('mainContent')?.classList.add('full');
-        localStorage.setItem('sidebarState', 'closed');
-    }
-};
+window.openMenu = () => setSidebarOpen(true);
+window.closeMenu = () => setSidebarOpen(false);
 
 // Escape HTML
 function escapeHtml(text) {
