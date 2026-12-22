@@ -91,4 +91,6 @@ The active dashboard entry point is `js/apps.js`. New Invoice opens a choice dia
 
 Invoice line quantities remain numeric for calculations, with the display unit stored separately in `invoice_items.qty_unit` (for example `7 Lengths`, `25 Pieces`, or `3 doubles`). The additive migration is `20261222220000_add_invoice_item_quantity_unit.sql`; existing rows receive an empty unit by default.
 
+The Contact page writes submissions to the protected `contact_submissions` table with optional phone and newsletter preference fields; it no longer simulates a successful submission. The additive migration is `20261222221500_extend_contact_submission_fields.sql`.
+
 API documentation is published at `/api.html`, with an OpenAPI 3.1 specification at `/openapi.yaml`. The production API base is `https://vsbil-backend.onrender.com`. Integrations authenticate as the Vsbil user with Supabase Auth access tokens and remain subject to Row Level Security. The public publishable/anon key is not a secret; never expose a service-role key. Browser integrations from other domains require their exact origin to be added to Render's `ALLOWED_ORIGINS`.
