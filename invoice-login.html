@@ -443,153 +443,17 @@
       return { isValid, username, password };
     }
 
-    // Find user by username or phone
-    async function findUser(identifier) {
-      try {
-        console.log('Looking up user by identifier:', identifier);
-        
-        // Check if identifier looks like a phone number
-        const cleanIdentifier = identifier.replace(/\D/g, '');
-        const isPhone = cleanIdentifier.length >= 9;
-        
-        let query = supabase.from('users').select('*');
-        
-        if (isPhone) {
-          // Format phone number for query
-          let phoneToSearch = cleanIdentifier;
-          if (cleanIdentifier.startsWith('0')) {
-            phoneToSearch = '233' + cleanIdentifier.slice(1);
-          } else if (cleanIdentifier.startsWith('233')) {
-            phoneToSearch = cleanIdentifier;
-          }
-          
-          console.log('Searching by phone:', phoneToSearch);
-          query = query.eq('phone', phoneToSearch);
-        } else {
-          // Search by username (case insensitive)
-          console.log('Searching by username:', identifier.toLowerCase());
-          query = query.eq('username', identifier.toLowerCase());
-        }
-        
-        const { data: user, error } = await query.maybeSingle();
-        
-        if (error) {
-          console.error('Database lookup error:', error);
-          return null;
-        }
-        
-        console.log('User found:', user ? 'Yes' : 'No');
-        return user;
-        
-      } catch (error) {
-        console.error('Find user error:', error);
-        return null;
-      }
-    }
-
-    // Password comparison function
-    async function comparePassword(input, storedHash) {
-      // Temporary: assuming storedHash might be plaintext for legacy users
-      // In production, use proper password hashing
-      return input === storedHash;
-    }
-
-    // Form submission
-    loginForm.addEventListener('submit', async (e) => {
+    // This page no longer authenticates from a cached legacy profile.
+    // Use the secure main login or the server-verified account upgrade flow.
+    loginForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      
-      const { isValid, username, password } = validateForm();
-      if (!isValid) return;
-
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
-
-      try {
-        // Find user in database
-        const user = await findUser(username);
-        
-        if (!user) {
-          throw new Error('Username or phone number not found');
-        }
-
-        // Check if user is banned
-        if (user.is_banned || user.status === 'banned') {
-          throw new Error('Account has been suspended. Please contact support.');
-        }
-
-        // Check if user is a legacy user (no auth_user_id)
-        if (!user.auth_user_id && !user.password_hash) {
-          throw new Error('Account needs upgrade. Please use the main login page.');
-        }
-
-        // Get failed login attempts
-        const failedAttempts = user.failed_login_attempts || 0;
-        
-        // Check if password is correct
-        const isPasswordCorrect = user.password_hash 
-          ? await comparePassword(password, user.password_hash)
-          : false;
-
-        if (!isPasswordCorrect) {
-          // Update failed attempts
-          const newAttempts = failedAttempts + 1;
-          await supabase
-            .from('users')
-            .update({ failed_login_attempts: newAttempts })
-            .eq('id', user.id);
-
-          if (newAttempts >= 5) {
-            throw new Error('Too many incorrect attempts. Please contact support to reset your password.');
-          } else if (newAttempts >= 3) {
-            showError(`Incorrect password. (${newAttempts}/5 attempts). Consider contacting support.`);
-            supportLink.style.display = 'block';
-            throw new Error('');
-          } else {
-            throw new Error(`Incorrect password. (${newAttempts}/5 attempts)`);
-          }
-        }
-
-        // Reset failed attempts on successful login
-        await supabase
-          .from('users')
-          .update({ 
-            failed_login_attempts: 0,
-            last_login: new Date().toISOString()
-          })
-          .eq('id', user.id);
-
-        // Check if user needs to change password
-        if (user.must_change_password) {
-          localStorage.setItem('tempUser', JSON.stringify(user));
-          window.location.href = './set-password.html';
-          return;
-        }
-
-        // Store user in localStorage
-        localStorage.setItem('activeUser', JSON.stringify(user));
-
-        // Show success and redirect
-        submitBtn.innerHTML = '<i class="fas fa-check"></i> Success!';
-        showSuccess('Login successful! Redirecting...');
-
-        setTimeout(() => {
-          window.location.href = `./user.html?uid=${user.id}`;
-        }, 1000);
-
-      } catch (error) {
-        console.error('Login error:', error);
-        
-        if (error.message) {
-          showError(error.message);
-        }
-        
-        // Shake form for visual feedback
-        loginForm.classList.add('shake');
-        setTimeout(() => loginForm.classList.remove('shake'), 500);
-        
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i><span>Login to View Invoices</span>';
+      const identifier = usernameInput.value.trim();
+      if (!identifier) {
+        showError('Enter your username or phone number.');
+        return;
       }
+      localStorage.setItem('vsbil-legacy-migration-identifier', identifier);
+      window.location.href = './migrate-account.html';
     });
 
     // Add Font Awesome icons
