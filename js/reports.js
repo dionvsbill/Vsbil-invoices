@@ -434,25 +434,78 @@ class ReportsApp {
         });
     }
 
-    calculateSummaryStats() {
-        const invoices = this.getFilteredInvoices();
-        
-        let totalRevenue = 0;
-        const totalInvoices = invoices.length;
-        const totalItems = invoices.reduce((count, invoice) => count + (invoice.invoice_items?.length || 0), 0);
-
-        invoices.forEach(invoice => {
-            totalRevenue += Number(invoice.total) || 0;
-        });
-
-        const avgInvoice = totalInvoices > 0 ? totalRevenue / totalInvoices : 0;
-
-        this.reportsData.summary = {
-            totalRevenue,
-            totalInvoices,
-            avgInvoice,
-            totalItems
+    getPreviousPeriodInvoices() {
+        const parseLocalDate = value => {
+            if (!value) return null;
+            const raw = String(value).slice(0, 10);
+            const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const date = match
+                ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+                : new Date(value);
+            return Number.isNaN(date.getTime())
+                ? null
+                : new Date(date.getFullYear(), date.getMonth(), date.getDate());
         };
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let start = null;
+        let endExclusive = new Date(today);
+        endExclusive.setDate(endExclusive.getDate() + 1);
+
+        switch (this.filters.dateRange || 'week') {
+            case 'today':
+                start = new Date(today);
+                break;
+            case 'week':
+                start = new Date(today);
+                start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+                break;
+            case 'month':
+                start = new Date(today.getFullYear(), today.getMonth(), 1);
+                break;
+            case 'quarter':
+                start = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1);
+                break;
+            case 'year':
+                start = new Date(today.getFullYear(), 0, 1);
+                break;
+            case 'custom':
+                start = parseLocalDate(this.filters.startDate);
+                const customEnd = parseLocalDate(this.filters.endDate);
+                if (!start || !customEnd || customEnd < start) return [];
+                endExclusive = new Date(customEnd);
+                endExclusive.setDate(endExclusive.getDate() + 1);
+                break;
+            default:
+                return [];
+        }
+
+        const durationDays = Math.max(1, Math.round((endExclusive - start) / 86400000));
+        const previousStart = new Date(start);
+        previousStart.setDate(previousStart.getDate() - durationDays);
+        const previousEnd = new Date(start);
+
+        return (this.reportsData.invoices || []).filter(invoice => {
+            const date = parseLocalDate(invoice.date || invoice.created_at);
+            return date && date >= previousStart && date < previousEnd;
+        });
+    }
+
+    calculateSummaryStats() {
+        const summarize = invoices => {
+            const totalInvoices = invoices.length;
+            const totalRevenue = invoices.reduce((sum, invoice) => sum + (Number(invoice.total) || 0), 0);
+            const totalItems = invoices.reduce((count, invoice) => count + (invoice.invoice_items?.length || 0), 0);
+            return {
+                totalRevenue,
+                totalInvoices,
+                avgInvoice: totalInvoices ? totalRevenue / totalInvoices : 0,
+                totalItems
+            };
+        };
+
+        this.reportsData.summary = summarize(this.getFilteredInvoices());
+        this.reportsData.previousSummary = summarize(this.getPreviousPeriodInvoices());
     }
     
     calculateClientData() {
@@ -664,19 +717,38 @@ class ReportsApp {
     
     updateTrendIndicators() {
         try {
-            const summary = this.reportsData.summary || {};
-            const messages = [
-                'Revenue from your saved invoices',
-                `${summary.totalItems || 0} line items across your invoices`,
-                'Average value of saved invoices',
-                'All invoices visible to this account'
+            const current = this.reportsData.summary || {};
+            const previous = this.reportsData.previousSummary || {};
+            const metrics = [
+                { value: Number(current.totalRevenue) || 0, previous: Number(previous.totalRevenue) || 0 },
+                { value: Number(current.totalItems) || 0, previous: Number(previous.totalItems) || 0 },
+                { value: Number(current.avgInvoice) || 0, previous: Number(previous.avgInvoice) || 0 },
+                { value: Number(current.totalInvoices) || 0, previous: Number(previous.totalInvoices) || 0 }
             ];
+
             document.querySelectorAll('.summary-card-change').forEach((element, index) => {
-                element.textContent = messages[index] || 'Based on saved invoice records';
+                const metric = metrics[index];
+                if (!metric) return;
+                const { value, previous: prior } = metric;
                 element.className = 'summary-card-change';
+
+                if (prior === 0) {
+                    element.textContent = value > 0
+                        ? 'New in this period · no previous baseline'
+                        : '0% change vs previous period';
+                    if (value > 0) element.classList.add('positive');
+                    return;
+                }
+
+                const percent = ((value - prior) / prior) * 100;
+                const rounded = Math.abs(percent).toFixed(1);
+                const direction = percent > 0 ? '↑' : percent < 0 ? '↓' : '→';
+                element.textContent = `${direction} ${rounded}% vs previous period`;
+                if (percent > 0) element.classList.add('positive');
+                if (percent < 0) element.classList.add('negative');
             });
         } catch (error) {
-            console.error('Error updating report descriptions:', error);
+            console.error('Error calculating report period comparisons:', error);
         }
     }
     
