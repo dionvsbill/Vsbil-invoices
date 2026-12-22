@@ -155,6 +155,30 @@ export async function parsePDF(file) {
 }
 
 export function attachInvoiceImport(app) {
+  const openChoice = event => {
+    event?.preventDefault();
+    const modal = document.getElementById("invoiceCreationChoice");
+    if (!modal) {
+      app.showToast("The invoice creation window is missing. Please refresh the page.", "error");
+      return;
+    }
+    // Do not depend on a later dashboard initialization callback to reveal the modal.
+    document.querySelectorAll(".modal.show").forEach(other => {
+      if (other !== modal) {
+        other.classList.remove("show");
+        other.classList.add("hidden");
+      }
+    });
+    modal.classList.remove("hidden");
+    requestAnimationFrame(() => modal.classList.add("show"));
+    document.body.style.overflow = "hidden";
+  };
+
+  // Attach at module startup so both dashboard entry points work even if
+  // the async profile/statistics initialization is still completing.
+  document.getElementById("newInvoiceBtn")?.addEventListener("click", openChoice);
+  document.getElementById("hnewInvoiceBtn")?.addEventListener("click", openChoice);
+
   const manual = document.getElementById("createInvoiceManually");
   const csvButton = document.getElementById("importInvoiceCsvBtn");
   const pdfButton = document.getElementById("importInvoicePdfBtn");
