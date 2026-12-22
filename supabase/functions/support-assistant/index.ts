@@ -146,7 +146,7 @@ async function callGemini(system: string, history: Array<{ role: string; content
   return { ...parseModelReply(raw), provider: "gemini" };
 }
 
-async function callGroq(system: string, history: Array<{ role: string; content: string }>) {
+
 async function callOpenRouter(system: string, history: Array<{ role: string; content: string }>) {
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) throw new Error("OpenRouter key is not configured.");
@@ -204,6 +204,7 @@ async function callCloudflare(system: string, history: Array<{ role: string; con
   return { ...parseModelReply(raw), provider: "cloudflare" };
 }
 
+async function callGroq(system: string, history: Array<{ role: string; content: string }>) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq key is not configured.");
   const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
