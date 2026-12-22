@@ -36,7 +36,7 @@ function showSignatureLoader(user) {
     
     const fullName = (user?.full_name || 'Signature').split(' ').slice(0, 2).join(' ');
     const truncated = fullName.length > 10 ? fullName.slice(0, 12) + '...' : fullName;
-    const logoUrl = user?.logo_url || 'default-logo.png';
+    const logoUrl = user?.logo_url || 'assets/vsbil-logo.svg';
     const primaryColor = user?.primary_color || '#0086ca';
     
     loader.style.backgroundColor = hexToRGBA(primaryColor, 0.2);
@@ -136,7 +136,7 @@ class SharedInvoice {
         setRGBVariablesFromHex(accent, 'accent');
         
         // Set favicon
-        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'default-logo.png';
+        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'assets/vsbil-logo.svg';
         const favicon = document.getElementById('dynamicFavicon');
         if (favicon) {
             favicon.href = logoUrl;
@@ -229,7 +229,7 @@ class SharedInvoice {
         const user = this.currentUser;
         if (!user) return '';
         
-        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'default-logo.png';
+        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'assets/vsbil-logo.svg';
         
         if (user.letterhead) {
             return `
@@ -368,7 +368,7 @@ class SharedInvoice {
     createInvoiceHTML() {
         const invoice = this.invoice;
         const user = this.currentUser;
-        const logoUrl = this.activeUser?.logo_url || user?.logo_url || 'default-logo.png';
+        const logoUrl = this.activeUser?.logo_url || user?.logo_url || 'assets/vsbil-logo.svg';
         const showMeter = invoice.show_meter_square === true;
         const hasMeter = showMeter || invoice.show_meter_square === true;
         const userFullName = this.activeUser?.full_name || user?.full_name || user?.username || 'Vsbil';
@@ -432,7 +432,7 @@ class SharedInvoice {
                             ${invoice.items.map(item => `
                                 <tr style="border-bottom: 1px solid var(--border-color);">
                                     <td style="padding: 1rem;">${item.item || 'Item'}</td>
-                                    <td style="padding: 1rem; text-align: center;">${item.qty || 0}</td>
+                                    <td style="padding: 1rem; text-align: center;">${item.qty || 0}${item.qty_unit ? ' ' + item.qty_unit : ''}</td>
                                     ${hasMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
                                     <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
                                     <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${item.amount?.toFixed(2) || '0.00'}</td>
