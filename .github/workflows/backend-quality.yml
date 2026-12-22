@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Check Edge Function
-        run: deno check supabase/functions/support-assistant/index.ts
+        run: deno check --config supabase/functions/support-assistant/deno.json supabase/functions/support-assistant/index.ts
       - name: Check browser support client syntax
         run: node --input-type=module --check < js/ai-support-client.js
       - name: Check Auth and invoice client syntax
