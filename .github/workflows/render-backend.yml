@@ -17,6 +17,8 @@ jobs:
         run: npm ci
       - name: Syntax check
         run: npm run check
+      - name: Test gateway
+        run: npm test
       - name: Validate Render configuration
         run: |
           test -f render.yaml
