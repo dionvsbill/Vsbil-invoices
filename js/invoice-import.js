@@ -291,6 +291,166 @@ export function attachInvoiceImport(app) {
       aiGenerateButton.innerHTML = originalLabel;
     }
   });
+  const reviewButton = document.getElementById("aiReviewInvoiceBtn");
+  const reviewResult = document.getElementById("aiInvoiceReviewResult");
+  let latestReviewSuggestions = [];
+
+  const renderReview = review => {
+    if (!reviewResult) return;
+    reviewResult.hidden = false;
+    reviewResult.replaceChildren();
+
+    const heading = document.createElement("strong");
+    heading.textContent = review.calculation?.matches
+      ? "Calculation check passed"
+      : "Calculation differences found";
+    reviewResult.appendChild(heading);
+
+    const totals = review.calculation || {};
+    const summary = document.createElement("p");
+    summary.style.margin = "6px 0";
+    summary.textContent = `Verified total: GHS ${Number(totals.calculated_total || 0).toFixed(2)} · App total: GHS ${Number(totals.displayed_total || 0).toFixed(2)}`;
+    reviewResult.appendChild(summary);
+
+    if (Array.isArray(totals.lines)) {
+      const list = document.createElement("ul");
+      list.style.paddingLeft = "20px";
+      totals.lines.forEach((line, index) => {
+        const item = document.createElement("li");
+        item.textContent = `${line.description || `Item ${index + 1}`}: checked amount GHS ${Number(line.calculated_amount || 0).toFixed(2)}`;
+        list.appendChild(item);
+      });
+      reviewResult.appendChild(list);
+    }
+
+    if (Array.isArray(totals.issues) && totals.issues.length) {
+      const issues = document.createElement("ul");
+      issues.style.color = "#b45309";
+      issues.style.paddingLeft = "20px";
+      totals.issues.forEach(issue => {
+        const li = document.createElement("li");
+        li.textContent = issue;
+        issues.appendChild(li);
+      });
+      reviewResult.appendChild(issues);
+    }
+
+    const proofreadingTitle = document.createElement("h4");
+    proofreadingTitle.textContent = "Spelling and wording";
+    proofreadingTitle.style.margin = "12px 0 6px";
+    reviewResult.appendChild(proofreadingTitle);
+
+    latestReviewSuggestions = Array.isArray(review.corrections) ? review.corrections : [];
+    if (!latestReviewSuggestions.length) {
+      const clean = document.createElement("p");
+      clean.textContent = "No clear spelling or wording corrections suggested.";
+      reviewResult.appendChild(clean);
+      return;
+    }
+
+    latestReviewSuggestions.forEach((suggestion, index) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border-color)";
+      const detail = document.createElement("span");
+      detail.textContent = `“${suggestion.original}” → “${suggestion.correction}”${suggestion.reason ? ` · ${suggestion.reason}` : ""}`;
+      const apply = document.createElement("button");
+      apply.type = "button";
+      apply.className = "btn-secondary";
+      apply.dataset.reviewCorrection = String(index);
+      apply.textContent = "Apply";
+      row.append(detail, apply);
+      reviewResult.appendChild(row);
+    });
+
+    const applyAll = document.createElement("button");
+    applyAll.type = "button";
+    applyAll.className = "btn-primary";
+    applyAll.style.marginTop = "10px";
+    applyAll.dataset.applyAllCorrections = "true";
+    applyAll.textContent = "Apply all text corrections";
+    reviewResult.appendChild(applyAll);
+  };
+
+  const applyCorrection = index => {
+    const suggestion = latestReviewSuggestions[index];
+    if (!suggestion) return;
+    const row = document.querySelectorAll("#itemRows tr")[Number(suggestion.index)];
+    const input = row?.querySelector(".item");
+    if (!input) return;
+    input.value = suggestion.correction;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    app.showToast("Description correction applied.", "success");
+  };
+
+  reviewResult?.addEventListener("click", event => {
+    const applyButton = event.target.closest("[data-review-correction]");
+    if (applyButton) {
+      applyCorrection(Number(applyButton.dataset.reviewCorrection));
+      applyButton.disabled = true;
+      applyButton.textContent = "Applied";
+      return;
+    }
+    if (event.target.closest("[data-apply-all-corrections]")) {
+      latestReviewSuggestions.forEach((_, index) => applyCorrection(index));
+      reviewResult.querySelectorAll("[data-review-correction]").forEach(button => {
+        button.disabled = true;
+        button.textContent = "Applied";
+      });
+      app.showToast("Suggested text corrections applied. Review them before saving.", "success");
+    }
+  });
+
+  reviewButton?.addEventListener("click", async () => {
+    const originalLabel = reviewButton.innerHTML;
+    reviewButton.disabled = true;
+    reviewButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking invoice…';
+    if (reviewResult) {
+      reviewResult.hidden = false;
+      reviewResult.textContent = "Checking item arithmetic, discounts and spelling…";
+    }
+    try {
+      app.updateAmounts();
+      const rows = Array.from(document.querySelectorAll("#itemRows tr")).map(row => ({
+        description: row.querySelector(".item")?.value?.trim() || "",
+        qty: Number(row.querySelector(".qty")?.value || 0),
+        qty_unit: row.querySelector(".qty-unit")?.value?.trim() || "",
+        unit_price: Number(row.querySelector(".price")?.value || 0),
+        meter: Number(row.querySelector(".meter")?.value || 1),
+        displayed_amount: Number(row.querySelector(".amount")?.dataset.amount ?? row.querySelector(".amount")?.textContent ?? 0)
+      }));
+      if (!rows.length || rows.some(row => !row.description || !(row.qty > 0) || !(row.unit_price >= 0))) {
+        throw new Error("Complete each item description, quantity and unit price before running the second check.");
+      }
+
+      const client = window.supabase;
+      if (!client?.functions?.invoke) throw new Error("The secure invoice checker is not ready. Refresh the page and try again.");
+      const furniture = app.activeUser?.furniture === true || app.currentUser?.furniture === true;
+      const payload = {
+        mode: "review",
+        invoice: {
+          customer_name: document.getElementById("customerName")?.value?.trim() || "",
+          items: rows,
+          meter_enabled: !!app.meterPreference,
+          furniture,
+          workmanship: Number(document.getElementById("workmanship")?.value || 0),
+          discount: Number(document.getElementById("discount")?.value || 0),
+          discount_type: document.getElementById("discountType")?.value || "percentage",
+          displayed_total: Number(app.currentTotal ?? 0)
+        }
+      };
+      const { data, error } = await client.functions.invoke("invoice-assistant", { body: payload });
+      if (error) throw new Error(data?.error || error.message || "The invoice check failed.");
+      if (!data || data.error) throw new Error(data?.error || "The invoice check returned no result.");
+      renderReview(data);
+    } catch (error) {
+      console.error("AI invoice second check failed:", error);
+      if (reviewResult) reviewResult.textContent = error.message || "Could not check this invoice.";
+    } finally {
+      reviewButton.disabled = false;
+      reviewButton.innerHTML = originalLabel;
+    }
+  });
+
   csvButton?.addEventListener("click", () => openFile(csvInput));
   pdfButton?.addEventListener("click", () => openFile(pdfInput));
 
