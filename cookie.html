@@ -430,7 +430,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
                 <div style="flex: 1;">
                     <p style="margin: 0; color: var(--text-color);">
-                        <strong><i class="fas fa-cookie-bite"></i> We use cookies</strong> to enhance your experience, analyze site traffic, and personalize content. By continuing to browse, you agree to our use of cookies.
+                        <strong><i class="fas fa-cookie-bite"></i> We use cookies</strong> to enhance your experience, analyze site traffic, and personalize content. Optional cookies are only used when you choose to allow them. Essential storage is required for core app functions.
                     </p>
                 </div>
                 <div style="display: flex; gap: 1rem;">
@@ -725,7 +725,12 @@
         });
 
         function getCookieConsent() {
-            return localStorage.getItem('cookieConsent');
+            try {
+                const value = JSON.parse(localStorage.getItem('cookieConsent') || 'null');
+                return value && typeof value === 'object' ? value : null;
+            } catch (error) {
+                return null;
+            }
         }
 
         function setCookieConsent(preferences) {
@@ -923,5 +928,6 @@
         `;
         document.head.appendChild(style);
     </script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>
