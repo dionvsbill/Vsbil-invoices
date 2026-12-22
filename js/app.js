@@ -806,7 +806,7 @@ class VsbilInvoiceApp {
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td><input class="item" value="${this.escapeHtml(data.item || '')}" placeholder="Item Description" required></td>
-                <td><input type="number" class="qty" step="0.01" min="0.01" value="${data.qty || 1}" required></td>
+                <td><div class="invoice-qty-fields" style="display:flex;gap:4px;align-items:center;min-width:118px"><input type="number" class="qty" step="0.01" min="0.01" value="${data.qty ?? 1}" required aria-label="Quantity" style="width:58%"><input type="text" class="qty-unit" value="${this.escapeHtml(data.qty_unit || '')}" placeholder="Unit" aria-label="Quantity unit" style="width:42%;min-width:52px"></div></td>
                 <td class="meter-cell" style="${show ? '' : 'display:none'}">
                     <input type="number" class="meter" step="0.01" min="0.01" value="${data.meter || 1}" placeholder="M²">
                 </td>
@@ -1124,6 +1124,7 @@ class VsbilInvoiceApp {
                 invoice_id: invoiceId,
                 item: item.item,
                 qty: item.qty,
+                qty_unit: item.qty_unit || '',
                 price: item.price,
                 meter: showMeter ? (item.meter || 1) : 1,
                 amount: item.amount
@@ -1188,6 +1189,7 @@ class VsbilInvoiceApp {
                     return {
                         item: row.querySelector('.item').value,
                         qty: qty,
+                        qty_unit: row.querySelector('.qty-unit')?.value?.trim() || '',
                         price: price,
                         meter: meter,
                         amount: amount
@@ -2499,7 +2501,7 @@ class VsbilInvoiceApp {
             ${(invoice.items || []).map(item => `
               <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 1rem;">${this.escapeHtml(item.item || 'Item')}</td>
-                <td style="padding: 1rem; text-align: center;">${item.qty || 0}</td>
+                <td style="padding: 1rem; text-align: center;">${item.qty || 0}${item.qty_unit ? ' ' + this.escapeHtml(item.qty_unit) : ''}</td>
                 ${showMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
                 <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
                 <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${item.amount?.toFixed(2) || '0.00'}</td>
