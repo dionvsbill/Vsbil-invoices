@@ -74,7 +74,7 @@ function lineText(items) {
     output += (output ? (gap > 22 ? "  " : " ") : "") + item.str;
     previousX = item.x;
   }
-  return output.replace(/\s+/g, " ").trim();
+  return output.trim();
 }
 
 function parsePdfTextLines(lines) {
