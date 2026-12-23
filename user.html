@@ -1820,6 +1820,7 @@
                         <i class="fas fa-pen-to-square" style="font-size:26px"></i><strong>Create Manually</strong><small>Add items one by one</small>
                     </button>
                 </div>
+                <button type="button" id="resumeInvoiceDraftBtn" class="btn-secondary" style="display:block;width:100%;margin-top:14px" hidden>Resume unfinished invoice</button>
                 <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
                 <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
                 <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Scanned image-only PDFs may need manual entry. You can edit all imported descriptions, quantities, units and prices before saving.</p>
@@ -1918,7 +1919,8 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" onclick="hideModal('invoiceFormSection')">Cancel</button>
+                <button type="button" id="saveInvoiceDraftBtn" class="btn-secondary">Save Draft</button>
+                <button type="button" class="btn-secondary" onclick="hideModal('invoiceFormSection')">Close</button>
                 <button type="submit" form="invoiceForm" class="btn-primary">Save Invoice</button>
             </div>
         </div>
