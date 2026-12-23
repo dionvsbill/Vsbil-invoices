@@ -227,9 +227,24 @@ class SupportService {
                 `)
                 .eq('ticket_id', ticketId)
                 .order('created_at', { ascending: true });
-
             if (error) throw error;
-            return data || [];
+
+            const messages = data || [];
+            for (const message of messages) {
+                const files = Array.isArray(message.attachments) ? message.attachments : [];
+                message.attachments = await Promise.all(files.map(async file => {
+                    if (!file?.path) return file;
+                    const { data: signed, error: signedError } = await supabase.storage
+                        .from('support-attachments')
+                        .createSignedUrl(file.path, 60 * 60 * 24 * 7);
+                    if (signedError) {
+                        console.warn('Could not refresh support attachment URL:', signedError);
+                        return file;
+                    }
+                    return { ...file, url: signed.signedUrl };
+                }));
+            }
+            return messages;
         } catch (error) {
             console.error('Error fetching ticket messages:', error);
             throw error;
@@ -880,33 +895,35 @@ class SupportService {
 
     async uploadAttachments(files, folder) {
         try {
+            const { data: { user }, error: authError } = await supabase.auth.getUser();
+            if (authError || !user) throw new Error('Please sign in before uploading support attachments.');
             const uploadedFiles = [];
 
             for (const file of files) {
-                const fileExt = file.name.split('.').pop();
-                const fileName = `${folder}/${this.uid}/${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-
-                const { data, error } = await supabase.storage
-                    .from('attachments')
-                    .upload(fileName, file);
-
+                const fileExt = (file.name.split('.').pop() || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 10);
+                const filePath = `${user.id}/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 11)}.${fileExt}`;
+                const { error } = await supabase.storage
+                    .from('support-attachments')
+                    .upload(filePath, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
                 if (error) throw error;
 
-                const { data: { publicUrl } } = supabase.storage
-                    .from('attachments')
-                    .getPublicUrl(fileName);
+                const { data: signed, error: signedError } = await supabase.storage
+                    .from('support-attachments')
+                    .createSignedUrl(filePath, 60 * 60 * 24 * 7);
+                if (signedError) throw signedError;
 
                 uploadedFiles.push({
                     name: file.name,
                     type: file.type,
                     size: file.size,
-                    url: publicUrl
+                    bucket: 'support-attachments',
+                    path: filePath,
+                    url: signed.signedUrl
                 });
             }
-
             return uploadedFiles;
         } catch (error) {
-            console.error('Error uploading attachments:', error);
+            console.error('Error uploading support attachments:', error);
             throw error;
         }
     }
