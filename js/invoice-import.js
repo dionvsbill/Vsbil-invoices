@@ -299,11 +299,47 @@ async function parseImageWithOCR(file) {
   return rows;
 }
 
+let pdfjsPromise = null;
+async function loadPdfJs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = (async () => {
+      const sources = [
+        `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`,
+        `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.mjs`
+      ];
+      let lastError;
+      for (const source of sources) {
+        try {
+          const module = await import(source);
+          if (module?.getDocument) return module;
+          lastError = new Error("The PDF reader module did not initialize.");
+        } catch (error) { lastError = error; }
+      }
+      throw new Error("The PDF reader could not load. Check your internet connection, then try again.");
+    })();
+  }
+  return pdfjsPromise;
+}
+
 export async function parsePDF(file) {
-  const pdfjs = await import(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.mjs`);
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.mjs`;
+  if (!file || file.type && file.type !== "application/pdf" && !/\\.pdf$/i.test(file.name || "")) {
+    throw new Error("Please choose a valid PDF invoice.");
+  }
+  const pdfjs = await loadPdfJs();
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
   const buffer = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: buffer }).promise;
+  let pdf;
+  try {
+    pdf = await pdfjs.getDocument({ data: buffer, isEvalSupported: false, useWorkerFetch: false }).promise;
+  } catch (firstError) {
+    try {
+      // iOS Safari and privacy-focused browsers can block module workers.
+      // Retry without worker fetch so the reader can use its compatibility path.
+      pdf = await pdfjs.getDocument({ data: buffer, isEvalSupported: false, useWorkerFetch: false, disableFontFace: true }).promise;
+    } catch (_) {
+      throw new Error("This PDF could not be opened. It may be password-protected, damaged, or blocked by the browser. Try exporting it again or importing a clear photo.");
+    }
+  }
   const allLines = [];
   for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
     const page = await pdf.getPage(pageNo);
