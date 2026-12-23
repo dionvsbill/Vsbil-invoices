@@ -868,8 +868,11 @@ class VsbilInvoiceApp {
         const modal = document.createElement('div');
         modal.className = 'modal-overlay';
         modal.id = 'iosInstallPromptModal';
+        // This prompt is appended directly to <body>; give the wrapper its own
+        // viewport overlay so it cannot participate in normal document flow.
+        modal.style.cssText = 'position:fixed!important;inset:0!important;width:100vw;height:100dvh;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(15,23,42,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow-y:auto;overscroll-behavior:contain;';
         modal.innerHTML = `
-            <div class="modal-content ios-install-modal" style="max-width: 400px;">
+            <div class="modal-content ios-install-modal" style="width:min(400px,100%);max-width:400px;max-height:calc(100dvh - 32px);margin:auto;overflow:hidden;">
                 <div class="modal-header">
                     <div class="modal-icon" style="background: var(--primary-color); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
