@@ -412,14 +412,17 @@ export function attachInvoiceImport(app) {
     <textarea id="aiLiveEditInstructions" rows="3" maxlength="4000" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;background:#fff;color:#172b3a" placeholder="Example: Change only the quantity of the second item to 4, keep all other details unchanged."></textarea>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px">
       <button type="button" id="aiLiveEditButton" class="btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Apply AI changes</button>
+      <button type="button" id="aiUndoLastEditButton" class="btn-secondary" hidden><i class="fas fa-rotate-left"></i> Undo last AI change</button>
       <span id="aiLiveEditStatus" aria-live="polite" style="font-size:12px;color:var(--text-light)">AI changes the open form only. Review and save when ready.</span>
     </div>`;
   if (reviewResult?.parentElement && !document.getElementById("aiLiveEditPanel")) {
     reviewResult.parentElement.appendChild(editPanel);
   }
   const editButton = document.getElementById("aiLiveEditButton");
+  const undoEditButton = document.getElementById("aiUndoLastEditButton");
   const editInstructions = document.getElementById("aiLiveEditInstructions");
   const editStatus = document.getElementById("aiLiveEditStatus");
+  let invoiceBeforeLastAIEdit = null;
 
   let aiAudioContext = null;
   const unlockAIAudio = () => {
@@ -475,6 +478,15 @@ export function attachInvoiceImport(app) {
       item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price
     }))
   });
+  undoEditButton?.addEventListener("click", () => {
+    if (!invoiceBeforeLastAIEdit) return;
+    applyAIInvoiceToForm(invoiceBeforeLastAIEdit);
+    invoiceBeforeLastAIEdit = null;
+    undoEditButton.hidden = true;
+    if (editStatus) editStatus.textContent = "The previous invoice values were restored. You can continue editing.";
+    app.showToast("Last AI change undone. Previous invoice values restored.", "success");
+    playAIStatusTone(true);
+  });
   editButton?.addEventListener("click", async () => {
     unlockAIAudio();
     const instructions = editInstructions?.value?.trim() || "";
@@ -517,7 +529,9 @@ export function attachInvoiceImport(app) {
       if (!updated.customer_name || !Array.isArray(updated.items) || !updated.items.length) {
         throw new Error("AI returned incomplete invoice details. Your current form has not been changed.");
       }
+      invoiceBeforeLastAIEdit = currentInvoice;
       applyAIInvoiceToForm(updated);
+      if (undoEditButton) undoEditButton.hidden = false;
       const provider = data.provider_used?.provider ? " via " + data.provider_used.provider : "";
       const remaining = Number.isFinite(Number(data.remaining)) ? " · " + data.remaining + " free AI requests left today" : "";
       if (editStatus) editStatus.textContent = "Updated" + provider + ". Review every field, then save the invoice.";
