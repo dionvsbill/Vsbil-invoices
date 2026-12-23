@@ -658,6 +658,10 @@ export function attachInvoiceImport(app) {
           throw new Error("AI did not return a new item. Please include the item description, quantity and unit price in your instruction.");
         }
       }
+      const explicitlyRemovesItems = /\b(remove|delete)\b/i.test(instructions);
+      if (!explicitlyRemovesItems && updated.items.length < currentInvoice.items.length) {
+        throw new Error("AI omitted one or more existing invoice rows. Nothing was changed. Please try again with a more specific instruction.");
+      }
       if (!updated.items.length) {
         throw new Error("AI returned no invoice items. Your current form has not been changed.");
       }
