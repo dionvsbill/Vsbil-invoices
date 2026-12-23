@@ -10,6 +10,9 @@ try {
   if (authError || !user) throw new Error('No authenticated administrator session.');
   const status = await aiSupport.adminStatus();
   if (status?.is_admin !== true) throw new Error('Server-side administrator role check failed.');
+  if (page === 'adminaccounts.html' && status.role !== 'superadmin') {
+    throw new Error('Only a superadmin can manage administrator accounts.');
+  }
   const { data: profile, error: profileError } = await supabase
     .from('users')
     .select('id, auth_user_id, username, full_name, email, logo_url')
