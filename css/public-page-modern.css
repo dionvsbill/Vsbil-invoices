@@ -1,0 +1,27 @@
+/* Shared Vsbil public-page header and navigation system */
+:root{--vsbil-primary:var(--primary-color,#087fbd);--vsbil-primary-dark:var(--primary-dark,#075d8d)}
+body{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body>.header,body>header:not(#appHeader),body>.top{position:relative;isolation:isolate;background:linear-gradient(115deg,var(--vsbil-primary-dark),var(--vsbil-primary) 65%,#159bd0)!important;color:#fff!important;box-shadow:0 8px 26px rgba(8,55,84,.16)}
+body>.header:before,body>header:not(#appHeader):before{pointer-events:none}
+body>.header h1,body>.header h2,body>header:not(#appHeader) h1,body>header:not(#appHeader) h2{color:#fff!important;font-weight:800;letter-spacing:-.035em}
+body>.header p,body>header:not(#appHeader) p{color:rgba(255,255,255,.86)!important}
+body>.header a,body>header:not(#appHeader) a{color:#fff!important}
+body>.header .back-button,body>header:not(#appHeader) .back-button{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important}
+body>.header .back-button:hover,body>header:not(#appHeader) .back-button:hover{background:rgba(255,255,255,.25)!important}
+body>.header nav,body>header:not(#appHeader) nav{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+body>.header nav a,body>header:not(#appHeader) nav a{display:inline-flex;align-items:center;padding:9px 13px;border-radius:10px;text-decoration:none;font-weight:650;background:rgba(255,255,255,.12)}
+body>.header nav a:hover,body>header:not(#appHeader) nav a:hover{background:rgba(255,255,255,.23)}
+body:has(>.header) main,body:has(>header:not(#appHeader)) main{width:min(1200px,calc(100% - 32px));margin:30px auto;padding-left:0;padding-right:0}
+@media(max-width:700px){body>.header,body>header:not(#appHeader){padding:22px 16px!important}body>.header .back-button,body>header:not(#appHeader) .back-button{position:static;transform:none;margin:0 auto 14px}body:has(>.header) main,body:has(>header:not(#appHeader)) main{width:calc(100% - 24px);margin:18px auto}}
+/* Team page: align with Vsbil support and contact visual language */
+body:has(.team-shell){background:#f3f7fb}
+.team-shell{max-width:1180px;margin:34px auto;padding:0 20px}
+.team-hero{background:#fff;border:1px solid #e1e9f0;border-radius:20px;padding:clamp(24px,4vw,42px);box-shadow:0 12px 32px rgba(18,45,70,.06)}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:20px}
+.team-card{background:#fff;border:1px solid #e1e9f0;border-radius:16px;padding:23px;box-shadow:0 8px 22px rgba(18,45,70,.045);transition:transform .18s ease,box-shadow .18s ease}
+.team-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(18,45,70,.09)}
+.team-card h2{color:#16344c;font-size:18px;margin:0 0 10px}
+.team-card p{color:#617487;line-height:1.65}
+.team-card a{color:var(--vsbil-primary);font-weight:650}
+.team-eyebrow{color:var(--vsbil-primary);font-weight:750;font-size:12px;text-transform:uppercase;letter-spacing:.09em}
+.team-footer{max-width:1180px;margin:36px auto 24px;padding:0 20px;color:#687b8d}
