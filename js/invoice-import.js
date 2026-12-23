@@ -195,11 +195,14 @@ export function parsePdfTextLines(lines) {
     // flattened row. Header-centre midpoint estimates can drift when a PDF
     // has a separate Unit column or right-aligned numeric cells.
     const trailingRow = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
-    if (trailingRow) {
-      item = trailingRow[1].trim();
-      quantity = trailingRow[2].trim();
-      price = trailingRow[3].trim();
-      amount = trailingRow[4].trim();
+    // Prefer arithmetic-validated values over guessed OCR column positions.
+    const arithmeticRow = parseArithmeticRow(raw);
+    const reliableRow = arithmeticRow || trailingRow;
+    if (reliableRow) {
+      item = reliableRow.item || reliableRow[1].trim();
+      quantity = reliableRow.quantity || reliableRow[2].trim();
+      price = reliableRow.price || reliableRow[3].trim();
+      amount = reliableRow.amount || reliableRow[4].trim();
     }
     if (!reliableRow && line.columns) {
       item = clean(line.columns.item);
@@ -311,7 +314,68 @@ async function loadTesseract() {
   return tesseractPromise;
 }
 
+async function prepareImageForAI(file) {
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.decoding = "async";
+    image.src = sourceUrl;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("The photo could not be opened. Try saving it as JPG or PNG."));
+    });
+    const maxEdge = 1800;
+    const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Could not prepare the photo for handwriting recognition.");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+    return { mime_type: "image/jpeg", data: dataUrl.split(",")[1] || "" };
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
+async function parseImageWithAI(file) {
+  const client = window.supabase;
+  if (!client?.functions?.invoke) throw new Error("The secure handwriting-aware image reader is not ready.");
+  const image = await prepareImageForAI(file);
+  const { data, error } = await client.functions.invoke("invoice-assistant", {
+    body: { mode: "image_ocr", image }
+  });
+  if (error) {
+    let detail = data?.error || "";
+    const response = error.context instanceof Response ? error.context : null;
+    if (!detail && response) {
+      try { const payload = await response.clone().json(); detail = payload?.error || payload?.message || ""; } catch (_) {}
+    }
+    throw new Error(detail || error.message || "Handwriting-aware image reading failed.");
+  }
+  if (!data || data.error) throw new Error(data?.error || "The image reader returned no result.");
+  const rows = Array.isArray(data.invoice?.items) ? data.invoice.items : [];
+  if (!rows.length) throw new Error(data.question || "No invoice item rows were found in the photo.");
+  return rows.map(row => ({
+    item: String(row.item || "").trim(),
+    qty: Number(row.qty || 0),
+    qty_unit: String(row.qty_unit || "").trim(),
+    price: Number(row.price || 0)
+  })).filter(row => row.item && row.qty > 0 && Number.isFinite(row.price) && row.price >= 0);
+}
+
 async function parseImageWithOCR(file) {
+  // Multimodal recognition is better suited to handwritten pen entries.
+  // Fall back to browser OCR when the secure AI service is unavailable.
+  try {
+    const aiRows = await parseImageWithAI(file);
+    if (aiRows.length) return aiRows;
+  } catch (aiError) {
+    console.warn("AI handwriting recognition unavailable; trying local OCR.", aiError);
+  }
   const tesseract = await loadTesseract();
   const result = await tesseract.recognize(file, 'eng', {
     logger: message => {
@@ -587,7 +651,28 @@ export function attachInvoiceImport(app) {
   const openFile = input => {
     input?.click();
   };
-  const populate = items => {
+  const setImportStatus = (kind, message) => {
+    ["invoiceCreationChoice", "invoiceFormSection"].forEach(modalId => {
+      const modal = document.getElementById(modalId);
+      const host = modal?.querySelector(".modal-body") || modal?.querySelector(".modal-content");
+      if (!host) return;
+      let status = host.querySelector("[data-invoice-import-status]");
+      if (!status) {
+        status = document.createElement("div");
+        status.dataset.invoiceImportStatus = "true";
+        status.setAttribute("role", "status");
+        status.setAttribute("aria-live", "polite");
+        status.style.cssText = "display:none;margin:10px 0;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.45;font-weight:600";
+        host.insertBefore(status, host.firstChild);
+      }
+      status.textContent = message;
+      status.style.display = "block";
+      status.style.background = kind === "error" ? "#fef2f2" : kind === "success" ? "#ecfdf5" : "#eff6ff";
+      status.style.color = kind === "error" ? "#991b1b" : kind === "success" ? "#065f46" : "#1e40af";
+      status.style.border = "1px solid " + (kind === "error" ? "#fecaca" : kind === "success" ? "#a7f3d0" : "#bfdbfe");
+    });
+  };
+  const populate = (items, source = "File") => {
     if (!items.length) throw new Error("No invoice item rows were found in that file.");
     app.resetInvoiceForm();
     const body = document.getElementById("itemRows");
@@ -596,7 +681,8 @@ export function attachInvoiceImport(app) {
     app.updateAmounts();
     concealModal("invoiceCreationChoice");
     revealModal("invoiceFormSection");
-    app.showToast(`${items.length} item rows imported. Review quantities and prices before saving.`, "success");
+    setImportStatus("success", items.length + " item rows imported from your " + source + ". Review every description, quantity and price before saving.");
+    app.showToast("Success: " + items.length + " item rows imported from your " + source + ". Review before saving.", "success");
   };
 
   manual?.addEventListener("click", openManual);
@@ -1144,11 +1230,14 @@ export function attachInvoiceImport(app) {
     if (!file) return;
     try {
       if (file.size > 15 * 1024 * 1024) throw new Error("Images must be smaller than 15 MB.");
-      app.showToast("Reading image table locally with OCR. This does not use your AI request allowance…", "info");
+      if (!/^image\\/(?:jpeg|png|webp)$/i.test(file.type)) throw new Error("Please choose a JPG, PNG or WebP photo.");
+      setImportStatus("working", "Reading the photo, including handwritten pen entries. Keep this window open…");
+      app.showToast("Reading the photo and handwriting…", "info");
       const rows = await parseImageWithOCR(file);
-      populate(rows);
+      populate(rows, "photo");
     } catch (error) {
-      app.showToast(error.message || "Could not read this image.", "error");
+      setImportStatus("error", "Photo import failed: " + (error.message || "Could not read this image."));
+      app.showToast("Photo import failed: " + (error.message || "Could not read this image."), "error");
     } finally {
       event.target.value = "";
     }
@@ -1159,11 +1248,12 @@ export function attachInvoiceImport(app) {
     if (!file) return;
     try {
       if (file.size > 10 * 1024 * 1024) throw new Error("CSV files must be smaller than 10 MB.");
-      app.showToast("Reading CSV columns and matching invoice items…", "info");
+      setImportStatus("working", "Reading CSV item columns…");
       const rows = parseCSV(await file.text());
-      populate(rows);
+      populate(rows, "CSV file");
     } catch (error) {
-      app.showToast(error.message || "Could not read this CSV file.", "error");
+      setImportStatus("error", "CSV import failed: " + (error.message || "Could not read this CSV file."));
+      app.showToast("CSV import failed: " + (error.message || "Could not read this CSV file."), "error");
     } finally {
       event.target.value = "";
     }
@@ -1174,11 +1264,13 @@ export function attachInvoiceImport(app) {
     if (!file) return;
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error("PDF files must be smaller than 20 MB.");
-      app.showToast("Opening PDF and reading its item table. Large or scanned PDFs may take a moment…", "info");
+      setImportStatus("working", "Opening the PDF and extracting its item table. Scanned pages may take a moment…");
+      app.showToast("Reading PDF invoice…", "info");
       const rows = await parsePDF(file);
-      populate(rows);
+      populate(rows, "PDF");
     } catch (error) {
-      app.showToast(error.message || "Could not read this PDF file.", "error");
+      setImportStatus("error", "PDF import failed: " + (error.message || "Could not read this PDF file."));
+      app.showToast("PDF import failed: " + (error.message || "Could not read this PDF file."), "error");
     } finally {
       event.target.value = "";
     }
