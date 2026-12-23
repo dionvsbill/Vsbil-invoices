@@ -201,6 +201,14 @@
       <input id="supportSearch" placeholder="Search by user or invoice name" />
       <ul id="supportResults"></ul>
     </section>
+
+    <section id="contactInboxPanel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h3>✉️ Contact Form Inbox</h3><p>Messages submitted from the public Contact page.</p></div>
+        <button id="refreshContactInbox" type="button">Refresh Inbox</button>
+      </div>
+      <div id="contactInbox" aria-live="polite"><p>Loading contact messages…</p></div>
+    </section>
   </main>
 
   <footer>
