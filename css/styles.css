@@ -438,7 +438,7 @@ tr:hover th,
 .modal .modal-header button,
 .modal-overlay .modal-header button,
 [role="dialog"] .modal-header button {
-  color: #fff !important;
+  color: var(--modal-header-color, #fff) !important;
 }
 
 
