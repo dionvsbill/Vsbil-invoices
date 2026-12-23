@@ -24,7 +24,7 @@ jobs:
         run: node --input-type=module --check < js/ai-support-client.js
       - name: Check Auth and invoice client syntax
         run: |
-          for file in js/supabase.js js/auth-service.js js/app.js js/apps.js js/invoice-import.js js/reports.js js/support-service.js js/shared-card.js js/view.js; do
+          for file in js/supabase.js js/auth-service.js js/app.js js/apps.js js/invoice-import.js js/reports.js js/support-service.js js/shared-card.js js/view.js js/admin-preview.js js/admin-guard.js js/adminsupport.js js/superadmin-users.js js/users.js js/admin-chat-loader.js js/admin-ban-lifts.js js/admin-reset-requests.js js/admin-banner.js; do
             node --input-type=module --check < "$file"
           done
 
