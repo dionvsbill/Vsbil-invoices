@@ -135,7 +135,7 @@ function renderTable(users) {
       <td>${user.is_verified ? `<span class="verified-badge"><svg viewBox="0 0 24 24"><path d="M12 0C5.372 0 0 5.373 0 12c0 6.627 5.372 12 12 12s12-5.373 12-12C24 5.373 18.628 0 12 0zm-1.2 17.4l-4.8-4.8 1.68-1.68 3.12 3.12 6.72-6.72L19.2 9l-8.4 8.4z"/></svg></span>` : '—'}</td>
       <td>${badges}</td>
       <td>
-        <button onclick="impersonateUser('${user.id}')">👤</button>
+        <button onclick="impersonateUser('${user.id}')" title="View as user (read-only)" aria-label="View as user">👤</button>
         <button onclick="viewLogs('${user.id}')">📜</button>
         <button onclick="toggleVerify('${user.id}', ${user.is_verified})">🛡</button>
         ${user.is_banned ? `<button onclick="liftBan('${user.id}')">✅</button>` : ''}
