@@ -55,6 +55,22 @@ window.openAdminUserPreview = async userId => {
     return;
   }
   if (!confirm('Open a read-only preview of ' + (target.full_name || target.username || target.id) + '? No invoice or account changes will be saved.')) return;
+  try {
+    const { data: { user: adminAuth } } = await supabase.auth.getUser();
+    const { data: adminProfile } = await supabase.from('users')
+      .select('username, full_name')
+      .eq('auth_user_id', adminAuth?.id || '')
+      .maybeSingle();
+    const { error: auditError } = await supabase.from('admin_logs').insert([{
+      actor: adminProfile?.username || adminProfile?.full_name || adminAuth?.email || 'admin',
+      role: 'admin',
+      action: 'Opened read-only user preview',
+      user_id: target.id
+    }]);
+    if (auditError) console.warn('User preview opened, but audit log could not be saved:', auditError);
+  } catch (auditError) {
+    console.warn('User preview audit log failed:', auditError);
+  }
   location.href = './user.html?admin_preview=' + encodeURIComponent(target.id);
 };
 
