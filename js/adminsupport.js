@@ -1,11 +1,18 @@
 import { supabase } from './supabase.js';
 import { aiSupport } from './ai-support-client.js';
+import './admin-preview.js';
 
-const admin = JSON.parse(localStorage.getItem('adminUser'));
-if (!admin || !['support', 'admin', 'superadmin'].includes(admin.role)) {
-  alert('Access denied.');
-  location.href = 'adminlogin.html';
+let admin = null;
+try { admin = JSON.parse(localStorage.getItem('adminUser') || 'null'); } catch (_) {}
+const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+const adminStatus = await aiSupport.adminStatus().catch(() => null);
+if (authError || !authUser || adminStatus?.is_admin !== true) {
+  alert('Access denied. Please sign in with an authorized admin account.');
+  location.href = 'login.html?redirect=adminsupport.html';
+  throw new Error('Admin support access denied');
 }
+admin = { ...(admin || {}), role: adminStatus.role || admin?.role || 'admin' };
+localStorage.setItem('adminUser', JSON.stringify(admin));
 
 if (admin.role === 'support') {
   document.getElementById('supportPanel')?.classList.remove('hidden');
@@ -101,6 +108,7 @@ async function lookupUser() {
       ${data.username ? `<p><strong>Username:</strong> ${data.username}</p>` : ''}
       ${data.about_me ? `<p><strong>About:</strong> ${data.about_me}</p>` : ''}
       <p><strong>ID:</strong> ${data.id}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" onclick="window.openAdminUserPreview?.('${data.id}')">View as user (read-only)</button></div>
     </div>
   `;
 }
