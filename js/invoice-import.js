@@ -219,15 +219,28 @@ export async function parsePDF(file) {
     const ocrLines = [];
     for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
       const page = await pdf.getPage(pageNo);
-      const viewport = page.getViewport({ scale: 2 });
+      const viewport = page.getViewport({ scale: 1.2 });
       const canvas = document.createElement('canvas');
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       const context = canvas.getContext('2d', { willReadFrequently: true });
       if (!context) throw new Error('Could not prepare the PDF page for OCR.');
       await page.render({ canvasContext: context, viewport }).promise;
-      const recognized = await tesseract.recognize(canvas, 'eng');
-      ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
+      // OCR tall, single-page Vsbil PDFs in smaller vertical bands to avoid
+      // exhausting browser memory on iPhone and other mobile devices.
+      const bandHeight = 2000;
+      for (let top = 0; top < canvas.height; top += bandHeight) {
+        const crop = document.createElement('canvas');
+        crop.width = canvas.width;
+        crop.height = Math.min(bandHeight, canvas.height - top);
+        const cropContext = crop.getContext('2d', { willReadFrequently: true });
+        if (!cropContext) throw new Error('Could not prepare an invoice section for OCR.');
+        cropContext.drawImage(canvas, 0, top, canvas.width, crop.height, 0, 0, canvas.width, crop.height);
+        const recognized = await tesseract.recognize(crop, 'eng');
+        ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
+        crop.width = 0;
+        crop.height = 0;
+      }
       canvas.width = 0;
       canvas.height = 0;
     }
