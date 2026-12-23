@@ -4,12 +4,14 @@ import { aiSupport } from './ai-support-client.js';
 const currentPath = location.pathname.split('/').pop() || '';
 const excluded = new Set(['adminlogin.html', 'login.html', 'signup.html']);
 let authorized = false;
+let authorizedRole = 'admin';
 
 try {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (!error && user && !excluded.has(currentPath)) {
     const status = await aiSupport.adminStatus();
     authorized = status?.is_admin === true;
+    authorizedRole = status?.role || 'admin';
   }
 } catch (error) {
   console.warn('Admin preview controls unavailable:', error);
@@ -63,7 +65,7 @@ window.openAdminUserPreview = async userId => {
       .maybeSingle();
     const { error: auditError } = await supabase.from('admin_logs').insert([{
       actor: adminProfile?.username || adminProfile?.full_name || adminAuth?.email || 'admin',
-      role: 'admin',
+      role: authorizedRole,
       action: 'Opened read-only user preview',
       user_id: target.id
     }]);
