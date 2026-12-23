@@ -440,3 +440,22 @@ tr:hover th,
 [role="dialog"] .modal-header button {
   color: #fff !important;
 }
+
+
+/* Read-only mode used by verified administrator user previews. */
+body.admin-preview-mode #invoiceForm input,
+body.admin-preview-mode #invoiceForm textarea,
+body.admin-preview-mode #invoiceForm select {
+  pointer-events: none !important;
+  opacity: .65 !important;
+}
+body.admin-preview-mode #invoiceForm button,
+body.admin-preview-mode .invoice-actions button,
+body.admin-preview-mode .profile-actions button,
+body.admin-preview-mode .showcase-actions button {
+  pointer-events: none !important;
+  opacity: .45 !important;
+}
+body.admin-preview-mode #adminPreviewBanner {
+  pointer-events: auto !important;
+}
