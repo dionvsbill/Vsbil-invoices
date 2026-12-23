@@ -2025,6 +2025,7 @@ class VsbilInvoiceApp {
                 .from('invoices')
                 .select('*')
                 .eq('user_id', this.uid)
+                .or('is_deleted.is.null,is_deleted.eq.false')
                 .order('created_at', { ascending: false });
 
             if (error) {
@@ -2062,7 +2063,14 @@ class VsbilInvoiceApp {
             }
 
             conversationsList.innerHTML = '';
-            
+            const trashButton = document.createElement('button');
+            trashButton.type = 'button';
+            trashButton.className = 'btn-secondary btn-small';
+            trashButton.style.cssText = 'width:calc(100% - 16px);margin:8px;justify-content:center';
+            trashButton.innerHTML = '<i class="fas fa-trash-restore"></i> Recently deleted invoices';
+            trashButton.addEventListener('click', () => this.showDeletedInvoices());
+            conversationsList.appendChild(trashButton);
+
             // Load items for each invoice
             for (const invoice of this.invoices) {
                 const { data: items } = await supabase
@@ -2100,6 +2108,93 @@ class VsbilInvoiceApp {
                     <button onclick="window.location.reload()" class="btn-secondary">Retry</button>
                 </div>
             `;
+        }
+    }
+
+    async showDeletedInvoices() {
+        const existing = document.getElementById('vsbilDeletedInvoicesOverlay');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'vsbilDeletedInvoicesOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(8,20,32,.62);display:flex;align-items:center;justify-content:center;padding:16px';
+        const panel = document.createElement('section');
+        panel.style.cssText = 'width:min(620px,100%);max-height:82vh;overflow:auto;background:#fff;color:#172b3a;border-radius:14px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.3)';
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';
+        const title = document.createElement('h3');
+        title.textContent = 'Recently deleted invoices';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn-secondary btn-small';
+        close.textContent = 'Close';
+        close.addEventListener('click', () => overlay.remove());
+        header.append(title, close);
+        const list = document.createElement('div');
+        list.textContent = 'Loading deleted invoices…';
+        panel.append(header, list);
+        overlay.appendChild(panel);
+        overlay.addEventListener('click', event => { if (event.target === overlay) overlay.remove(); });
+        document.body.appendChild(overlay);
+
+        try {
+            const { data, error } = await supabase.from('invoices')
+                .select('id,customer_name,date,total,created_at')
+                .eq('user_id', this.uid)
+                .eq('is_deleted', true)
+                .order('created_at', { ascending: false })
+                .limit(50);
+            if (error) throw error;
+            list.replaceChildren();
+            if (!data?.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'There are no deleted invoices to restore.';
+                list.appendChild(empty);
+                return;
+            }
+            data.forEach(invoice => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #e2e8f0';
+                const details = document.createElement('div');
+                const name = document.createElement('strong');
+                name.textContent = invoice.customer_name || 'Untitled invoice';
+                const meta = document.createElement('div');
+                meta.style.cssText = 'font-size:12px;color:#64748b;margin-top:4px';
+                meta.textContent = (invoice.date || invoice.created_at || '') + (invoice.total != null ? ' · Total ' + invoice.total : '');
+                details.append(name, meta);
+                const restore = document.createElement('button');
+                restore.type = 'button';
+                restore.className = 'btn-primary btn-small';
+                restore.textContent = 'Restore';
+                restore.addEventListener('click', async () => {
+                    restore.disabled = true;
+                    restore.textContent = 'Restoring…';
+                    try {
+                        const { data: restored, error: restoreError } = await supabase.from('invoices')
+                            .update({ is_deleted: false })
+                            .eq('id', invoice.id)
+                            .eq('user_id', this.uid)
+                            .eq('is_deleted', true)
+                            .select('id')
+                            .maybeSingle();
+                        if (restoreError) throw restoreError;
+                        if (!restored) throw new Error('This invoice could not be restored.');
+                        this.selectedInvoice = null;
+                        overlay.remove();
+                        await this.renderInvoices();
+                        await this.loadStats();
+                        this.showToast('Invoice restored successfully.', 'success');
+                    } catch (error) {
+                        restore.disabled = false;
+                        restore.textContent = 'Restore';
+                        this.showToast(error.message || 'Could not restore this invoice.', 'error');
+                    }
+                });
+                row.append(details, restore);
+                list.appendChild(row);
+            });
+        } catch (error) {
+            list.textContent = error.message || 'Could not load deleted invoices.';
         }
     }
 
@@ -2635,13 +2730,17 @@ class VsbilInvoiceApp {
         try {
             if (!confirm('Are you sure you want to delete this invoice? This action cannot be undone.')) return;
 
-            // Delete items first
-            const { error: itemsError } = await supabase.from('invoice_items').delete().eq('invoice_id', invoiceId);
-            if (itemsError) throw itemsError;
-            
-            // Delete invoice
-            const { error: invoiceError } = await supabase.from('invoices').delete().eq('id', invoiceId);
+            // Soft-delete the invoice. Keep its item rows so the owner can restore
+            // it after an accidental deletion without losing the original contents.
+            const { data: deletedInvoice, error: invoiceError } = await supabase
+                .from('invoices')
+                .update({ is_deleted: true })
+                .eq('id', invoiceId)
+                .eq('user_id', this.uid)
+                .select('id')
+                .maybeSingle();
             if (invoiceError) throw invoiceError;
+            if (!deletedInvoice) throw new Error('Invoice was not deleted. Check that it belongs to your account.');
             
             // Clear selection if deleted invoice was selected
             if (this.selectedInvoice && this.selectedInvoice.id === invoiceId) {
