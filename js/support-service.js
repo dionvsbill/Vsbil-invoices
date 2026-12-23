@@ -976,7 +976,7 @@ class SupportService {
             if (error) throw error;
 
             // Send email notification to support
-            await this.sendContactNotification(submission);
+            await this.sendContactNotification(data.id);
 
             return data;
         } catch (error) {
@@ -1075,16 +1075,22 @@ class SupportService {
         }
     }
 
-    async sendContactNotification(submission) {
+    async sendContactNotification(submissionId) {
         try {
-            // Send email using your email service
-            // This is a placeholder - implement actual email sending
-            console.log('Contact form submission:', submission);
-            
-            // In production, integrate with SendGrid, Mailgun, etc.
-            // await emailService.sendContactNotification(submission);
+            const { data, error } = await supabase.functions.invoke('contact-notification', {
+                body: { submission_id: submissionId }
+            });
+            if (error) throw error;
+            if (data?.sent !== true) {
+                console.warn('Contact message was saved, but the email notification is not configured:', data);
+                return false;
+            }
+            return true;
         } catch (error) {
-            console.error('Error sending contact notification:', error);
+            // The contact record is already stored. A notification failure must
+            // not discard the user's message or make them submit it again.
+            console.warn('Contact message saved; notification email could not be sent:', error);
+            return false;
         }
     }
 
