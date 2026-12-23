@@ -1968,7 +1968,10 @@
                 <button id="chatSendBtn" class="chat-send-btn" type="button" aria-label="Send message">
                     <i class="fas fa-paper-plane"></i>
                 </button>
-                <button id="requestHumanBtn" type="button" style="margin-left:8px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#234;white-space:nowrap;font-size:12px;cursor:pointer;">
+                <button id="switchToAIBtn" type="button" hidden style="padding:9px 12px;border:1px solid var(--primary-color);border-radius:10px;background:var(--primary-color);color:#fff;white-space:nowrap;font-size:12px;font-weight:700;cursor:pointer;">
+                    <i class="fas fa-robot"></i> Switch to AI
+                </button>
+                <button id="requestHumanBtn" type="button" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#234;white-space:nowrap;font-size:12px;cursor:pointer;">
                     Talk to a person
                 </button>
             </div>
@@ -2245,6 +2248,7 @@
                 this.uid = this.currentUser?.id;
                 this.currentView = 'main';
                 this.currentChatSession = null;
+                this.chatMode = 'ai';
                 this.currentTicketId = null;
                 this.chatSubscription = null;
                 this.unreadMessages = 0;
@@ -2417,6 +2421,7 @@
                 document.getElementById('chatCloseBtn').addEventListener('click', () => this.closeChat());
                 document.getElementById('chatSendBtn').addEventListener('click', () => this.sendChatMessage());
                 document.getElementById('requestHumanBtn')?.addEventListener('click', () => this.transferToAdmin());
+                document.getElementById('switchToAIBtn')?.addEventListener('click', () => this.switchBackToAI());
                 
                 document.getElementById('chatInput').addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -3458,6 +3463,7 @@
                     const conversation = await aiSupport.resumeConversation();
                     if (conversation) {
                         this.currentChatSession = conversation.id;
+                        this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
                         this.showChatNotification('You have an active support conversation. Click to continue.');
                     }
                 } catch (error) {
@@ -3469,6 +3475,7 @@
                 try {
                     const conversation = await aiSupport.startConversation(isPremium ? 'Premium support request' : 'Support request', isPremium);
                     this.currentChatSession = conversation.id;
+                    this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
                     this.openChat();
                     this.subscribeToChat();
                     this.showToast('Vsbil AI support is ready. A human teammate can join whenever needed.', 'success');
@@ -3606,17 +3613,46 @@
                 }
             }
 
+            setChatMode(mode) {
+                this.chatMode = mode === 'human' ? 'human' : 'ai';
+                const humanButton = document.getElementById('requestHumanBtn');
+                const aiButton = document.getElementById('switchToAIBtn');
+                if (humanButton) humanButton.hidden = this.chatMode === 'human';
+                if (aiButton) aiButton.hidden = this.chatMode !== 'human';
+                const status = document.getElementById('chatStatus');
+                if (status) status.textContent = this.chatMode === 'human' ? 'Human support requested · conversation saved' : 'AI assistant ready';
+            }
+
             async transferToAdmin() {
                 try {
-                    if (!this.currentChatSession) return;
+                    if (!this.currentChatSession) {
+                        this.showToast('Start a chat before requesting human support.', 'warning');
+                        return;
+                    }
                     const result = await aiSupport.requestHuman(this.currentChatSession);
                     if (result.system_message) {
                         this.addChatMessage(result.system_message.sender_type, result.system_message.body, result.system_message.created_at, null, result.system_message.id);
                     }
-                    this.showToast('Your request has been sent to the human support queue.', 'success');
+                    this.setChatMode('human');
+                    this.showToast('Your request has been sent to the human support queue. You can switch back to AI at any time.', 'success');
                 } catch (error) {
                     console.error('Human support handoff failed:', error);
                     this.showToast(error.message || 'Could not request human support.', 'error');
+                }
+            }
+
+            async switchBackToAI() {
+                try {
+                    if (!this.currentChatSession) return;
+                    const result = await aiSupport.switchToAI(this.currentChatSession);
+                    if (result.system_message) {
+                        this.addChatMessage(result.system_message.sender_type, result.system_message.body, result.system_message.created_at, null, result.system_message.id);
+                    }
+                    this.setChatMode('ai');
+                    this.showToast('AI support is active again. Your conversation history is preserved.', 'success');
+                } catch (error) {
+                    console.error('Switching support chat back to AI failed:', error);
+                    this.showToast(error.message || 'Could not switch back to AI.', 'error');
                 }
             }
 
