@@ -4163,9 +4163,14 @@ ${location.email ? 'Email: ' + location.email : ''}
             localStorage.setItem(this.invoiceDraftStorageKey(), JSON.stringify(draft));
             this.latestInvoiceDraft = draft;
             this.updateResumeDraftButton();
-            if (navigator.onLine) this.syncInvoiceDraft(draft).catch(error => {
-                console.warn('Invoice draft cloud sync deferred:', error);
-            });
+            if (navigator.onLine) {
+                clearTimeout(this.invoiceDraftCloudSyncTimer);
+                this.invoiceDraftCloudSyncTimer = setTimeout(() => {
+                    this.syncInvoiceDraft(draft).catch(error => {
+                        console.warn('Invoice draft cloud sync deferred:', error);
+                    });
+                }, 1400);
+            }
             if (showMessage) this.showToast('Unfinished invoice saved. You can resume it later.', 'success');
             return draft;
         } catch (error) {
