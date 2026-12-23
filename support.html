@@ -3759,6 +3759,7 @@
             }
 
             async downloadUserGuide() {
+                const origin = window.location.origin;
                 const html = [
                     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vsbil User Guide</title>',
                     '<style>body{font:16px/1.7 Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 20px;color:#183044}h1,h2{color:#087bb5}li{margin:8px 0}</style><h1>Vsbil Invoice — User Guide</h1>',
@@ -3766,7 +3767,7 @@
                     '<h2>Create an invoice</h2><ol><li>Open your dashboard and select New Invoice.</li><li>Choose Create Manually, Import CSV or Import PDF.</li><li>Enter the customer details and review every item row.</li><li>Check discounts, workmanship and the final total.</li><li>Select Save Invoice and confirm it appears in your invoice list.</li></ol>',
                     '<h2>Bulk paste items</h2><ol><li>Open the manual invoice form.</li><li>Paste one item per line using description, quantity or unit, and price columns.</li><li>Select Add pasted items to table.</li><li>Review all generated rows and fill in missing prices.</li></ol>',
                     '<h2>Get help</h2><p>Use the Help Center for articles and tutorials. Use Support to start an AI chat, request a human teammate or create a ticket you can track.</p>',
-                    '<p><a href="https://vsbil-preview.onrender.com/help.html">Open the Help Center</a> · <a href="https://vsbil-preview.onrender.com/support.html">Open Support</a></p></html>'
+                    '<p><a href="' + origin + '/help.html">Open the Help Center</a> · <a href="' + origin + '/support.html">Open Support</a></p></html>'
                 ].join('');
                 const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
                 const link = document.createElement('a');
@@ -3851,6 +3852,7 @@
             }
 
             async downloadBrandingKit() {
+                const origin = window.location.origin;
                 const guide = [
                     'VSBIL BRAND KIT',
                     'Primary blue: #0086ca',
@@ -3858,7 +3860,7 @@
                     'Dark text: #172b3a',
                     'Logo file: assets/vsbil-logo.svg',
                     'Use the logo with clear space around it. Keep contrast strong and avoid stretching the artwork.',
-                    'Contact: https://vsbil-preview.onrender.com/contact.html'
+                    'Contact: ' + origin + '/contact.html'
                 ].join(String.fromCharCode(10));
                 const url = URL.createObjectURL(new Blob([guide], { type: 'text/plain;charset=utf-8' }));
                 const link = document.createElement('a');
