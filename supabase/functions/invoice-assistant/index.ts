@@ -12,6 +12,10 @@ const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const authClient = createClient(supabaseUrl, anonKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
+const serviceKey = Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const adminDb = serviceKey ? createClient(supabaseUrl, serviceKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+}) : null;
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -77,7 +81,7 @@ function normalizeInvoice(raw: Record<string, unknown>) {
   };
 }
 
-async function callGemini(instructions: string) {
+async function callGemini(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new Error("Gemini is not configured.");
   const configuredModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
@@ -91,7 +95,7 @@ async function callGemini(instructions: string) {
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(12000),
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
+          systemInstruction: { parts: [{ text: prompt }] },
           contents: [{ role: "user", parts: [{ text: instructions }] }],
           generationConfig: { temperature: 0.1, maxOutputTokens: 1600, responseMimeType: "application/json" },
         }),
@@ -108,13 +112,13 @@ async function callGemini(instructions: string) {
     const result = await res.json();
     const raw = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
     if (!raw) throw new Error("Gemini returned an empty response.");
-    return normalizeInvoice(parseJson(raw));
+    return { ...normalizeInvoice(parseJson(raw)), provider_used: { provider: "Gemini", model } };
   }
   throw new Error(lastError);
 }
 
 
-async function callOpenRouter(instructions: string) {
+async function callOpenRouter(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) throw new Error("OpenRouter is not configured.");
   const model = Deno.env.get("OPENROUTER_MODEL") || "openrouter/free";
@@ -130,7 +134,7 @@ async function callOpenRouter(instructions: string) {
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: prompt },
         { role: "user", content: instructions },
       ],
       temperature: 0.1,
@@ -148,10 +152,10 @@ async function callOpenRouter(instructions: string) {
     Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") :
     String(result?.choices?.[0]?.message?.reasoning ?? "");
   if (!raw) throw new Error("OpenRouter returned an empty response: " + JSON.stringify(result).slice(0, 350));
-  return normalizeInvoice(parseJson(raw));
+  return { ...normalizeInvoice(parseJson(raw)), provider_used: { provider: "OpenRouter", model } };
 }
 
-async function callCloudflare(instructions: string) {
+async function callCloudflare(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("CLOUDFLARE_API_TOKEN");
   const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   if (!key || !accountId) throw new Error("Cloudflare Workers AI is not configured.");
@@ -163,7 +167,7 @@ async function callCloudflare(instructions: string) {
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: prompt },
         { role: "user", content: instructions },
       ],
       temperature: 0.1,
@@ -174,10 +178,10 @@ async function callCloudflare(instructions: string) {
   const result = await res.json();
   const raw = result?.choices?.[0]?.message?.content ?? "";
   if (!raw) throw new Error("Cloudflare Workers AI returned an empty response.");
-  return normalizeInvoice(parseJson(raw));
+  return { ...normalizeInvoice(parseJson(raw)), provider_used: { provider: "Cloudflare Workers AI", model } };
 }
 
-async function callGroq(instructions: string) {
+async function callGroq(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
   const configuredModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b";
@@ -191,7 +195,7 @@ async function callGroq(instructions: string) {
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: systemPrompt },
+          { role: "system", content: prompt },
           { role: "user", content: instructions },
         ],
         temperature: 0.1,
@@ -211,7 +215,7 @@ async function callGroq(instructions: string) {
     const raw = typeof content === "string" ? content :
       Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") : "";
     if (!raw) throw new Error("Groq returned an empty response.");
-    return normalizeInvoice(parseJson(raw));
+    return { ...normalizeInvoice(parseJson(raw)), provider_used: { provider: "Groq", model } };
   }
   throw new Error("Groq could not use the configured model; fallback detail: " + lastError);
 }
@@ -433,6 +437,27 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return json({ error: "Your session has expired. Please sign in again." }, 401);
 
     const body = await req.json().catch(() => ({}));
+    if (!adminDb) return json({ error: "AI usage controls are not configured. Please contact support." }, 503);
+    const operation = body.mode === "review" ? "review" : body.mode === "edit" ? "edit" : "generate";
+    const { data: quotaRows, error: quotaError } = await adminDb
+      .schema("vsbil_invoice_private")
+      .rpc("consume_ai_request", {
+        p_user_id: authData.user.id,
+        p_operation: operation,
+        p_daily_limit: 10,
+      });
+    if (quotaError) {
+      console.error("AI allowance check failed.", quotaError);
+      return json({ error: "AI usage could not be verified. Please try again shortly." }, 503);
+    }
+    const quota = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+    if (!quota?.allowed) {
+      return json({
+        error: "You have used today's 10 free AI requests. Your allowance resets at midnight UTC. You can add more AI requests with a future paid plan.",
+        provider_status: "quota_exceeded",
+        remaining: 0,
+      }, 429);
+    }
     if (body.mode === "review") {
       const invoice = body.invoice && typeof body.invoice === "object" ? body.invoice as Record<string, unknown> : {};
       const rawItems = Array.isArray(invoice.items) ? invoice.items.slice(0, 40) : [];
@@ -476,22 +501,45 @@ Deno.serve(async (req: Request) => {
     if (instructions.length < 8) return json({ error: "Please provide more detail about the invoice." }, 400);
     if (instructions.length > 4000) return json({ error: "Instructions are too long." }, 400);
 
+    let requestText = instructions;
+    let requestPrompt = systemPrompt;
+    if (body.mode === "edit") {
+      const currentInvoice = body.invoice && typeof body.invoice === "object"
+        ? body.invoice as Record<string, unknown>
+        : null;
+      if (!currentInvoice || !Array.isArray(currentInvoice.items)) {
+        return json({ error: "The current invoice could not be read. Please reopen it and try again." }, 400);
+      }
+      requestPrompt = [
+        "You are editing an existing Vsbil invoice in the live invoice editor.",
+        "Apply only the changes explicitly requested by the user. Keep every other field and item unchanged.",
+        "Support precise edits such as changing one item description, quantity, unit price, customer address, discount, or adding/removing a named item.",
+        "Never invent a missing value. If an instruction is ambiguous or would risk changing the wrong item, set ready=false and ask one concise question.",
+        "Return the complete updated invoice object, not a patch, in the required JSON format.",
+        "The invoice editor will calculate all totals locally. Do not calculate totals.",
+        "Return ONLY valid JSON: {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',items:[{item:string,qty:number,qty_unit:string,price:number}]}}.",
+      ].join("\n");
+      requestText = "CURRENT INVOICE JSON:\n" + JSON.stringify(currentInvoice) +
+        "\n\nUSER'S EXACT EDIT INSTRUCTIONS:\n" + instructions;
+    }
+
     try {
-      return json(await callGemini(instructions));
+      const result = await callGemini(requestText, requestPrompt);
+      return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
     } catch (geminiError) {
       console.warn("Gemini invoice generation unavailable; trying Groq.", geminiError);
       try {
-        return json(await callGroq(instructions));
+        const result = await callGroq(requestText, requestPrompt);\n        return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
       } catch (groqError) {
         console.warn("Groq invoice generation unavailable; trying OpenRouter.", groqError);
         try {
-          return json(await callOpenRouter(instructions));
+          const result = await callOpenRouter(requestText, requestPrompt);\n          return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
         } catch (openRouterError) {
           console.warn("OpenRouter unavailable.", openRouterError);
           const cloudflareConfigured = !!(Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID"));
           if (cloudflareConfigured) {
             try {
-              return json(await callCloudflare(instructions));
+              const result = await callCloudflare(requestText, requestPrompt);\n              return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
             } catch (cloudflareError) {
               console.warn("Cloudflare Workers AI unavailable.", cloudflareError);
             }
