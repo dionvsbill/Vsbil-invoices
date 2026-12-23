@@ -1869,10 +1869,10 @@
                         <i class="fas fa-file-csv" style="font-size:26px"></i><strong>Import CSV</strong><small>Spreadsheet or exported CSV</small>
                     </button>
                     <button type="button" id="importInvoicePdfBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
-                        <i class="fas fa-file-pdf" style="font-size:26px"></i><strong>Import PDF</strong><small>Read text or scanned item tables</small>
+                        <i class="fas fa-file-pdf" style="font-size:26px"></i><strong>Import PDF</strong><small>Extract item rows from invoice tables only</small>
                     </button>
                     <button type="button" id="importInvoiceImageBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
-                        <i class="fas fa-image" style="font-size:26px"></i><strong>Import Image</strong><small>Read a photo or screenshot of a table</small>
+                        <i class="fas fa-image" style="font-size:26px"></i><strong>Import Image</strong><small>Extract item rows from the table only</small>
                     </button>
                     <button type="button" id="createInvoiceManually" class="btn-primary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
                         <i class="fas fa-pen-to-square" style="font-size:26px"></i><strong>Create Manually</strong><small>Add items one by one</small>
@@ -1893,7 +1893,7 @@
                 <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
                 <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
                 <input id="invoiceImageFile" type="file" accept="image/*" hidden>
-                <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Images: up to 15 MB. OCR runs in your browser and does not use your daily AI request allowance. Review all extracted descriptions, quantities, units and prices before saving.</p>
+                <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Images: up to 15 MB. PDF and photo import inspect the item table only (description, quantity, unit and unit price); customer details, invoice headers, totals and footers are ignored. OCR runs in your browser. Review extracted rows before saving.</p>
             </div>
         </div>
     </section>
