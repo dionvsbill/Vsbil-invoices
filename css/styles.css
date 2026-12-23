@@ -528,3 +528,75 @@ body.admin-preview-mode #adminPreviewBanner {
   .chat-modal-header,
   [role="dialog"] .modal-header { padding-right: 54px !important; }
 }
+
+
+/* Reliable overlay positioning for all app dialogs, including legacy editors. */
+.modal.hidden { display: none !important; }
+.modal.show,
+.modal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+}
+.modal.show { display: flex !important; }
+#termsEditorSection.show,
+#editProfileSection.show,
+#colorForm.show,
+#letterheadEditor.show {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  background: rgba(15,23,42,.66) !important;
+  backdrop-filter: blur(3px) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
+}
+#termsEditorSection.show > .modal-content,
+#editProfileSection.show > .modal-content,
+#colorForm.show > .modal-content,
+#letterheadEditor.show > .modal-content {
+  width: min(960px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 24px) !important;
+  margin: auto !important;
+  background: #fff !important;
+  color: #172b3a !important;
+  overflow: hidden !important;
+}
+#iosInstallPromptModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+  background: rgba(15,23,42,.66) !important;
+}
+#iosInstallPromptModal > .modal-content {
+  max-height: calc(100dvh - 32px) !important;
+  overflow: auto !important;
+  margin: auto !important;
+}
+@media (max-width: 600px) {
+  #termsEditorSection.show,
+  #editProfileSection.show,
+  #colorForm.show,
+  #letterheadEditor.show { padding: 8px !important; }
+  #termsEditorSection.show > .modal-content,
+  #editProfileSection.show > .modal-content,
+  #colorForm.show > .modal-content,
+  #letterheadEditor.show > .modal-content {
+    width: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+  }
+}
