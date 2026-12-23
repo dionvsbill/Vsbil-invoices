@@ -4223,6 +4223,11 @@ ${location.email ? 'Email: ' + location.email : ''}
         if (draft) {
             this.latestInvoiceDraft = draft;
             try { localStorage.setItem(this.invoiceDraftStorageKey(), JSON.stringify(draft)); } catch (_) {}
+            // A locally newer draft may have been saved just before the app closed.
+            // Push it to the cloud after the next authenticated startup.
+            if (navigator.onLine && draft === localDraft) {
+                this.syncInvoiceDraft(draft).catch(error => console.warn('Pending local draft sync will retry:', error));
+            }
         }
         this.updateResumeDraftButton();
         return draft;
