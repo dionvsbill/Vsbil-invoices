@@ -42,6 +42,12 @@ Deno.serve(async (req: Request) => {
     });
 
     const body = await req.json().catch(() => ({}));
+    if (body.action === "health") {
+      const configured = !!Deno.env.get("RESEND_API_KEY") &&
+        !!Deno.env.get("RESEND_FROM_EMAIL") &&
+        !!Deno.env.get("SUPPORT_NOTIFICATION_EMAIL");
+      return reply({ status: configured ? "operational" : "not_configured" });
+    }
     const submissionId = typeof body.submission_id === "string" ? body.submission_id.trim() : "";
     if (!submissionId || submissionId.length > 80) return reply({ error: "A valid submission ID is required." }, 400);
 
