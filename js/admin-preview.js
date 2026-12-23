@@ -38,15 +38,23 @@ window.openAdminUserPreview = async userId => {
   }
   const value = String(userId || '').trim();
   if (!value) return;
-  let query = supabase.from('users').select('id, username, full_name, is_deleted').eq('id', value);
-  let { data: target, error } = await query.maybeSingle();
-  if (!target && !error) {
+  let target = null;
+  let error = null;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  if (isUuid) {
+    const result = await supabase.from('users')
+      .select('id, username, full_name, is_deleted')
+      .eq('id', value)
+      .maybeSingle();
+    target = result.data;
+    error = result.error;
+  } else {
     const result = await supabase.from('users')
       .select('id, username, full_name, is_deleted')
       .ilike('username', value)
       .limit(2);
-    if (result.error) error = result.error;
-    else if (result.data?.length === 1) target = result.data[0];
+    error = result.error;
+    if (result.data?.length === 1) target = result.data[0];
     else if (result.data?.length > 1) {
       alert('More than one account matched. Enter the exact user ID instead.');
       return;
