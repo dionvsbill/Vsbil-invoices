@@ -1903,6 +1903,7 @@ class VsbilInvoiceApp {
             this.setupNavigation();
             this.setupModals();
             this.setupInvoiceForm();
+            attachInvoiceImport(this);
             this.setupEditors();
             this.setupStatsUI();
             this.setupShowcaseModal();
