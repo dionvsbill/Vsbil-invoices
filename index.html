@@ -2810,21 +2810,42 @@
       import { aiSupport } from "./js/ai-support-client.js";
       import { supabase } from "./js/supabase.js";
       const adminLink = document.getElementById("adminPanelSwitch");
-      (async () => {
-        if (!adminLink) return;
+      let adminCheckInFlight = false;
+      async function refreshAdminNavigation() {
+        if (!adminLink || adminCheckInFlight) return;
+        adminCheckInFlight = true;
         try {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (!session) return;
           const status = await aiSupport.adminStatus();
-          if (status && status.is_admin === true) {
+          if (status?.is_admin === true) {
             adminLink.hidden = false;
+            adminLink.removeAttribute("hidden");
             adminLink.style.display = "flex";
+            adminLink.setAttribute("aria-label", "Open administrator workspace");
             adminLink.title = "Open administrator workspace (" + (status.role || "admin") + ")";
+          } else {
+            adminLink.hidden = true;
+            adminLink.style.display = "none";
           }
         } catch (error) {
-          console.warn("Admin navigation hidden because server authorization could not be verified.", error);
+          console.warn("Admin navigation could not be verified yet; it will retry after authentication settles.", error);
+        } finally {
+          adminCheckInFlight = false;
         }
-      })();
+      }
+      if (adminLink) {
+        // Do not race a one-time getSession() check against the login redirect.
+        // The authenticated server check remains authoritative; no client role is trusted.
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (session) setTimeout(refreshAdminNavigation, 0);
+          else {
+            adminLink.hidden = true;
+            adminLink.style.display = "none";
+          }
+        });
+        refreshAdminNavigation();
+        setTimeout(refreshAdminNavigation, 900);
+        setTimeout(refreshAdminNavigation, 2200);
+      }
     </script>
     <script type="module" src="./js/home-support-widget.js"></script>
     <script src="./js/cookie-consent.js" defer></script>
