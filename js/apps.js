@@ -4002,7 +4002,16 @@ ${location.email ? 'Email: ' + location.email : ''}
                 }
             });
             document.documentElement.style.setProperty('--modal-header-bg', colors.primary);
-            document.documentElement.style.setProperty('--modal-header-color', '#ffffff');
+            const modalHex = String(colors.primary || '#0086ca').replace('#', '');
+            const modalRgb = modalHex.length === 3
+                ? modalHex.split('').map(char => parseInt(char + char, 16))
+                : [0, 2, 4].map(index => parseInt(modalHex.slice(index, index + 2), 16));
+            const modalLinear = modalRgb.map(channel => {
+                const value = channel / 255;
+                return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+            });
+            const modalLuminance = 0.2126 * modalLinear[0] + 0.7152 * modalLinear[1] + 0.0722 * modalLinear[2];
+            document.documentElement.style.setProperty('--modal-header-color', modalLuminance > 0.48 ? '#172b3a' : '#ffffff');
         } catch (error) {}
     }
     
