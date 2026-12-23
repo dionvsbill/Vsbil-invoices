@@ -217,6 +217,8 @@ class InvoiceViewer {
             .from('invoices')
             .select('*')
             .eq('id', this.invoiceId)
+            .eq('user_id', this.uid)
+            .or('is_deleted.is.null,is_deleted.eq.false')
             .maybeSingle();
             
         if (invoiceError || !invoice) {
