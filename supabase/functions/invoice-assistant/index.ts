@@ -80,28 +80,37 @@ function normalizeInvoice(raw: Record<string, unknown>) {
 async function callGemini(instructions: string) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new Error("Gemini is not configured.");
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash-lite";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: instructions }] }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 1200, responseMimeType: "application/json" },
-      }),
-    },
-  );
-  if (!res.ok) {
-    const detail = (await res.text()).slice(0, 500);
-    throw new Error(`Gemini request failed (${res.status}): ${detail}`);
+  const configuredModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+  const models = [...new Set([configuredModel, "gemini-2.5-flash", "gemini-2.0-flash"])];
+  let lastError = "Gemini model unavailable.";
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: instructions }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 1600, responseMimeType: "application/json" },
+        }),
+      },
+    );
+    if (res.status === 404 && model !== models[models.length - 1]) {
+      lastError = `Gemini model ${model} was not found; trying a supported fallback.`;
+      continue;
+    }
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 500);
+      throw new Error(`Gemini request failed (${res.status}) for ${model}: ${detail}`);
+    }
+    const result = await res.json();
+    const raw = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
+    if (!raw) throw new Error("Gemini returned an empty response.");
+    return normalizeInvoice(parseJson(raw));
   }
-  const result = await res.json();
-  const raw = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
-  if (!raw) throw new Error("Gemini returned an empty response.");
-  return normalizeInvoice(parseJson(raw));
+  throw new Error(lastError);
 }
 
 
@@ -171,31 +180,40 @@ async function callCloudflare(instructions: string) {
 async function callGroq(instructions: string) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
-  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: instructions },
-      ],
-      temperature: 0.1,
-      max_tokens: 1600,
-    }),
-  });
-  if (!res.ok) {
-    const detail = (await res.text()).slice(0, 500);
-    throw new Error(`Groq request failed (${res.status}): ${detail}`);
+  const configuredModel = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
+  const models = [...new Set([configuredModel, "llama-3.3-70b-versatile"])];
+  let lastError = "Groq returned no usable response.";
+  for (const model of models) {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(12000),
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: instructions },
+        ],
+        temperature: 0.1,
+        max_tokens: 1600,
+      }),
+    });
+    if (res.status === 400 && model !== models[models.length - 1]) {
+      lastError = (await res.text()).slice(0, 500);
+      continue;
+    }
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 500);
+      throw new Error(`Groq request failed (${res.status}) for ${model}: ${detail}`);
+    }
+    const result = await res.json();
+    const content = result?.choices?.[0]?.message?.content;
+    const raw = typeof content === "string" ? content :
+      Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") : "";
+    if (!raw) throw new Error("Groq returned an empty response.");
+    return normalizeInvoice(parseJson(raw));
   }
-  const result = await res.json();
-  const content = result?.choices?.[0]?.message?.content;
-  const raw = typeof content === "string" ? content :
-    Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") : "";
-  if (!raw) throw new Error("Groq returned an empty response.");
-  return normalizeInvoice(parseJson(raw));
+  throw new Error("Groq could not use the configured model; fallback detail: " + lastError);
 }
 
 const reviewPrompt = [
@@ -365,11 +383,11 @@ async function callCloudflareReview(descriptions: string[]) {
 async function callGroqReview(descriptions: string[]) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
-  const model = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+  const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
       model,
       messages: [
@@ -377,13 +395,17 @@ async function callGroqReview(descriptions: string[]) {
         { role: "user", content: JSON.stringify(descriptions.map((description, index) => ({ index, description }))) },
       ],
       temperature: 0.1,
-      max_tokens: 900,
-      response_format: { type: "json_object" },
+      max_tokens: 1000,
     }),
   });
-  if (!res.ok) throw new Error(`Groq proofreading failed (${res.status}).`);
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 500);
+    throw new Error(`Groq proofreading failed (${res.status}): ${detail}`);
+  }
   const result = await res.json();
-  const raw = result?.choices?.[0]?.message?.content ?? "";
+  const content = result?.choices?.[0]?.message?.content;
+  const raw = typeof content === "string" ? content :
+    Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") : "";
   if (!raw) throw new Error("Groq returned an empty proofreading response.");
   return normalizeCorrections(parseJson(raw), descriptions);
 }
