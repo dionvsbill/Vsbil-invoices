@@ -108,6 +108,27 @@ export function parseCSV(text) {
   return result;
 }
 
+function parseArithmeticRow(raw) {
+  // OCR can scramble visual column positions, but a printed line amount
+  // provides a strong check: quantity × unit price must equal the amount.
+  const matches = [...String(raw || "").matchAll(/(?:GHS|GH₵|₵|USD|\\$)?\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)/gi)];
+  if (matches.length < 3) return null;
+  for (let start = matches.length - 3; start >= 0; start--) {
+    const qtyText = matches[start][1];
+    const priceText = matches[start + 1][1];
+    const amountText = matches[start + 2][1];
+    const qty = parseMoney(qtyText);
+    const price = parseMoney(priceText);
+    const amount = parseMoney(amountText);
+    if (!(qty > 0) || !(price > 0) || !(amount > 0)) continue;
+    if (Math.abs(qty * price - amount) > Math.max(0.03, amount * 0.003)) continue;
+    const description = String(raw).slice(0, matches[start].index).trim().replace(/[|:–-]+$/, "").trim();
+    if (!description) continue;
+    return { item: description, quantity: qtyText, price: priceText, amount: amountText };
+  }
+  return null;
+}
+
 function lineText(items) {
   const sorted = items.sort((a, b) => a.x - b.x);
   let output = "";
@@ -180,13 +201,13 @@ export function parsePdfTextLines(lines) {
       price = trailingRow[3].trim();
       amount = trailingRow[4].trim();
     }
-    if (!trailingRow && line.columns) {
+    if (!reliableRow && line.columns) {
       item = clean(line.columns.item);
       quantity = clean(line.columns.qty);
       price = clean(line.columns.price);
       amount = clean(line.columns.amount);
     }
-    if (!trailingRow && bounds && Array.isArray(line.items)) {
+    if (!reliableRow && bounds && Array.isArray(line.items)) {
       const columns = { item: [], qty: [], price: [], amount: [] };
       for (const entry of line.items) {
         const value = clean(entry.str);
@@ -247,11 +268,16 @@ export function parsePdfTextLines(lines) {
       }
     }
     let qty = quantity ? parseQuantity(quantity) : null;
-    if ((!qty || !Number.isFinite(qty.qty) || qty.qty <= 0) && amount && unitPrice > 0) {
+    if (amount && unitPrice > 0) {
       const lineAmount = parseMoney(amount);
-      const inferred = lineAmount / unitPrice;
-      if (lineAmount > 0 && inferred > 0 && inferred <= 1000000) {
-        qty = { qty: Number(inferred.toFixed(3)), qty_unit: "" };
+      const enteredQty = qty?.qty;
+      const reconciles = Number.isFinite(enteredQty) && enteredQty > 0 &&
+        Math.abs(enteredQty * unitPrice - lineAmount) <= Math.max(0.03, lineAmount * 0.003);
+      if (!reconciles && lineAmount > 0) {
+        const inferred = lineAmount / unitPrice;
+        if (inferred > 0 && inferred <= 1000000) {
+          qty = { qty: Number(inferred.toFixed(3)), qty_unit: "" };
+        } else continue;
       }
     }
     if (!qty || !Number.isFinite(qty.qty) || qty.qty <= 0) continue;
@@ -313,7 +339,7 @@ async function parseImageWithOCR(file) {
       groups.get(key).push({ str: text, x });
     }
     for (const [y, items] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
-      positioned.push({ y, items, text: items.map(entry => entry.str).join(" ") });
+      positioned.push({ y, items, text: lineText([...items]) });
     }
   }
   const fallbackLines = (result?.data?.lines || []).map(line => ({ text: line.text || '' }));
@@ -442,7 +468,7 @@ export async function parsePDF(file) {
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push({ str: value, x });
           }
-          for (const [y, items] of groups) ocrLines.push({ y, items, text: items.map(entry => entry.str).join(" ") });
+          for (const [y, items] of groups) ocrLines.push({ y, items, text: lineText([...items]) });
         } else {
           ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
         }
