@@ -513,7 +513,13 @@ Deno.serve(async (req: Request) => {
         if (!result.invoice.items.length) {
           return json({ error: result.question || "No invoice item rows could be read. Retake the photo with the full table in focus." }, 422);
         }
-        return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
+        const uncertainItemFields = /description for item|quantity for|unit price for/i.test(result.question);
+        if (uncertainItemFields) {
+          return json({ error: result.question || "Some handwritten item values are unclear. Retake the photo closer to the table." }, 422);
+        }
+        // Customer details may be added in the invoice form after import;
+        // item descriptions, quantities and unit prices must be readable now.
+        return json({ ...result, ready: true, question: "", remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
       } catch (error) {
         console.error("Gemini handwriting-aware invoice image extraction failed.", error);
         return json({ error: error instanceof Error ? error.message : "Could not read the invoice photo. Try a clearer image." }, 503);
