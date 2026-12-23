@@ -4,7 +4,7 @@ import { supabase } from './supabase.js';
 const params = new URLSearchParams(location.search);
 const invoiceId = params.get('id');
 
-const activeUser = JSON.parse(localStorage.getItem('activeUser'));
+const activeUser = (() => { try { return JSON.parse(localStorage.getItem('activeUser') || 'null'); } catch (_) { return null; } })();
 const uid = params.get('uid') || activeUser?.id;
 
 // 🔧 Store customer name in session storage for showcase access
@@ -228,8 +228,8 @@ class InvoiceViewer {
     }
     
     async loadInvoice() {
-        if (!this.invoiceId) {
-            this.renderFallback('Invoice ID is missing');
+        if (!this.invoiceId || !this.uid) {
+            this.renderFallback('Invoice ID or user ID is missing');
             return;
         }
         
@@ -254,8 +254,7 @@ class InvoiceViewer {
         const { data: items, error: itemsError } = await supabase
             .from('invoice_items')
             .select('*')
-            .eq('invoice_id', this.invoiceId)
-            .order('created_at', { ascending: true });
+            .eq('invoice_id', this.invoiceId);
         if (itemsError) throw itemsError;
         this.invoice.items = items || [];
     }
