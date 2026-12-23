@@ -2281,7 +2281,15 @@
 
                 const steps = Array.isArray(tutorial.steps) ? tutorial.steps : [];
                 const progressKey = 'vsbil_tutorial_progress_' + tutorial.id;
-                const completed = JSON.parse(localStorage.getItem(progressKey) || '[]');
+                let completed = JSON.parse(localStorage.getItem(progressKey) || '[]');
+                if (this.uid) {
+                    try {
+                        const { data, error } = await supabase.from('help_tutorial_progress').select('completed_steps').eq('user_id', this.uid).eq('tutorial_id', tutorial.id).maybeSingle();
+                        if (!error && Array.isArray(data?.completed_steps)) completed = data.completed_steps;
+                    } catch (error) {
+                        console.warn('Could not load server tutorial progress:', error);
+                    }
+                }
                 const modal = document.createElement('div');
                 modal.className = 'modal-overlay active';
                 modal.style.zIndex = '2147483000';
@@ -2315,17 +2323,30 @@
                 const close = () => modal.remove();
                 modal.querySelector('.modal-close').addEventListener('click', close);
                 modal.addEventListener('click', event => { if (event.target === modal) close(); });
-                const updateProgress = () => {
+                const updateProgress = async () => {
                     const checked = [...modal.querySelectorAll('[data-tutorial-step]:checked')].map(input => Number(input.dataset.tutorialStep));
                     localStorage.setItem(progressKey, JSON.stringify(checked));
                     modal.querySelector('#tutorialProgressCount').textContent = checked.length + ' / ' + steps.length + ' completed';
                     modal.querySelector('#tutorialProgressBar').style.width = (steps.length ? checked.length / steps.length * 100 : 0) + '%';
+                    if (this.uid) {
+                        const { error } = await supabase.from('help_tutorial_progress').upsert({
+                            user_id: this.uid,
+                            tutorial_id: tutorial.id,
+                            completed_steps: checked,
+                            is_completed: steps.length > 0 && checked.length === steps.length,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'user_id,tutorial_id' });
+                        if (error) {
+                            console.error('Could not save tutorial progress:', error);
+                            this.showNotification('Progress is saved on this device, but could not sync to your account.', 'warning');
+                        }
+                    }
                 };
                 modal.querySelectorAll('[data-tutorial-step]').forEach(input => input.addEventListener('change', updateProgress));
-                modal.querySelector('#finishTutorialBtn').addEventListener('click', () => {
-                    updateProgress();
+                modal.querySelector('#finishTutorialBtn').addEventListener('click', async () => {
+                    await updateProgress();
                     const count = JSON.parse(localStorage.getItem(progressKey) || '[]').length;
-                    this.showNotification(count === steps.length ? 'Tutorial completed. Great work!' : 'Your tutorial progress has been saved on this device.', 'success');
+                    this.showNotification(count === steps.length ? 'Tutorial completed. Great work!' : 'Your tutorial progress has been saved.', 'success');
                     close();
                 });
             }
@@ -2445,21 +2466,27 @@
                 }
             }
             
-            saveArticle() {
+            async saveArticle() {
                 if (!this.currentArticle) return;
-                
                 try {
+                    if (this.uid) {
+                        const { error } = await supabase.from('help_article_bookmarks').upsert({
+                            user_id: this.uid,
+                            article_id: this.currentArticle.id
+                        }, { onConflict: 'user_id,article_id' });
+                        if (error) throw error;
+                        this.showNotification('Article saved to your Vsbil account.', 'success');
+                        return;
+                    }
                     const saved = JSON.parse(localStorage.getItem('savedArticles') || '[]');
-                    saved.push({
-                        id: this.currentArticle.id,
-                        title: this.currentArticle.title,
-                        saved_at: new Date().toISOString()
-                    });
-                    
+                    if (!saved.some(item => String(item.id) === String(this.currentArticle.id))) {
+                        saved.push({ id: this.currentArticle.id, title: this.currentArticle.title, saved_at: new Date().toISOString() });
+                    }
                     localStorage.setItem('savedArticles', JSON.stringify(saved));
-                    this.showNotification('Article saved to your collection', 'success');
+                    this.showNotification('Article saved on this device. Sign in to sync bookmarks.', 'success');
                 } catch (error) {
-                    this.showNotification('Failed to save article', 'error');
+                    console.error('Could not save article bookmark:', error);
+                    this.showNotification(error.message || 'Failed to save article.', 'error');
                 }
             }
             
