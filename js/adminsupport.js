@@ -169,7 +169,7 @@ async function loadHumanChatQueue() {
     const ids = [...new Set(conversations.map(item => item.user_id).filter(Boolean))];
     let profiles = [];
     if (ids.length) {
-      const { data } = await supabase.from('users').select('auth_user_id,full_name,email').in('auth_user_id', ids);
+      const { data } = await supabase.from('users').select('id,auth_user_id,full_name,email').in('auth_user_id', ids);
       profiles = data || [];
     }
     const profileMap = new Map(profiles.map(profile => [profile.auth_user_id, profile]));
@@ -185,11 +185,22 @@ async function loadHumanChatQueue() {
         ' · ' + (conversation.is_premium ? 'Premium' : 'Standard') +
         ' · ' + (conversation.status || 'waiting_admin') +
         ' · Updated ' + new Date(conversation.last_message_at || conversation.created_at).toLocaleString();
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
       const open = document.createElement('button');
       open.type = 'button';
       open.textContent = 'Open and Reply';
       open.addEventListener('click', () => openHumanConversation(conversation.id));
-      card.append(heading, meta, open);
+      actions.appendChild(open);
+      if (profile?.id) {
+        const preview = document.createElement('button');
+        preview.type = 'button';
+        preview.textContent = 'View as user';
+        preview.title = 'Open a read-only preview of this customer';
+        preview.addEventListener('click', () => window.openAdminUserPreview?.(profile.id));
+        actions.appendChild(preview);
+      }
+      card.append(heading, meta, actions);
       container.appendChild(card);
     });
   } catch (error) {
