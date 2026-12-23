@@ -156,11 +156,13 @@ export function parsePdfTextLines(lines) {
   const coordinatesIncreaseDownward = positionedLines.length > 1 &&
     positionedLines[0].y < positionedLines[positionedLines.length - 1].y;
   let inTable = Boolean(header);
+  let seenHeader = !header;
   let pendingDescription = "";
   for (const line of lines) {
     const raw = clean(line.text);
     if (!raw) continue;
-    if (line === header) continue;
+    if (line === header) { seenHeader = true; continue; }
+    if (header && !seenHeader) continue;
     if (inTable && isSummary(raw)) break;
     if (header && Number.isFinite(line.y) && Number.isFinite(bounds?.headerY)) {
       if (coordinatesIncreaseDownward && line.y < bounds.headerY - 2) continue;
