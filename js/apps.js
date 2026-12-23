@@ -4570,7 +4570,7 @@ ${location.email ? 'Email: ' + location.email : ''}
         e.preventDefault();
         if (this.invoiceSaveInProgress) return;
         this.invoiceSaveInProgress = true;
-        const submitButton = document.querySelector('#invoiceFormSection button[type="submit"][form="invoiceForm"]');
+        const submitButton = document.querySelector('#invoiceForm button[type="submit"], #invoiceFormSection button[type="submit"]');
         const originalSubmitText = submitButton?.textContent || 'Save Invoice';
         if (submitButton) {
             submitButton.disabled = true;
