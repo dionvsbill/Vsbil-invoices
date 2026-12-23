@@ -825,8 +825,10 @@ class SupportService {
 
     async checkStorage() {
         try {
-            const { data, error } = await supabase.storage.listBuckets();
-            return !error && data && data.length > 0;
+            // Check access to the app's existing public media bucket rather than
+            // listing every bucket, which requires elevated storage permissions.
+            const { error } = await supabase.storage.from('media').list('', { limit: 1 });
+            return !error;
         } catch (error) {
             return false;
         }
