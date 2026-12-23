@@ -81,7 +81,7 @@ async function callGemini(instructions: string) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new Error("Gemini is not configured.");
   const configuredModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-  const models = [...new Set([configuredModel, "gemini-2.5-flash", "gemini-2.0-flash"])];
+  const models = [...new Set([configuredModel, "gemini-3.8-flash", "gemini-2.5-flash"])];
   let lastError = "Gemini model unavailable.";
   for (const model of models) {
     const res = await fetch(
@@ -126,7 +126,7 @@ async function callOpenRouter(instructions: string) {
       "HTTP-Referer": "https://vsbil.com",
       "X-Title": "Vsbil Invoice",
     },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(10000),
     body: JSON.stringify({
       model,
       messages: [
@@ -180,8 +180,8 @@ async function callCloudflare(instructions: string) {
 async function callGroq(instructions: string) {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) throw new Error("Groq is not configured.");
-  const configuredModel = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
-  const models = [...new Set([configuredModel, "llama-3.3-70b-versatile"])];
+  const configuredModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b";
+  const models = [...new Set([configuredModel, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"])];
   let lastError = "Groq returned no usable response.";
   for (const model of models) {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -198,7 +198,7 @@ async function callGroq(instructions: string) {
         max_tokens: 1600,
       }),
     });
-    if (res.status === 400 && model !== models[models.length - 1]) {
+    if ([400, 404, 422].includes(res.status) && model !== models[models.length - 1]) {
       lastError = (await res.text()).slice(0, 500);
       continue;
     }
