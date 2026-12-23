@@ -100,13 +100,13 @@ function lineText(items) {
 
 export function parsePdfTextLines(lines) {
   const parsed = [];
-  const clean = value => String(value || "").replace(/\\s+/g, " ").trim();
-  const isSummary = value => /^(?:sub\s*total|grand\s*total|total|workmanship|discount|balance\s*due|amount\s*due|vat|tax|thank\s*you|terms|conditions|payment\s*details|bank\s*details|page\s*\\d+)/i.test(clean(value));
+  const clean = value => String(value || "").replace(/\s+/g, " ").trim();
+  const isSummary = value => /^(?:sub\s*total|grand\s*total|total|workmanship|discount|balance\s*due|amount\s*due|vat|tax|thank\s*you|terms|conditions|payment\s*details|bank\s*details|page\s*\d+)/i.test(clean(value));
   const header = lines.find(line => {
     const text = clean(line.text);
     return /(?:item|description|product|service)/i.test(text) &&
       /(?:qty|quantity)/i.test(text) &&
-      /(?:unit\\s*price|price|rate|cost)/i.test(text);
+      /(?:unit\s*price|price|rate|cost)/i.test(text);
   });
 
   // Use the actual x-positions of the table headings where available. This
@@ -118,7 +118,7 @@ export function parsePdfTextLines(lines) {
     const findX = patterns => entries.find(item => patterns.test(item.str))?.x;
     const itemX = findX(/item|description|product|service/i);
     const qtyX = findX(/qty|quantity/i);
-    const priceX = findX(/unit\\s*price|price|rate|cost/i);
+    const priceX = findX(/unit\s*price|price|rate|cost/i);
     if ([itemX, qtyX, priceX].every(Number.isFinite)) {
       bounds = { itemEnd: (itemX + qtyX) / 2, qtyEnd: (qtyX + priceX) / 2, headerY: header.y };
     }
@@ -153,8 +153,8 @@ export function parsePdfTextLines(lines) {
       // Fallback for OCR/text extraction that has lost column coordinates.
       // Accept only rows that end in quantity + unit price (or quantity +
       // unit price + line amount); never treat a standalone total as an item.
-      const tableMatch = raw.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s+[A-Za-z²³]+)?)\\s+((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)\\s+((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)$/i);
-      const simpleMatch = raw.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s*\\([^)]*\\)|\\s+[A-Za-z²³]+)?)\\s+((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)$/i);
+      const tableMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+      const simpleMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
       const match = tableMatch || simpleMatch;
       if (match) {
         item = match[1].trim();
@@ -165,7 +165,7 @@ export function parsePdfTextLines(lines) {
 
     if (!item || !quantity || !price || isSummary(item)) continue;
     // Reject likely invoice metadata and headings, even if OCR produced digits.
-    if (/^(?:invoice|date|customer|client|bill\\s*to|ship\\s*to|phone|email|address|description|item|quantity|qty|unit\\s*price|price|rate|amount)$/i.test(item)) continue;
+    if (/^(?:invoice|date|customer|client|bill\s*to|ship\s*to|phone|email|address|description|item|quantity|qty|unit\s*price|price|rate|amount)$/i.test(item)) continue;
     const qty = parseQuantity(quantity);
     const unitPrice = parseMoney(price);
     if (!Number.isFinite(qty.qty) || qty.qty <= 0 || !Number.isFinite(unitPrice)) continue;
