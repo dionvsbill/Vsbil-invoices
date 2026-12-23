@@ -988,7 +988,10 @@
             right: 0;
             bottom: 0;
             background: rgba(0, 0, 0, 0.8);
-            z-index: 2000;
+            z-index: 2147483000;
+            padding: 12px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             align-items: center;
             justify-content: center;
             padding: 20px;
@@ -1004,8 +1007,10 @@
             border-radius: var(--radius);
             max-width: 800px;
             width: 100%;
-            max-height: 90vh;
+            max-height: calc(100dvh - 24px);
             overflow-y: auto;
+            position: relative;
+            z-index: 1;
             animation: slideUp 0.4s ease;
         }
 
