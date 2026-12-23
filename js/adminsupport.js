@@ -157,7 +157,7 @@ async function loadContactInbox() {
     container.textContent = 'No contact messages have been submitted yet.';
     return;
   }
-  data.forEach(submission => {
+  data.forEach(async submission => {
     const card = document.createElement('article');
     card.className = 'card';
     card.style.cssText = 'padding:16px;margin:14px 0;border:1px solid #dbe5ec;border-radius:10px;background:#fff';
