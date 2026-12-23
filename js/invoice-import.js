@@ -99,30 +99,34 @@ function lineText(items) {
 }
 
 export function parsePdfTextLines(lines) {
-  const headerLine = lines.find(line => /item|description/i.test(line.text) && /qty|quantity/i.test(line.text) && /price|rate/i.test(line.text));
   const parsed = [];
+  const headerLine = lines.find(line => /(?:item|description)/i.test(line.text || "") &&
+    /(?:qty|quantity)/i.test(line.text || "") && /(?:price|rate|amount)/i.test(line.text || ""));
+  const isNoise = value => /^(?:item|description|qty|quantity|unit price|price|rate|amount|subtotal|grand total|total|workmanship|discount|balance due|invoice|date|bill to|from|thank you|terms|conditions|page\s+\d+)\b/i.test(String(value || "").trim());
   for (const line of lines) {
-    if (!line.text || /^(?:item|description)\s+(?:qty|quantity)/i.test(line.text)) continue;
+    const raw = String(line.text || "").replace(/\s+/g, " ").trim();
+    if (!raw || isNoise(raw)) continue;
     let item = "", quantity = "", price = "";
     if (headerLine && line.columns) {
-      item = line.columns.item || "";
-      quantity = line.columns.qty || "";
-      price = line.columns.price || "";
-    } else {
-      const parts = line.text.split(/\s{2,}/).map(part => part.trim()).filter(Boolean);
-      if (parts.length >= 3) {
-        item = parts.slice(0, -2).join(" ");
-        quantity = parts[parts.length - 2];
-        price = parts[parts.length - 1];
-      } else {
-        const match = line.text.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z]+)?)\s+(-|(?:GHS\s*)?[\d,]+(?:\.\d{1,2})?)$/i);
-        if (match) [, item, quantity, price] = match;
+      item = String(line.columns.item || "").trim();
+      quantity = String(line.columns.qty || "").trim();
+      price = String(line.columns.price || "").trim();
+    }
+    // Fallback for PDFs whose text extraction loses column boundaries or has
+    // extra headings/footers around the item table.
+    if (!item || !quantity || !price) {
+      const match = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+      if (match) {
+        item = match[1].trim();
+        quantity = match[2].trim();
+        price = match[3].trim();
       }
     }
-    if (!item || !quantity) continue;
-    if (/^(item|description|total|subtotal|workmanship|discount)$/i.test(item.trim())) continue;
-    const parsedQty = parseQuantity(quantity);
-    parsed.push({ item: item.trim(), ...parsedQty, price: parseMoney(price) });
+    if (!item || !quantity || !price || isNoise(item)) continue;
+    const qty = parseQuantity(quantity);
+    const unitPrice = parseMoney(price);
+    if (!qty.qty || !Number.isFinite(unitPrice)) continue;
+    parsed.push({ item: item.trim(), ...qty, price: unitPrice });
   }
   return parsed;
 }
