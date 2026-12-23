@@ -4131,6 +4131,174 @@ ${location.email ? 'Email: ' + location.email : ''}
         } catch (error) {}
     }
     
+    invoiceDraftStorageKey() {
+        return `vsbil_invoice_draft_${this.uid || this.currentUser?.auth_user_id || 'guest'}`;
+    }
+
+    captureInvoiceDraft() {
+        const value = id => document.getElementById(id)?.value ?? '';
+        return {
+            version: 1,
+            draft_key: 'active',
+            saved_at: new Date().toISOString(),
+            invoice_date: value('invoiceDate'),
+            customer_name: value('customerName'),
+            customer_address: value('customerAddress'),
+            discount: value('discount'),
+            discount_type: value('discountType') || 'percentage',
+            workmanship: value('workmanship'),
+            meter_preference: document.getElementById('msToggle')?.value === 'yes',
+            edit_mode: this.editMode || null,
+            items: this.collectInvoiceItems()
+        };
+    }
+
+    persistInvoiceDraft(showMessage = false) {
+        const draft = this.captureInvoiceDraft();
+        const hasContent = !!(draft.customer_name.trim() || draft.customer_address.trim() ||
+            draft.items.some(item => item.item?.trim()) ||
+            Number(draft.workmanship) || Number(draft.discount));
+        if (!hasContent) return null;
+        try {
+            localStorage.setItem(this.invoiceDraftStorageKey(), JSON.stringify(draft));
+            this.latestInvoiceDraft = draft;
+            this.updateResumeDraftButton();
+            if (navigator.onLine) this.syncInvoiceDraft(draft).catch(error => {
+                console.warn('Invoice draft cloud sync deferred:', error);
+            });
+            if (showMessage) this.showToast('Unfinished invoice saved. You can resume it later.', 'success');
+            return draft;
+        } catch (error) {
+            this.showToast('This device could not store the draft. Check available storage.', 'error');
+            return null;
+        }
+    }
+
+    async syncInvoiceDraft(draft = this.latestInvoiceDraft) {
+        if (!draft || !navigator.onLine) return false;
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) return false;
+        const payload = { ...draft, synced_at: new Date().toISOString() };
+        const { error } = await supabase.from('invoice_drafts').upsert({
+            user_id: user.id,
+            draft_key: 'active',
+            payload,
+            updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id,draft_key' });
+        if (error) throw error;
+        this.latestInvoiceDraft = payload;
+        return true;
+    }
+
+    async loadInvoiceDraft() {
+        let localDraft = null;
+        try {
+            localDraft = JSON.parse(localStorage.getItem(this.invoiceDraftStorageKey()) || 'null');
+        } catch (_) {}
+        let remoteDraft = null;
+        if (navigator.onLine) {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    const { data, error } = await supabase.from('invoice_drafts')
+                        .select('payload,updated_at').eq('user_id', user.id)
+                        .eq('draft_key', 'active').maybeSingle();
+                    if (!error && data?.payload) remoteDraft = {
+                        ...data.payload,
+                        saved_at: data.payload.saved_at || data.updated_at
+                    };
+                }
+            } catch (error) {
+                console.warn('Could not fetch cloud invoice draft:', error);
+            }
+        }
+        const localTime = Date.parse(localDraft?.saved_at || 0) || 0;
+        const remoteTime = Date.parse(remoteDraft?.saved_at || 0) || 0;
+        const draft = remoteTime > localTime ? remoteDraft : localDraft;
+        if (draft) {
+            this.latestInvoiceDraft = draft;
+            try { localStorage.setItem(this.invoiceDraftStorageKey(), JSON.stringify(draft)); } catch (_) {}
+        }
+        this.updateResumeDraftButton();
+        return draft;
+    }
+
+    updateResumeDraftButton() {
+        const button = document.getElementById('resumeInvoiceDraftBtn');
+        const draft = this.latestInvoiceDraft;
+        if (!button) return;
+        button.hidden = !draft;
+        if (draft) {
+            const customer = draft.customer_name?.trim();
+            button.textContent = customer ? `Resume unfinished invoice for ${customer}` : 'Resume unfinished invoice';
+        }
+    }
+
+    async resumeInvoiceDraft() {
+        const draft = await this.loadInvoiceDraft();
+        if (!draft) {
+            this.showToast('No unfinished invoice was found on this device or in your cloud drafts.', 'info');
+            return;
+        }
+        this.resetInvoiceForm();
+        const set = (id, val) => {
+            const field = document.getElementById(id);
+            if (field) field.value = val ?? '';
+        };
+        set('invoiceDate', draft.invoice_date);
+        set('customerName', draft.customer_name);
+        set('customerAddress', draft.customer_address);
+        set('discount', draft.discount ?? 0);
+        set('discountType', draft.discount_type || 'percentage');
+        set('workmanship', draft.workmanship ?? 0);
+        this.meterPreference = !!draft.meter_preference;
+        set('msToggle', this.meterPreference ? 'yes' : 'no');
+        this.toggleMeterSquare(this.meterPreference);
+        const rows = document.getElementById('itemRows');
+        if (rows) rows.replaceChildren();
+        (draft.items || []).forEach(item => this.addItemRow(item));
+        if (!draft.items?.length) this.addItemRow();
+        this.editMode = draft.edit_mode || null;
+        this.updateAmounts();
+        window.hideModal('invoiceCreationChoice');
+        window.showModal('invoiceFormSection');
+        this.showToast('Your unfinished invoice has been restored.', 'success');
+    }
+
+    setupInvoiceDrafts() {
+        const form = document.getElementById('invoiceForm');
+        const rows = document.getElementById('itemRows');
+        if (!form || form.dataset.draftsReady === 'true') return;
+        form.dataset.draftsReady = 'true';
+        let timer;
+        const schedule = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => this.persistInvoiceDraft(false), 450);
+        };
+        form.addEventListener('input', schedule);
+        form.addEventListener('change', schedule);
+        rows?.addEventListener('input', schedule);
+        rows?.addEventListener('change', schedule);
+        window.addEventListener('online', async () => {
+            this.isOffline = false;
+            try {
+                const draft = this.latestInvoiceDraft || JSON.parse(localStorage.getItem(this.invoiceDraftStorageKey()) || 'null');
+                if (draft && await this.syncInvoiceDraft(draft)) {
+                    this.showToast('Connection restored. Your unfinished invoice is synced.', 'success');
+                }
+            } catch (error) {
+                console.warn('Invoice draft sync will retry:', error);
+            }
+        });
+        window.addEventListener('offline', () => { this.isOffline = true; });
+        window.addEventListener('pagehide', () => this.persistInvoiceDraft(false));
+        this.loadInvoiceDraft().catch(error => console.warn('Draft restore check failed:', error));
+        document.getElementById('resumeInvoiceDraftBtn')?.addEventListener('click', () => {
+            this.resumeInvoiceDraft().catch(error => this.showToast(error.message || 'Could not resume the draft.', 'error'));
+        });
+        document.getElementById('saveInvoiceDraftBtn')?.addEventListener('click', () => this.persistInvoiceDraft(true));
+    }
+
     setupInvoiceForm() {
         try {
             const form = document.getElementById('invoiceForm');
@@ -4161,6 +4329,7 @@ ${location.email ? 'Email: ' + location.email : ''}
             if (form) {
                 form.addEventListener('submit', (e) => this.saveInvoice(e));
             }
+            this.setupInvoiceDrafts();
             
             if (workmanshipInput) {
                 workmanshipInput.addEventListener('input', () => this.updateAmounts());
@@ -4397,10 +4566,10 @@ ${location.email ? 'Email: ' + location.email : ''}
             submitButton.textContent = 'Saving...';
         }
         
-        if (this.isOffline) {
+        if (this.isOffline || !navigator.onLine) {
+            this.persistInvoiceDraft(true);
             this.invoiceSaveInProgress = false;
             if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalSubmitText; }
-            this.showToast('Cannot save invoice while offline', 'error');
             return;
         }
         
@@ -4503,6 +4672,16 @@ ${location.email ? 'Email: ' + location.email : ''}
             if (itemsError) throw itemsError;
             
             this.showToast(`Invoice ${this.editMode ? 'updated' : 'created'} successfully!`, 'success');
+            try {
+                localStorage.removeItem(this.invoiceDraftStorageKey());
+                const { data: { user: draftOwner } } = await supabase.auth.getUser();
+                if (draftOwner) await supabase.from('invoice_drafts').delete()
+                    .eq('user_id', draftOwner.id).eq('draft_key', 'active');
+                this.latestInvoiceDraft = null;
+                this.updateResumeDraftButton();
+            } catch (draftCleanupError) {
+                console.warn('Saved invoice, but draft cleanup will retry later:', draftCleanupError);
+            }
             window.hideModal('invoiceFormSection');
             this.editMode = null;
             
