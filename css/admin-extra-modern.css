@@ -117,3 +117,24 @@ body:has(.admin-container) .modal-header h2,
 body:has(.admin-container) .modal-header h3 {
   color: inherit !important;
 }
+
+
+.chat-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--modal-header-bg, #087fbd) !important;
+  color: #fff !important;
+  border-radius: 12px 12px 0 0;
+}
+.chat-modal-header h3 { margin: 0; color: inherit !important; font-size: 15px; }
+.chat-modal-header button {
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
