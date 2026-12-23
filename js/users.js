@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import './admin-preview.js';
 import { logAction, showToast } from './logs.js';
 import { loadCounters } from './admin.js';
 
@@ -193,6 +194,7 @@ function renderUsers(users) {
                         ? `<button class="btn-icon restore" onclick="restoreUser('${user.id}')" title="Restore User">♻️</button>
                            <button class="btn-icon delete-permanent" onclick="permanentlyDeleteUser('${user.id}')" title="Delete Permanently">🗑️</button>`
                         : `<button class="btn-icon copy" onclick="copyUserLink('${user.id}')" title="Copy Profile Link">📎</button>
+                           <button class="btn-icon preview-user" onclick="window.openAdminUserPreview?.('${user.id}')" title="View as user (read-only)">👤</button>
                            <button class="btn-icon upload" onclick="prepareUpload('${user.id}', 'logo')" title="Upload Logo">🖼️</button>
                            <button class="btn-icon upload" onclick="prepareUpload('${user.id}', 'terms')" title="Upload Terms">📄</button>
                            <button class="btn-icon edit" onclick="openEditModal('${user.id}', '${user.username}', \`${escapeHtml(user.full_name || '')}\`, '${user.phone || ''}')" title="Edit User">✏️</button>
