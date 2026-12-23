@@ -82,3 +82,44 @@ test("infers a missing quantity from unit price and line amount", () => {
     { item: "Nails 3 inches", qty: 7, qty_unit: "", price: 85 }
   ]);
 });
+
+
+test("reads the full Smart Invoice sample without using line amounts as unit prices", () => {
+  const rows = parsePdfTextLines([
+    { text: "Smart Invoice" },
+    { text: "Customer Famous" },
+    { text: "Description Qty Unit Price Amount" },
+    { text: "Wood 15 200.00 3000.00", columns: { item: "Wood", qty: "200", price: "3000.00", amount: "" } },
+    { text: "2*4 25 95.00 2375.00" },
+    { text: "Nails 4inches 7 85.00 595.00" },
+    { text: "Nails 3 inches 7 85.00 595.00" },
+    { text: "Nails 2 inches 1 70.00 70.00" },
+    { text: "Concrete nails 3" },
+    { text: "inches 1 40.00 40.00" },
+    { text: "Discount 5%" },
+    { text: "Total 6341.25" }
+  ]);
+  assert.deepEqual(rows, [
+    { item: "Wood", qty: 15, qty_unit: "", price: 200 },
+    { item: "2*4", qty: 25, qty_unit: "", price: 95 },
+    { item: "Nails 4inches", qty: 7, qty_unit: "", price: 85 },
+    { item: "Nails 3 inches", qty: 7, qty_unit: "", price: 85 },
+    { item: "Nails 2 inches", qty: 1, qty_unit: "", price: 70 },
+    { item: "Concrete nails 3 inches", qty: 1, qty_unit: "", price: 40 }
+  ]);
+});
+
+test("CSV import maps quantity, unit price and amount independently", () => {
+  const csv = "Description,Qty,Unit,Price,Amount\nWood,15,Pieces,200.00,3000.00\n2*4,25,Pieces,95.00,2375.00";
+  assert.deepEqual(parseCSV(csv), [
+    { item: "Wood", qty: 15, qty_unit: "Pieces", price: 200 },
+    { item: "2*4", qty: 25, qty_unit: "Pieces", price: 95 }
+  ]);
+});
+
+test("CSV import infers a missing quantity from amount divided by unit price", () => {
+  const csv = "Description,Unit Price,Amount\nNails 3 inches,85.00,595.00";
+  assert.deepEqual(parseCSV(csv), [
+    { item: "Nails 3 inches", qty: 7, qty_unit: "", price: 85 }
+  ]);
+});
