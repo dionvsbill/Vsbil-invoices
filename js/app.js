@@ -395,8 +395,13 @@ class VsbilInvoiceApp {
         document.addEventListener('click', event => {
             const button = event.target.closest('button');
             if (!button || button === exit) return;
-            const labelText = (button.innerText || button.getAttribute('aria-label') || '').toLowerCase();
-            if (/new invoice|create|save|delete|remove|update|upload|send|share|add item|edit|submit|restore|verify|ban|reset/.test(labelText)) {
+            const labelText = [
+                button.innerText,
+                button.getAttribute('aria-label'),
+                button.getAttribute('title'),
+                button.getAttribute('onclick')
+            ].filter(Boolean).join(' ').toLowerCase();
+            if (/new invoice|create|save|delete|remove|update|upload|send|share|add item|edit|submit|restore|verify|ban|reset|toggle|approve|resolve/.test(labelText)) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 this.showToast('Read-only preview: this action is disabled.', 'warning');
