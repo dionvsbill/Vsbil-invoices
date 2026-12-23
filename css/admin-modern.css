@@ -1,0 +1,213 @@
+/* Vsbil admin workspace — shared visual system for every admin module */
+:root {
+  --admin-ink: #14283d;
+  --admin-muted: #64748b;
+  --admin-line: #e4ebf2;
+  --admin-surface: #ffffff;
+  --admin-canvas: #f4f7fb;
+  --admin-primary: #087fbd;
+  --admin-primary-dark: #075d8d;
+  --admin-shadow: 0 12px 34px rgba(18, 45, 70, .075);
+}
+body:not(.auth) {
+  background: var(--admin-canvas);
+  color: var(--admin-ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+body:not(.auth) header {
+  min-height: 68px;
+  padding: 12px 22px;
+  background: linear-gradient(110deg, #075d8d, #087fbd 58%, #1199d0);
+  color: #fff;
+  box-shadow: 0 5px 18px rgba(8, 55, 84, .18);
+  position: sticky;
+  top: 0;
+  z-index: 120;
+}
+body:not(.auth) header .brand { display:flex; align-items:center; gap:12px; min-width:0; }
+body:not(.auth) header .brand img { width:40px; height:40px; object-fit:contain; border-radius:10px; background:#fff; padding:4px; }
+body:not(.auth) header h2 { font-size:1.05rem; font-weight:750; letter-spacing:.01em; }
+body:not(.auth) header button {
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:10px;
+  padding:9px 12px;
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  font-weight:650;
+  cursor:pointer;
+  transition:background .18s ease, transform .18s ease;
+}
+body:not(.auth) header button:hover { background:rgba(255,255,255,.22); transform:translateY(-1px); }
+body:not(.auth) #sidebar {
+  top:68px;
+  width:252px;
+  height:calc(100dvh - 68px);
+  padding:18px 12px 24px;
+  background:#fff;
+  border-right:1px solid var(--admin-line);
+  box-shadow:8px 0 24px rgba(18,45,70,.035);
+  z-index:110;
+}
+body:not(.auth) #sidebar.collapsed { width:252px; }
+body:not(.auth) #sidebar.collapsed .label,
+body:not(.auth) #sidebar.collapsed .counter { display:inline-flex; }
+body:not(.auth) #sidebar a,
+body:not(.auth) #sidebar button {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:44px;
+  margin:4px 0;
+  padding:10px 13px;
+  border:0;
+  border-radius:10px;
+  color:#43566a;
+  background:transparent;
+  font-size:13px;
+  font-weight:650;
+  text-decoration:none;
+  white-space:normal;
+}
+body:not(.auth) #sidebar a:hover,
+body:not(.auth) #sidebar button:hover { background:#eef7fc; color:var(--admin-primary-dark); transform:translateX(2px); }
+body:not(.auth) #sidebar a.active,
+body:not(.auth) #sidebar a.recent { background:#e8f5fc; color:var(--admin-primary-dark); }
+body:not(.auth) #sidebar .icon { font-size:17px; min-width:22px; }
+body:not(.auth) #mainContent,
+body:not(.auth) main {
+  margin-left:252px;
+  padding:26px clamp(16px, 2.5vw, 36px);
+  min-height:calc(100dvh - 68px);
+  width:auto;
+}
+body:not(.auth) #mainContent.full { margin-left:252px; }
+body:not(.auth) main > h1,
+body:not(.auth) main > h2,
+body:not(.auth) main > header h1,
+body:not(.auth) .page-heading {
+  color:var(--admin-ink);
+  font-size:clamp(1.35rem,2vw,1.85rem);
+  font-weight:780;
+  letter-spacing:-.035em;
+  margin:0 0 18px;
+}
+body:not(.auth) .overview {
+  grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
+  gap:14px;
+  margin-bottom:22px;
+}
+body:not(.auth) .filter-card,
+body:not(.auth) main > section,
+body:not(.auth) main > .card,
+body:not(.auth) main > .panel,
+body:not(.auth) .banner-editor,
+body:not(.auth) #recentLogs,
+body:not(.auth) .table-container,
+body:not(.auth) .table-wrapper {
+  background:var(--admin-surface);
+  border:1px solid var(--admin-line);
+  border-radius:15px;
+  box-shadow:var(--admin-shadow);
+}
+body:not(.auth) .filter-card { padding:19px; }
+body:not(.auth) .filter-card h3 { color:var(--admin-muted); font-size:11px; letter-spacing:.075em; }
+body:not(.auth) .filter-card p { color:var(--admin-ink); font-size:30px; font-weight:780; }
+body:not(.auth) main > section,
+body:not(.auth) #recentLogs,
+body:not(.auth) .banner-editor { padding:20px; margin-bottom:18px; }
+body:not(.auth) table { width:100%; border-collapse:separate; border-spacing:0; }
+body:not(.auth) table thead th {
+  padding:13px 14px;
+  background:#f1f6fa;
+  color:#526579;
+  border-bottom:1px solid var(--admin-line);
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  text-align:left;
+}
+body:not(.auth) table tbody td {
+  padding:13px 14px;
+  border-bottom:1px solid #edf1f5;
+  color:#31475b;
+  font-size:13px;
+  vertical-align:middle;
+}
+body:not(.auth) table tbody tr:last-child td { border-bottom:0; }
+body:not(.auth) table tbody tr:hover { background:#f8fbfd; }
+body:not(.auth) input:not([type=checkbox]):not([type=radio]),
+body:not(.auth) select,
+body:not(.auth) textarea {
+  max-width:100%;
+  border:1px solid #d7e1e9;
+  border-radius:10px;
+  background:#fff;
+  color:var(--admin-ink);
+  padding:10px 12px;
+  outline:none;
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+body:not(.auth) input:focus,
+body:not(.auth) select:focus,
+body:not(.auth) textarea:focus { border-color:#1696d0; box-shadow:0 0 0 3px rgba(22,150,208,.12); }
+body:not(.auth) button,
+body:not(.auth) .btn,
+body:not(.auth) .btn-primary,
+body:not(.auth) .btn-secondary {
+  border-radius:10px;
+  font-weight:680;
+  transition:filter .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+body:not(.auth) main button:hover,
+body:not(.auth) main .btn:hover { filter:brightness(.97); transform:translateY(-1px); }
+body:not(.auth) .btn-primary,
+body:not(.auth) button.btn-primary { background:linear-gradient(135deg,#087fbd,#06669e); color:#fff; border:1px solid #087fbd; box-shadow:0 5px 12px rgba(8,127,189,.16); }
+body:not(.auth) .btn-secondary,
+body:not(.auth) button.btn-secondary { background:#edf4f8; color:#29465c; border:1px solid #dce7ee; }
+body:not(.auth) .modal-overlay,
+body:not(.auth) .modal { z-index:10000; }
+body:not(.auth) .modal-content { border:1px solid var(--admin-line); border-radius:17px; box-shadow:0 24px 80px rgba(10,31,48,.25); }
+body:not(.auth) #toast { z-index:20000; border-radius:12px; box-shadow:0 12px 32px rgba(10,31,48,.18); }
+body:not(.auth) footer { margin-left:252px; padding:18px 28px; color:var(--admin-muted); border-top:1px solid var(--admin-line); background:#fff; }
+body:not(.auth).dark { background:#101b28; color:#e6edf5; }
+body:not(.auth).dark #sidebar,
+body:not(.auth).dark main > section,
+body:not(.auth).dark #recentLogs,
+body:not(.auth).dark .filter-card,
+body:not(.auth).dark .banner-editor,
+body:not(.auth).dark .table-container,
+body:not(.auth).dark .table-wrapper { background:#172536; border-color:#2a3b4e; color:#e6edf5; }
+body:not(.auth).dark #sidebar a,
+body:not(.auth).dark #sidebar button,
+body:not(.auth).dark table tbody td { color:#d5e1ed; }
+body:not(.auth).dark table thead th { background:#203348; color:#b9cadb; border-color:#31465a; }
+body:not(.auth).dark table tbody td { border-color:#293c50; }
+body:not(.auth).dark input:not([type=checkbox]):not([type=radio]),
+body:not(.auth).dark select,
+body:not(.auth).dark textarea { background:#101d2b; color:#e6edf5; border-color:#344a60; }
+@media (max-width: 900px) {
+  body:not(.auth) #sidebar,
+  body:not(.auth) #sidebar.collapsed { transform:translateX(-105%); width:260px; }
+  body:not(.auth) #sidebar.open { transform:translateX(0); }
+  body:not(.auth) #mainContent,
+  body:not(.auth) #mainContent.full,
+  body:not(.auth) main { margin-left:0; padding:18px 14px; }
+  body:not(.auth) footer { margin-left:0; }
+  body:not(.auth) header { padding:10px 12px; gap:8px; }
+  body:not(.auth) header > div:last-child { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+  body:not(.auth) header button { padding:7px 9px; font-size:12px; }
+  body:not(.auth) .overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body:not(.auth) table { min-width:640px; }
+  body:not(.auth) .table-container,
+  body:not(.auth) .table-wrapper { overflow-x:auto; }
+}
+@media (max-width: 520px) {
+  body:not(.auth) .overview { grid-template-columns:1fr 1fr; gap:9px; }
+  body:not(.auth) .filter-card { padding:13px; }
+  body:not(.auth) .filter-card p { font-size:24px; }
+  body:not(.auth) main > section,
+  body:not(.auth) #recentLogs,
+  body:not(.auth) .banner-editor { padding:14px; }
+}
