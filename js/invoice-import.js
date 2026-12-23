@@ -460,10 +460,11 @@ export function attachInvoiceImport(app) {
     setValue("workmanship", Number(invoice.workmanship || 0));
     setValue("discount", Number(invoice.discount || 0));
     setValue("discountType", invoice.discount_type === "fixed" ? "fixed" : "percentage");
+    if (invoice.show_meter_square !== undefined) setValue("msToggle", invoice.show_meter_square ? "yes" : "no");
     const rows = document.getElementById("itemRows");
     if (rows) rows.replaceChildren();
     (Array.isArray(invoice.items) ? invoice.items : []).forEach(item => app.addItemRow({
-      item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price
+      item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price, meter: item.meter || 1
     }));
     app.updateAmounts();
   };
@@ -474,8 +475,9 @@ export function attachInvoiceImport(app) {
     workmanship: Number(document.getElementById("workmanship")?.value || 0),
     discount: Number(document.getElementById("discount")?.value || 0),
     discount_type: document.getElementById("discountType")?.value === "fixed" ? "fixed" : "percentage",
+    show_meter_square: document.getElementById("msToggle")?.value === "yes",
     items: app.collectInvoiceItems().map(item => ({
-      item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price
+      item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price, meter: item.meter || 1
     }))
   });
   undoEditButton?.addEventListener("click", () => {
