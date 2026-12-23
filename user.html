@@ -1854,6 +1854,14 @@
                     </div>
                     
                     <h4 class="mb-4">Items</h4>
+                    <div class="form-group" id="bulkInvoicePastePanel" style="margin:12px 0;padding:12px;border:1px dashed var(--border-color);border-radius:10px">
+                        <label for="bulkInvoiceItems" class="form-label">Paste multiple items</label>
+                        <textarea id="bulkInvoiceItems" class="form-control" rows="5" placeholder="ITEM                      QTY      PRICE
+20mm PVC Conduit (3m)    7 Lengths  -
+20mm Conduit Bends       5 Pieces   -"></textarea>
+                        <small style="display:block;margin:6px 0;color:var(--text-light)">Paste a list with item, quantity/unit and price columns. Each line becomes its own invoice row.</small>
+                        <button type="button" id="populatePastedInvoiceItems" class="btn-secondary">Add pasted items to table</button>
+                    </div>
                     <table class="items-table">
                         <thead>
                             <tr>
