@@ -119,8 +119,14 @@ export function parsePdfTextLines(lines) {
     const itemX = findX(/item|description|product|service/i);
     const qtyX = findX(/qty|quantity/i);
     const priceX = findX(/unit\s*price|price|rate|cost/i);
+    const amountX = findX(/amount|line\s*total|total/i);
     if ([itemX, qtyX, priceX].every(Number.isFinite)) {
-      bounds = { itemEnd: (itemX + qtyX) / 2, qtyEnd: (qtyX + priceX) / 2, headerY: header.y };
+      bounds = {
+        itemEnd: (itemX + qtyX) / 2,
+        qtyEnd: (qtyX + priceX) / 2,
+        priceEnd: Number.isFinite(amountX) && amountX > priceX ? (priceX + amountX) / 2 : Infinity,
+        headerY: header.y
+      };
     }
   }
 
@@ -146,13 +152,13 @@ export function parsePdfTextLines(lines) {
         if (!value) continue;
         if (entry.x < bounds.itemEnd) columns.item.push(value);
         else if (entry.x < bounds.qtyEnd) columns.qty.push(value);
-        else columns.price.push(value);
+        else if (entry.x < bounds.priceEnd) columns.price.push(value);
       }
       item = columns.item.join(" ").trim();
       quantity = columns.qty.join(" ").trim();
       // The price column is deliberately the unit-price column, not the
       // extended amount column at the far right of common invoice tables.
-      price = columns.price[0] || "";
+      price = columns.price.join(" ").trim();
     }
 
     if (!item || !quantity || !price) {
