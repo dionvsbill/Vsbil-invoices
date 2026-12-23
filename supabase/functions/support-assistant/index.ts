@@ -252,16 +252,60 @@ async function generateAnswer(conversationId: string) {
     .limit(30);
   if (articleError) throw articleError;
 
-  const lastUserMessage = [...historyRows].reverse().find((row) => row.sender_type === "user")?.body ?? "";
-  const terms = normalizeText(lastUserMessage, 500).toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
+  // Keep follow-up context instead of ranking only the last short message.
+  const recentUserTurns = historyRows
+    .filter((row) => row.sender_type === "user")
+    .slice(-6)
+    .map((row) => normalizeText(row.body, 1200));
+  const knowledgeQuery = recentUserTurns.join(" ");
+  const stopWords = new Set([
+    "the", "and", "for", "with", "from", "that", "this", "about", "here",
+    "there", "what", "when", "where", "which", "who", "how", "can", "could",
+    "would", "should", "tell", "please", "now", "help", "read", "article",
+    "app", "into", "your", "you", "me", "my", "is", "are", "was", "were",
+    "does", "did", "do", "to", "of", "in", "on", "at", "it", "be", "i",
+    "we", "they", "a", "an", "or", "if", "as", "by", "up"
+  ]);
+  const rawTerms = knowledgeQuery.toLowerCase().split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 2 && !stopWords.has(word));
+  const synonymMap: Record<string, string[]> = {
+    photo: ["image", "picture", "handwriting", "handwritten", "camera", "scan"],
+    photos: ["photo", "image", "picture", "handwriting", "handwritten"],
+    image: ["photo", "picture", "handwriting", "handwritten", "scan"],
+    images: ["photo", "picture", "handwriting", "handwritten", "scan"],
+    picture: ["photo", "image", "handwriting", "handwritten"],
+    pictures: ["photo", "image", "handwriting", "handwritten"],
+    handwritten: ["handwriting", "pen", "photo", "image", "ocr"],
+    handwriting: ["handwritten", "pen", "photo", "image", "ocr"],
+    pdf: ["document", "import", "invoice", "table"],
+    invoice: ["billing", "items", "customer", "quantity", "price"],
+    import: ["upload", "photo", "image", "pdf", "csv", "extract"],
+    upload: ["import", "photo", "image", "pdf", "csv"],
+    report: ["analytics", "totals", "revenue"],
+    reports: ["analytics", "totals", "revenue"]
+  };
+  const expandedTerms = new Set(rawTerms);
+  for (const term of rawTerms) {
+    for (const synonym of synonymMap[term] ?? []) expandedTerms.add(synonym);
+  }
   const rankedArticles = (articles ?? []).map((article) => {
-    const haystack = `${article.title} ${article.summary} ${article.body}`.toLowerCase();
-    const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? 1 : 0), 0);
+    const title = String(article.title ?? "").toLowerCase();
+    const summary = String(article.summary ?? "").toLowerCase();
+    const body = String(article.body ?? "").toLowerCase();
+    const haystack = title + " " + summary + " " + body;
+    let score = 0;
+    for (const term of expandedTerms) {
+      if (title.includes(term)) score += 5;
+      else if (summary.includes(term)) score += 3;
+      else if (haystack.includes(term)) score += 1;
+    }
     return { article, score };
-  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+  }).filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
 
   const knowledge = rankedArticles.map(({ article }) =>
-    `TITLE: ${article.title}\nSUMMARY: ${article.summary}\nARTICLE: ${article.body}`
+    "TITLE: " + article.title + "\nSUMMARY: " + article.summary + "\nARTICLE: " + article.body
   ).join("\n\n");
 
   const productGuide = `
@@ -272,7 +316,7 @@ You support users of Vsbil Invoice, a web app for creating, managing, sharing an
 CORE FEATURES
 - Dashboard/Home: overview of invoice activity and business performance. Figures depend on saved records. Never fabricate or claim access to a user's account.
 - New Invoice/Create Invoice: users can enter customer details and line items, set quantity and unit price, apply discounts, review totals, save and share/export. A line amount is quantity × unit price; subtotal is the sum of line amounts; a percentage discount is applied to subtotal before the final total. Do not assume tax is enabled unless confirmed by the user or a published article.
-- Photo/PDF/CSV import: image and PDF import aim to extract invoice table rows: item descriptions, quantities, unit prices and line amounts. CSV import supports common headings such as Description/Item, Qty/Quantity, Unit Price/Price and Amount/Line Total. Tell users to verify extracted rows and totals before saving because scans and unusual layouts can cause OCR errors.
+- Photo/PDF/CSV import: to import from a photo, open New Invoice, choose Import Image, select a JPG/PNG/WebP or supported iPhone photo, wait for extraction, then review the item rows in the editable invoice form before saving. For a PDF, choose Import PDF; for a spreadsheet export, choose Import CSV. The importer is deliberately table-focused: it extracts item descriptions, quantities, units and unit prices; it does not build the whole invoice from the photo/PDF or copy customer details, invoice headers, printed totals or footers. Add or confirm the customer and invoice date in the invoice form. CSV supports common headings such as Description/Item, Qty/Quantity, Unit Price/Price and Amount/Line Total. Handwriting recognition can read clear pen writing, but cursive, faint ink, skewed pages, shadows, low resolution and ambiguous digits can still cause mistakes. If uncertain, the assistant must ask the user to confirm the unclear row rather than guess. Always verify descriptions, quantities, unit prices and totals before saving.
 - Invoice editing: users can correct descriptions, quantities, prices, discounts and customer information. To add a missing item, use the add-item control in the invoice editor; if it is missing or unresponsive, ask which screen/device they are using and offer human handoff.
 - AI invoice editing: users can ask AI to revise existing invoice details and add line items. Users must review changes before saving. Never claim AI saved or sent anything unless the app confirms it.
 - Sharing: users can share an invoice link with a customer. Encourage checking the preview before sharing. Never expose another user's invoice or private details.
@@ -286,6 +330,8 @@ CORE FEATURES
 
 RESPONSE RULES
 - Identify the user's actual goal and give concrete, ordered steps. Troubleshoot the specific workflow rather than listing generic features.
+- If a user refers to an article, earlier question, image, or previous message, use the recent conversation context and retrieved published articles. Never answer that you cannot read an article merely because the latest message is a short follow-up. If no article content was actually supplied or found, say so plainly and answer from the verified product guide where possible.
+- When a user asks how to import a photo, give the exact steps: New Invoice → Import Image → choose photo → wait → review extracted item rows → add/confirm customer details and date → save. Clearly explain that only the item table is extracted, not the entire invoice.
 - Use feature names above when relevant, but do not invent exact button positions, menu labels, plan prices, limits, payment providers or settings.
 - If the screen is unclear, ask one focused question (for example, which page or device/browser).
 - Never claim to inspect, change, submit, refund, send or access anything in the user's account. You can guide; the app and authorized staff perform actions.
