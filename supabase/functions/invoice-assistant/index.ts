@@ -127,7 +127,11 @@ async function callGeminiImage(imageBase64: string, mimeType: string) {
   const prompt = [
     "Read this invoice or handwritten item list image and extract ONLY the item table.",
     "You must read handwritten pen writing as carefully as possible, including cursive and mixed printed/handwritten rows.",
-    "Return JSON only in this shape: {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',items:[{item:string,qty:number,qty_unit:string,price:number}]}}.",
+    "Return JSON only in this shape: {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',show_meter_square:boolean,items:[{item:string,qty:number,qty_unit:string,meter:number,price:number}]}}.",
+    "Detect the table schema from its actual headings. Set show_meter_square=true ONLY when a distinct M², m2, square metre, sqm or equivalent measurement column is present in the source table. Set it false when no such column exists. Do not infer an M² column from the word 'meter' in unrelated text.",
+    "When an M² column is present, extract each row's value into item.meter, keeping it separate from qty and price. If the column exists but a row's value is blank or unreadable, do not silently substitute 1; set ready=false and explain which row's M² value needs checking. When there is no M² column, set meter=1 for every row.",
+    "A visible M² column must be retained even if every row has the value 1. A hidden/absent M² column must not be enabled merely because the invoice editor supports it.",
+    "Read all table headings and rows together. Preserve the original column order and do not mistake the line Amount for Unit Price.",
     "Do not invent, estimate, autocorrect, or silently guess any unclear description, quantity, or unit price. If a value is uncertain, keep the readable rows and set ready=false with a short question identifying the unclear row and field.",
     "Treat the amount/line-total column as a validation value, never as the unit price. If quantity × unit price conflicts with the printed amount, flag the row as uncertain instead of changing the numbers.",
     "Preserve measurements and units in descriptions (for example 2x4, 4 inches, 20mm). Ignore totals, discount, tax and payment details as item rows. Currency values are numeric only.",
