@@ -176,6 +176,11 @@ export async function parsePDF(file) {
 }
 
 export function attachInvoiceImport(app) {
+  // setupUI and DOMContentLoaded can both call this module during startup.
+  // Bind the invoice controls once so one tap never fires duplicate AI requests.
+  if (document.documentElement.dataset.invoiceImportAttached === "true") return;
+  document.documentElement.dataset.invoiceImportAttached = "true";
+
   const revealModal = id => {
     const modal = document.getElementById(id);
     if (!modal) throw new Error(`The ${id} window is missing. Refresh the page and try again.`);
@@ -329,7 +334,17 @@ export function attachInvoiceImport(app) {
       const { data, error } = await client.functions.invoke("invoice-assistant", {
         body: { instructions }
       });
-      if (error) throw new Error(data?.error || error.message || "The AI invoice service is unavailable.");
+      if (error) {
+        let detail = data?.error || "";
+        const response = error.context instanceof Response ? error.context : null;
+        if (!detail && response) {
+          try {
+            const payload = await response.clone().json();
+            detail = payload?.error || payload?.message || "";
+          } catch (_) {}
+        }
+        throw new Error(detail || error.message || "The AI invoice service is unavailable.");
+      }
       if (!data || data.error) throw new Error(data?.error || "The AI could not prepare this invoice.");
 
       if (!data.ready) {
@@ -363,8 +378,8 @@ export function attachInvoiceImport(app) {
       }));
       app.updateAmounts();
 
-      window.hideModal("invoiceCreationChoice");
-      window.showModal("invoiceFormSection");
+      concealModal("invoiceCreationChoice");
+      revealModal("invoiceFormSection");
       if (aiComposer) aiComposer.classList.add("hidden");
       if (aiInstructions) aiInstructions.value = "";
       app.showToast("AI prepared your invoice. Check every detail and total before saving.", "success");
