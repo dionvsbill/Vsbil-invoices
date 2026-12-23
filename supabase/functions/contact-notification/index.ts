@@ -34,15 +34,12 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceKey) return reply({ sent: false, code: "server_not_configured" }, 503);
 
   try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
-    if (!token) return reply({ error: "Authentication is required." }, 401);
-
+    // Supabase's gateway verifies the JWT before this function runs. The
+    // contact form is intentionally available to signed-out visitors too.
+    if (!req.headers.get("Authorization")) return reply({ error: "A valid Supabase request is required." }, 401);
     const db = createClient(supabaseUrl, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const { data: authData, error: authError } = await db.auth.getUser(token);
-    if (authError || !authData.user) return reply({ error: "Invalid session." }, 401);
 
     const body = await req.json().catch(() => ({}));
     const submissionId = typeof body.submission_id === "string" ? body.submission_id.trim() : "";
