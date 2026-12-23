@@ -100,24 +100,61 @@ function lineText(items) {
 
 export function parsePdfTextLines(lines) {
   const parsed = [];
-  const headerLine = lines.find(line => /(?:item|description)/i.test(line.text || "") &&
-    /(?:qty|quantity)/i.test(line.text || "") && /(?:price|rate|amount)/i.test(line.text || ""));
-  const isNoise = value => /^(?:item|description|qty|quantity|unit price|price|rate|amount|subtotal|grand total|total|workmanship|discount|balance due|invoice|date|bill to|from|thank you|terms|conditions|page\s+\d+)\b/i.test(String(value || "").trim());
-  for (const line of lines) {
-    const raw = String(line.text || "").replace(/\s+/g, " ").trim();
-    if (!raw || isNoise(raw)) continue;
-    let item = "", quantity = "", price = "";
-    if (headerLine && line.columns) {
-      item = String(line.columns.item || "").trim();
-      quantity = String(line.columns.qty || "").trim();
-      price = String(line.columns.price || "").trim();
+  const clean = value => String(value || "").replace(/\\s+/g, " ").trim();
+  const isSummary = value => /^(?:sub\s*total|grand\s*total|total|workmanship|discount|balance\s*due|amount\s*due|vat|tax|thank\s*you|terms|conditions|payment\s*details|bank\s*details|page\s*\\d+)/i.test(clean(value));
+  const header = lines.find(line => {
+    const text = clean(line.text);
+    return /(?:item|description|product|service)/i.test(text) &&
+      /(?:qty|quantity)/i.test(text) &&
+      /(?:unit\\s*price|price|rate|cost)/i.test(text);
+  });
+
+  // Use the actual x-positions of the table headings where available. This
+  // prevents customer details, invoice numbers and totals elsewhere on a page
+  // from being mistaken for invoice item rows.
+  let bounds = null;
+  if (header?.items?.length) {
+    const entries = [...header.items].sort((a, b) => a.x - b.x);
+    const findX = patterns => entries.find(item => patterns.test(item.str))?.x;
+    const itemX = findX(/item|description|product|service/i);
+    const qtyX = findX(/qty|quantity/i);
+    const priceX = findX(/unit\\s*price|price|rate|cost/i);
+    if ([itemX, qtyX, priceX].every(Number.isFinite)) {
+      bounds = { itemEnd: (itemX + qtyX) / 2, qtyEnd: (qtyX + priceX) / 2, headerY: header.y };
     }
-    // Fallback for PDFs whose text extraction loses column boundaries or has
-    // extra headings/footers around the item table.
+  }
+
+  let inTable = Boolean(header);
+  for (const line of lines) {
+    const raw = clean(line.text);
+    if (!raw) continue;
+    if (line === header) continue;
+    if (inTable && isSummary(raw)) break;
+    if (header && Number.isFinite(line.y) && Number.isFinite(bounds?.headerY) && line.y > bounds.headerY + 2) continue;
+
+    let item = "", quantity = "", price = "";
+    if (bounds && Array.isArray(line.items)) {
+      const columns = { item: [], qty: [], price: [] };
+      for (const entry of line.items) {
+        const value = clean(entry.str);
+        if (!value) continue;
+        if (entry.x < bounds.itemEnd) columns.item.push(value);
+        else if (entry.x < bounds.qtyEnd) columns.qty.push(value);
+        else columns.price.push(value);
+      }
+      item = columns.item.join(" ").trim();
+      quantity = columns.qty.join(" ").trim();
+      // The price column is deliberately the unit-price column, not the
+      // extended amount column at the far right of common invoice tables.
+      price = columns.price[0] || "";
+    }
+
     if (!item || !quantity || !price) {
-      // Vsbil's PDF table includes both unit price and line amount.
-      const tableMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
-      const simpleMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+      // Fallback for OCR/text extraction that has lost column coordinates.
+      // Accept only rows that end in quantity + unit price (or quantity +
+      // unit price + line amount); never treat a standalone total as an item.
+      const tableMatch = raw.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s+[A-Za-z²³]+)?)\\s+((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)\\s+((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)$/i);
+      const simpleMatch = raw.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s*\\([^)]*\\)|\\s+[A-Za-z²³]+)?)\\s+((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)$/i);
       const match = tableMatch || simpleMatch;
       if (match) {
         item = match[1].trim();
@@ -125,10 +162,13 @@ export function parsePdfTextLines(lines) {
         price = match[3].trim();
       }
     }
-    if (!item || !quantity || !price || isNoise(item)) continue;
+
+    if (!item || !quantity || !price || isSummary(item)) continue;
+    // Reject likely invoice metadata and headings, even if OCR produced digits.
+    if (/^(?:invoice|date|customer|client|bill\\s*to|ship\\s*to|phone|email|address|description|item|quantity|qty|unit\\s*price|price|rate|amount)$/i.test(item)) continue;
     const qty = parseQuantity(quantity);
     const unitPrice = parseMoney(price);
-    if (!qty.qty || !Number.isFinite(unitPrice)) continue;
+    if (!Number.isFinite(qty.qty) || qty.qty <= 0 || !Number.isFinite(unitPrice)) continue;
     parsed.push({ item: item.trim(), ...qty, price: unitPrice });
   }
   return parsed;
@@ -161,11 +201,39 @@ async function loadTesseract() {
 
 async function parseImageWithOCR(file) {
   const tesseract = await loadTesseract();
-  const result = await tesseract.recognize(file, 'eng');
-  const lines = (result?.data?.lines || []).map(line => ({ text: line.text || '' }));
-  const rows = parsePdfTextLines(lines);
+  const result = await tesseract.recognize(file, 'eng', {
+    logger: message => {
+      if (message.status === 'recognizing text') {
+        document.dispatchEvent(new CustomEvent('vsbil:invoice-import-progress', {
+          detail: { source: 'image', progress: Math.round((message.progress || 0) * 100) }
+        }));
+      }
+    }
+  });
+
+  // Keep word coordinates so the parser can isolate the item table columns.
+  const words = result?.data?.words || [];
+  const positioned = [];
+  if (words.length) {
+    const groups = new Map();
+    for (const word of words) {
+      const text = String(word.text || '').trim();
+      if (!text) continue;
+      const box = word.bbox || {};
+      const x = Number(box.x0) || 0;
+      const y = Number(box.y0) || 0;
+      const key = Math.round(y / 12) * 12;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ str: text, x });
+    }
+    for (const [y, items] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+      positioned.push({ y, items, text: lineText([...items]) });
+    }
+  }
+  const fallbackLines = (result?.data?.lines || []).map(line => ({ text: line.text || '' }));
+  const rows = parsePdfTextLines(positioned.length ? positioned : fallbackLines);
   if (!rows.length) {
-    throw new Error('The image was read, but its item table was not clear enough. Use a sharper image showing description, quantity and unit price.');
+    throw new Error('The image was read, but no clear item table was found. Use a sharp, straight photo showing the table headings and the item rows (description, quantity and unit price).');
   }
   return rows;
 }
@@ -237,7 +305,23 @@ export async function parsePDF(file) {
         if (!cropContext) throw new Error('Could not prepare an invoice section for OCR.');
         cropContext.drawImage(canvas, 0, top, canvas.width, crop.height, 0, 0, canvas.width, crop.height);
         const recognized = await tesseract.recognize(crop, 'eng');
-        ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
+        const words = recognized?.data?.words || [];
+        if (words.length) {
+          const groups = new Map();
+          for (const word of words) {
+            const value = String(word.text || '').trim();
+            if (!value) continue;
+            const box = word.bbox || {};
+            const x = Number(box.x0) || 0;
+            const y = Number(box.y0) || 0;
+            const key = Math.round(y / 12) * 12;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push({ str: value, x });
+          }
+          for (const [y, items] of groups) ocrLines.push({ y, items, text: lineText([...items]) });
+        } else {
+          ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
+        }
         crop.width = 0;
         crop.height = 0;
       }
