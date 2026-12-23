@@ -518,7 +518,10 @@ export function attachInvoiceImport(app) {
     unlockAIAudio();
     const instructions = editInstructions?.value?.trim() || "";
     if (instructions.length < 8) {
-      if (editStatus) editStatus.textContent = "Please describe the exact change you want.";
+      const message = "Please describe the exact invoice change you want (at least 8 characters).";
+      if (editStatus) editStatus.textContent = message;
+      app.showToast(message, "error");
+      playAIStatusTone(false);
       editInstructions?.focus();
       return;
     }
