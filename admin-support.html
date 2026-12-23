@@ -549,6 +549,7 @@
     <script type="module">
     import './js/admin-guard.js';
         import { supabase } from './supabase.js';
+        import { aiSupport } from './js/ai-support-client.js';
         
         class AdminSupportDashboard {
             constructor() {
@@ -567,31 +568,30 @@
             }
             
             async checkAdmin() {
-                const user = JSON.parse(localStorage.getItem('activeUser'));
-                if (!user) {
+                const { data: { user }, error: authError } = await supabase.auth.getUser();
+                const status = await aiSupport.adminStatus().catch(() => null);
+                if (authError || !user || status?.is_admin !== true) {
+                    alert('Admin access required.');
+                    window.location.href = './login.html?redirect=admin-support.html';
+                    return;
+                }
+
+                const { data: admin, error } = await supabase
+                    .from('users')
+                    .select('id, full_name, username')
+                    .eq('auth_user_id', user.id)
+                    .maybeSingle();
+                if (error || !admin) {
+                    alert('Your administrator profile could not be loaded.');
                     window.location.href = './login.html';
                     return;
                 }
-                
-                const { data: admin } = await supabase
-                    .from('users')
-                    .select('id, full_name, is_admin')
-                    .eq('id', user.id)
-                    .single();
-                    
-                if (!admin || !admin.is_admin) {
-                    alert('Admin access required');
-                    window.location.href = './user.html';
-                    return;
-                }
-                
+
                 this.adminId = admin.id;
-                document.getElementById('adminName').textContent = admin.full_name;
-                
-                // Set admin availability
+                document.getElementById('adminName').textContent = admin.full_name || admin.username || 'Admin';
                 await this.setAdminAvailability(true);
             }
-            
+
             async setAdminAvailability(available) {
                 this.isAvailable = available;
                 
