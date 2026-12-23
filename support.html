@@ -3131,6 +3131,9 @@
                     
                     document.getElementById('ticketModalTitle').textContent = `Ticket #${ticket.ticket_number}`;
                     
+                    const escapeTicketText = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[char]));
                     let messagesHTML = '';
                     if (messages.length > 0) {
                         messagesHTML = messages.map(msg => `
@@ -3138,19 +3141,19 @@
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                                     <div style="display: flex; align-items: center; gap: 10px;">
                                         <div style="width: 36px; height: 36px; border-radius: 50%; background: ${msg.sender_type === 'admin' ? 'var(--success-color)' : 'var(--primary-color)'}; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.9rem;">
-                                            ${msg.sender_name ? msg.sender_name.charAt(0).toUpperCase() : 'U'}
+                                            ${(msg.sender_type === 'admin' ? 'S' : (msg.user?.full_name || 'You').charAt(0)).toUpperCase()}
                                         </div>
                                         <div>
-                                            <div style="font-weight: 600;">${msg.sender_name || 'User'}</div>
+                                            <div style="font-weight: 600;">${escapeTicketText(msg.sender_type === 'admin' ? 'Vsbil Support' : (msg.user?.full_name || 'You'))}</div>
                                             <div style="font-size: 0.8rem; color: var(--text-light);">
                                                 ${new Date(msg.created_at).toLocaleString()}
                                                 ${msg.sender_type === 'admin' ? ' • Support Agent' : ''}
                                             </div>
                                         </div>
                                     </div>
-                                    ${msg.is_internal ? '<span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">Internal Note</span>' : ''}
+                                    
                                 </div>
-                                <div style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${msg.message}</div>
+                                <div style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${escapeTicketText(msg.message)}</div>
                                 ${msg.attachments && msg.attachments.length > 0 ? `
                                     <div style="margin-top: 10px;">
                                         <div style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 5px;">Attachments:</div>
@@ -3158,7 +3161,7 @@
                                             ${msg.attachments.map(att => `
                                                 <a href="${att.url}" target="_blank" style="display: flex; align-items: center; gap: 5px; color: var(--primary-color); text-decoration: none; font-size: 0.9rem;">
                                                     <i class="fas fa-paperclip"></i>
-                                                    ${att.name}
+                                                    ${escapeTicketText(att.name)}
                                                 </a>
                                             `).join('')}
                                         </div>
@@ -3177,7 +3180,7 @@
                     
                     document.getElementById('ticketModalContent').innerHTML = `
                         <div style="margin-bottom: 2rem;">
-                            <h3 style="margin-bottom: 0.5rem;">${ticket.subject}</h3>
+                            <h3 style="margin-bottom: 0.5rem;">${escapeTicketText(ticket.subject)}</h3>
                             <div style="display: flex; gap: 1rem; margin-bottom: 1rem; font-size: 0.9rem; flex-wrap: wrap;">
                                 <span style="background: ${this.getStatusColor(ticket.status)}; color: white; padding: 4px 12px; border-radius: 20px;">
                                     ${ticket.status.toUpperCase()}
@@ -3187,7 +3190,7 @@
                                 <span><i class="fas fa-tag"></i> Category: ${ticket.category || 'General'}</span>
                             </div>
                             <div style="background: var(--secondary-color); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem;">
-                                <p style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${ticket.description}</p>
+                                <p style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${escapeTicketText(ticket.description || ticket.message)}</p>
                             </div>
                         </div>
                         
