@@ -459,3 +459,72 @@ body.admin-preview-mode .showcase-actions button {
 body.admin-preview-mode #adminPreviewBanner {
   pointer-events: auto !important;
 }
+
+
+/* Keep every modal dismiss control in the header's right-hand corner. */
+.modal-header,
+.modal-content > header,
+.chat-modal-header,
+[role="dialog"] > header,
+[role="dialog"] .modal-header {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-height: 54px;
+  padding-right: 58px !important;
+}
+.modal-header .close,
+.modal-header .close-btn,
+.modal-header .modal-close,
+.modal-header .close-modal,
+.modal-header [aria-label="Close"],
+.modal-header [aria-label="close"],
+.modal-content > header .close,
+.modal-content > header .close-btn,
+.modal-content > header .modal-close,
+.modal-content > header [aria-label="Close"],
+.chat-modal-header .close,
+.chat-modal-header .close-btn,
+.chat-modal-header .modal-close,
+.chat-modal-header [aria-label="Close"],
+[role="dialog"] .modal-header button:last-child,
+.modal-content > header button:last-child {
+  position: absolute !important;
+  top: 50% !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 5 !important;
+  transform: translateY(-50%) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  background: rgba(255,255,255,.14) !important;
+  color: inherit !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+.modal-header .close:hover,
+.modal-header .close-btn:hover,
+.modal-header .modal-close:hover,
+.modal-header .close-modal:hover,
+.modal-header [aria-label="Close"]:hover,
+.modal-header [aria-label="close"]:hover,
+.modal-content > header button:last-child:hover,
+.chat-modal-header button:hover {
+  background: rgba(255,255,255,.25) !important;
+}
+@media (max-width: 600px) {
+  .modal-header,
+  .modal-content > header,
+  .chat-modal-header,
+  [role="dialog"] .modal-header { padding-right: 54px !important; }
+}
