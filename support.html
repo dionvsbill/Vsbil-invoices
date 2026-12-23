@@ -2293,7 +2293,7 @@
                     }
                     const { data: profile, error: profileError } = await supabase
                         .from('users')
-                        .select('id, auth_user_id, full_name, username, email, phone, logo_url, is_banned, is_deleted, support_tier, premium_features')
+                        .select('id, auth_user_id, full_name, username, email, phone, logo_url, primary_color, accent_color, text_color, is_banned, is_deleted, support_tier, premium_features')
                         .eq('auth_user_id', authUser.id)
                         .maybeSingle();
                     if (profileError || !profile || profile.is_banned || profile.is_deleted) {
@@ -2302,6 +2302,13 @@
                     }
                     this.currentUser = profile;
                     this.uid = profile.id;
+                    const primary = profile.primary_color || '#0086ca';
+                    document.documentElement.style.setProperty('--primary-color', primary);
+                    document.documentElement.style.setProperty('--modal-header-bg', primary);
+                    document.documentElement.style.setProperty('--accent-color', profile.accent_color || '#f2f5f8');
+                    document.documentElement.style.setProperty('--text-color', profile.text_color || '#333333');
+                    const brandLogo = document.getElementById('dynamicLogo');
+                    if (brandLogo && profile.logo_url) brandLogo.src = profile.logo_url;
                     localStorage.setItem('activeUser', JSON.stringify(profile));
                     supportService.activeUser = profile;
                     supportService.uid = profile.id;
