@@ -39,3 +39,17 @@ test("maps PDF item, quantity and price columns into editable invoice rows", () 
     { item: "20mm PVC Conduit (3m)", qty: 7, qty_unit: "Lengths", price: 0 }
   ]);
 });
+
+
+test("extracts Vsbil PDF rows containing both unit price and line amount", () => {
+  const rows = parsePdfTextLines([
+    { text: "Invoice for Kofi Mensah" },
+    { text: "Description Qty Unit Price Amount" },
+    { text: "Cement 2 Bags GHS 95.00 GHS 190.00" },
+    { text: "Subtotal GHS 190.00" },
+    { text: "Thank you for your business" }
+  ]);
+  assert.deepEqual(rows, [
+    { item: "Cement", qty: 2, qty_unit: "Bags", price: 95 }
+  ]);
+});
