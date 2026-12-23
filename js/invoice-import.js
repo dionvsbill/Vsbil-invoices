@@ -144,43 +144,58 @@ export function parsePdfTextLines(lines) {
       if (!coordinatesIncreaseDownward && line.y > bounds.headerY + 2) continue;
     }
 
-    let item = "", quantity = "", price = "";
+    let item = "", quantity = "", price = "", amount = "";
+    if (line.columns) {
+      item = clean(line.columns.item);
+      quantity = clean(line.columns.qty);
+      price = clean(line.columns.price);
+      amount = clean(line.columns.amount);
+    }
     if (bounds && Array.isArray(line.items)) {
-      const columns = { item: [], qty: [], price: [] };
+      const columns = { item: [], qty: [], price: [], amount: [] };
       for (const entry of line.items) {
         const value = clean(entry.str);
         if (!value) continue;
         if (entry.x < bounds.itemEnd) columns.item.push(value);
         else if (entry.x < bounds.qtyEnd) columns.qty.push(value);
         else if (entry.x < bounds.priceEnd) columns.price.push(value);
+        else columns.amount.push(value);
       }
       item = columns.item.join(" ").trim();
       quantity = columns.qty.join(" ").trim();
-      // The price column is deliberately the unit-price column, not the
-      // extended amount column at the far right of common invoice tables.
       price = columns.price.join(" ").trim();
+      amount = columns.amount.join(" ").trim();
     }
-
-    if (!item || !quantity || !price) {
-      // Fallback for OCR/text extraction that has lost column coordinates.
-      // Accept only rows that end in quantity + unit price (or quantity +
-      // unit price + line amount); never treat a standalone total as an item.
-      const tableMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
-      const simpleMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+    const money = "((?:GHS|GH₵|₵|USD|\\\\$)?\\\\s*[\\\\d,]+(?:\\\\.\\\\d{1,2})?)";
+    if (!item || !price) {
+      const tableMatch = raw.match(new RegExp("^(.+?)\\\\s+(\\\\d+(?:[.,]\\\\d+)?(?:\\\\s+[A-Za-z²³]+)?)\\\\s+" + money + "\\\\s+" + money + "$", "i"));
+      const simpleMatch = raw.match(new RegExp("^(.+?)\\\\s+(\\\\d+(?:[.,]\\\\d+)?(?:\\\\s*\\\\([^)]*\\\\)|\\\\s+[A-Za-z²³]+)?)\\\\s+" + money + "$", "i"));
+      const missingQtyMatch = raw.match(new RegExp("^(.+?)\\\\s+" + money + "\\\\s+" + money + "$", "i"));
       const match = tableMatch || simpleMatch;
       if (match) {
         item = match[1].trim();
         quantity = match[2].trim();
         price = match[3].trim();
+        if (tableMatch) amount = match[4].trim();
+      } else if (missingQtyMatch) {
+        item = missingQtyMatch[1].trim();
+        price = missingQtyMatch[2].trim();
+        amount = missingQtyMatch[3].trim();
       }
     }
-
-    if (!item || !quantity || !price || isSummary(item)) continue;
-    // Reject likely invoice metadata and headings, even if OCR produced digits.
-    if (/^(?:invoice|date|customer|client|bill\s*to|ship\s*to|phone|email|address|description|item|quantity|qty|unit\s*price|price|rate|amount)$/i.test(item)) continue;
-    const qty = parseQuantity(quantity);
+    if (!item || !price || isSummary(item)) continue;
+    if (/^(?:invoice|date|customer|client|bill\\s*to|ship\\s*to|phone|email|address|description|item|quantity|qty|unit\\s*price|price|rate|amount)$/i.test(item)) continue;
     const unitPrice = parseMoney(price);
-    if (!Number.isFinite(qty.qty) || qty.qty <= 0 || !Number.isFinite(unitPrice)) continue;
+    if (!Number.isFinite(unitPrice)) continue;
+    let qty = quantity ? parseQuantity(quantity) : null;
+    if ((!qty || !Number.isFinite(qty.qty) || qty.qty <= 0) && amount && unitPrice > 0) {
+      const lineAmount = parseMoney(amount);
+      const inferred = lineAmount / unitPrice;
+      if (lineAmount > 0 && inferred > 0 && inferred <= 1000000) {
+        qty = { qty: Number(inferred.toFixed(3)), qty_unit: "" };
+      }
+    }
+    if (!qty || !Number.isFinite(qty.qty) || qty.qty <= 0) continue;
     parsed.push({ item: item.trim(), ...qty, price: unitPrice });
   }
   return parsed;
@@ -277,12 +292,14 @@ export async function parsePDF(file) {
       const qtyX = findX(/qty|quantity/i);
       const priceX = findX(/price|rate/i);
       if ([itemX, qtyX, priceX].every(value => Number.isFinite(value))) {
+        const amountX = headerItems.find(item => /amount|line\s*total|total/i.test(item.str))?.x;
         const first = (itemX + qtyX) / 2, second = (qtyX + priceX) / 2;
+        const third = Number.isFinite(amountX) && amountX > priceX ? (priceX + amountX) / 2 : Infinity;
         for (const line of pageLines) {
           if (line === header) continue;
-          const columns = { item: [], qty: [], price: [] };
+          const columns = { item: [], qty: [], price: [], amount: [] };
           for (const entry of line.items) {
-            const key = entry.x < first ? "item" : entry.x < second ? "qty" : "price";
+            const key = entry.x < first ? "item" : entry.x < second ? "qty" : entry.x < third ? "price" : "amount";
             columns[key].push(entry.str);
           }
           line.columns = Object.fromEntries(Object.entries(columns).map(([key, values]) => [key, values.join(" ").trim()]));
