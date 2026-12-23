@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js';
 import { attachInvoiceImport } from './invoice-import.js';
+import { aiSupport } from './ai-support-client.js';
 
 class VsbilInvoiceApp {
     constructor() {
@@ -7,6 +8,8 @@ class VsbilInvoiceApp {
         this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
         this.uid = this.params.get('uid') || this.activeUser?.id;
         this.invoiceIdParam = this.params.get('invoice');
+        this.adminPreviewUserId = this.params.get('admin_preview');
+        this.isAdminPreview = false;
         
         // Initialize all properties
         this.currentUser = null;
@@ -319,6 +322,34 @@ class VsbilInvoiceApp {
                 return false;
             }
 
+            if (this.adminPreviewUserId) {
+                let adminStatus = null;
+                try { adminStatus = await aiSupport.adminStatus(); } catch (statusError) {
+                    console.warn('Admin preview authorization check failed:', statusError);
+                }
+                if (adminStatus?.is_admin !== true) {
+                    this.showToast('Admin preview is not authorized for this account.', 'error');
+                    setTimeout(() => { window.location.href = './users.html'; }, 1200);
+                    return false;
+                }
+                const { data: target, error: targetError } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', this.adminPreviewUserId)
+                    .maybeSingle();
+                if (targetError || !target || target.is_deleted) {
+                    this.showToast('The selected user could not be opened for preview.', 'error');
+                    setTimeout(() => { window.location.href = './users.html'; }, 1200);
+                    return false;
+                }
+                this.isAdminPreview = true;
+                this.activeUser = target;
+                this.uid = target.id;
+                document.body.classList.add('admin-preview-mode');
+                this.showAdminPreviewBanner(target, profile);
+                return true;
+            }
+
             this.activeUser = profile;
             this.uid = profile.id;
             localStorage.setItem('activeUser', JSON.stringify(profile));
@@ -331,6 +362,38 @@ class VsbilInvoiceApp {
             }, 1200);
             return false;
         }
+    }
+
+    showAdminPreviewBanner(target, adminProfile) {
+        if (document.getElementById('adminPreviewBanner')) return;
+        const banner = document.createElement('div');
+        banner.id = 'adminPreviewBanner';
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 14px;background:#172b3a;color:#fff;font:600 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.2)';
+        const label = document.createElement('span');
+        label.textContent = 'Read-only admin preview: ' + (target.full_name || target.username || 'User') + ' · You are signed in as ' + (adminProfile.full_name || adminProfile.username || 'Admin');
+        const exit = document.createElement('button');
+        exit.type = 'button';
+        exit.textContent = 'Exit preview';
+        exit.style.cssText = 'border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:7px 12px;background:#fff;color:#172b3a;font-weight:700;cursor:pointer';
+        exit.addEventListener('click', () => { window.location.href = './users.html'; });
+        banner.append(label, exit);
+        document.body.appendChild(banner);
+        document.body.style.paddingTop = '48px';
+        document.addEventListener('submit', event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            this.showToast('Read-only preview: saving is disabled.', 'warning');
+        }, true);
+        document.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button || button === exit) return;
+            const labelText = (button.innerText || button.getAttribute('aria-label') || '').toLowerCase();
+            if (/new invoice|create|save|delete|remove|update|upload|send|share|add item|edit|submit|restore|verify|ban|reset/.test(labelText)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                this.showToast('Read-only preview: this action is disabled.', 'warning');
+            }
+        }, true);
     }
 
     async loadUserProfile() {
@@ -1013,6 +1076,7 @@ class VsbilInvoiceApp {
     }
 
     async saveInvoice(e) {
+        if (this.isAdminPreview) { e?.preventDefault?.(); this.showToast('Read-only admin preview: invoices cannot be changed.', 'warning'); return; }
         if (!e) return;
         
         e.preventDefault();
