@@ -1230,7 +1230,7 @@ export function attachInvoiceImport(app) {
     if (!file) return;
     try {
       if (file.size > 15 * 1024 * 1024) throw new Error("Images must be smaller than 15 MB.");
-      if (!/^image\\/(?:jpeg|png|webp)$/i.test(file.type)) throw new Error("Please choose a JPG, PNG or WebP photo.");
+      if (!/^image\/(?:jpeg|png|webp)$/i.test(file.type)) throw new Error("Please choose a JPG, PNG or WebP photo.");
       setImportStatus("working", "Reading the photo, including handwritten pen entries. Keep this window open…");
       app.showToast("Reading the photo and handwriting…", "info");
       const rows = await parseImageWithOCR(file);
