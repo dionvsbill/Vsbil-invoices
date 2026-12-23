@@ -53,3 +53,32 @@ test("extracts Vsbil PDF rows containing both unit price and line amount", () =>
     { item: "Cement", qty: 2, qty_unit: "Bags", price: 95 }
   ]);
 });
+
+
+test("uses explicit PDF table columns and ignores the extended line amount", () => {
+  const rows = parsePdfTextLines([
+    { text: "Description Qty Unit Price Amount" },
+    {
+      text: "Wood 100 150.00 15000.00",
+      columns: { item: "Wood", qty: "100", price: "150.00", amount: "15000.00" }
+    },
+    {
+      text: "2*4 100 95.00 9500.00",
+      columns: { item: "2*4", qty: "100", price: "95.00", amount: "9500.00" }
+    }
+  ]);
+  assert.deepEqual(rows, [
+    { item: "Wood", qty: 100, qty_unit: "", price: 150 },
+    { item: "2*4", qty: 100, qty_unit: "", price: 95 }
+  ]);
+});
+
+test("infers a missing quantity from unit price and line amount", () => {
+  const rows = parsePdfTextLines([
+    { text: "Description Qty Unit Price Amount" },
+    { text: "Nails 3 inches 85.00 595.00" }
+  ]);
+  assert.deepEqual(rows, [
+    { item: "Nails 3 inches", qty: 7, qty_unit: "", price: 85 }
+  ]);
+});
