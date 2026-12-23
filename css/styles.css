@@ -405,3 +405,38 @@ tr:hover th,
   border: 1px solid #cbd5e1 !important;
   opacity: 1 !important;
 }
+
+
+/* Brand-aware modal system: every user modal header follows the selected primary colour. */
+:root {
+  --modal-header-bg: var(--primary-color, #0086ca);
+  --modal-header-color: #ffffff;
+}
+.modal .modal-header,
+.modal-overlay .modal-header,
+.modal-content > .modal-header,
+.modal-content > header,
+[role="dialog"] .modal-header {
+  background: var(--modal-header-bg, var(--primary-color, #0086ca)) !important;
+  color: var(--modal-header-color, #ffffff) !important;
+  border-bottom: 0 !important;
+}
+.modal .modal-header h1,
+.modal .modal-header h2,
+.modal .modal-header h3,
+.modal .modal-header h4,
+.modal-overlay .modal-header h1,
+.modal-overlay .modal-header h2,
+.modal-overlay .modal-header h3,
+.modal-overlay .modal-header h4,
+[role="dialog"] .modal-header h1,
+[role="dialog"] .modal-header h2,
+[role="dialog"] .modal-header h3,
+[role="dialog"] .modal-header h4 {
+  color: inherit !important;
+}
+.modal .modal-header button,
+.modal-overlay .modal-header button,
+[role="dialog"] .modal-header button {
+  color: #fff !important;
+}
