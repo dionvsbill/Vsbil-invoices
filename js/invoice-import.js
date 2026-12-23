@@ -188,6 +188,23 @@ export function attachInvoiceImport(app) {
     modal.style.setProperty("position", "fixed", "important");
     modal.style.setProperty("inset", "0", "important");
     modal.style.setProperty("z-index", "2147483000", "important");
+    // Explicit opaque surfaces: the dialog was previously inheriting transparent
+    // styles from page-level utility/theme rules after being moved to <body>.
+    const panel = modal.querySelector(".modal-content");
+    if (panel) {
+      panel.style.setProperty("background", "#ffffff", "important");
+      panel.style.setProperty("background-color", "#ffffff", "important");
+      panel.style.setProperty("color", "#172b3a", "important");
+      panel.style.setProperty("opacity", "1", "important");
+      panel.style.setProperty("visibility", "visible", "important");
+      panel.style.setProperty("isolation", "isolate", "important");
+      panel.querySelectorAll("input, select, textarea").forEach(field => {
+        field.style.setProperty("background-color", "#ffffff", "important");
+        field.style.setProperty("color", "#172b3a", "important");
+        field.style.setProperty("border-color", "#cbd5e1", "important");
+        field.style.setProperty("opacity", "1", "important");
+      });
+    }
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("role", "dialog");
     document.body.style.overflow = "hidden";
