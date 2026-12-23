@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js';
 import { aiSupport } from './ai-support-client.js';
+import './admin-guard.js';
 import './admin-preview.js';
 
 const table = document.getElementById('userTable');
