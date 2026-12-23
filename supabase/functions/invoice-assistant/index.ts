@@ -94,7 +94,10 @@ async function callGemini(instructions: string) {
       }),
     },
   );
-  if (!res.ok) throw new Error(`Gemini request failed (${res.status}).`);
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 500);
+    throw new Error(`Gemini request failed (${res.status}): ${detail}`);
+  }
   const result = await res.json();
   const raw = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
   if (!raw) throw new Error("Gemini returned an empty response.");
@@ -126,10 +129,16 @@ async function callOpenRouter(instructions: string) {
       response_format: { type: "json_object" },
     }),
   });
-  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status}).`);
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 500);
+    throw new Error(`OpenRouter request failed (${res.status}): ${detail}`);
+  }
   const result = await res.json();
-  const raw = result?.choices?.[0]?.message?.content ?? "";
-  if (!raw) throw new Error("OpenRouter returned an empty response.");
+  const content = result?.choices?.[0]?.message?.content;
+  const raw = typeof content === "string" ? content :
+    Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") :
+    String(result?.choices?.[0]?.message?.reasoning ?? "");
+  if (!raw) throw new Error("OpenRouter returned an empty response: " + JSON.stringify(result).slice(0, 350));
   return normalizeInvoice(parseJson(raw));
 }
 
@@ -174,13 +183,17 @@ async function callGroq(instructions: string) {
         { role: "user", content: instructions },
       ],
       temperature: 0.1,
-      max_tokens: 1200,
-      response_format: { type: "json_object" },
+      max_tokens: 1600,
     }),
   });
-  if (!res.ok) throw new Error(`Groq request failed (${res.status}).`);
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 500);
+    throw new Error(`Groq request failed (${res.status}): ${detail}`);
+  }
   const result = await res.json();
-  const raw = result?.choices?.[0]?.message?.content ?? "";
+  const content = result?.choices?.[0]?.message?.content;
+  const raw = typeof content === "string" ? content :
+    Array.isArray(content) ? content.map((part: { text?: string }) => part?.text ?? "").join("") : "";
   if (!raw) throw new Error("Groq returned an empty response.");
   return normalizeInvoice(parseJson(raw));
 }
@@ -452,13 +465,24 @@ Deno.serve(async (req: Request) => {
         try {
           return json(await callOpenRouter(instructions));
         } catch (openRouterError) {
-          console.warn("OpenRouter unavailable; trying Cloudflare Workers AI.", openRouterError);
-          try {
-            return json(await callCloudflare(instructions));
-          } catch (cloudflareError) {
-            console.error("All invoice AI providers failed.", cloudflareError);
-            return json({ error: "The AI invoice service is temporarily unavailable. Please try again shortly or create the invoice manually." }, 503);
+          console.warn("OpenRouter unavailable.", openRouterError);
+          const cloudflareConfigured = !!(Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID"));
+          if (cloudflareConfigured) {
+            try {
+              return json(await callCloudflare(instructions));
+            } catch (cloudflareError) {
+              console.warn("Cloudflare Workers AI unavailable.", cloudflareError);
+            }
           }
+          console.error("All configured invoice AI providers failed.", {
+            gemini: String(geminiError),
+            groq: String(groqError),
+            openrouter: String(openRouterError),
+          });
+          return json({
+            error: "The AI invoice service could not reach an available provider. You can still create the invoice manually. Please try AI again in a moment.",
+            provider_status: "unavailable",
+          }, 503);
         }
       }
     }
