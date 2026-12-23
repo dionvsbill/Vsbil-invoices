@@ -178,7 +178,7 @@ async function callCloudflareImage(imageBase64: string, mimeType: string) {
     "Do not confuse line Amount with Unit Price. Do not invent unreadable values. If quantity × unit price does not match printed amount, flag it instead of changing the figures.",
     "Extract workmanship and discount separately. Detect whether discount is percentage or fixed. Ignore totals as item rows.",
     "For long pages or tiny text, focus on the visible table; do not omit rows. If the whole table is not legible, explain which area needs a clearer image.",
-  ].join("\\n");
+  ].join("\n");
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
