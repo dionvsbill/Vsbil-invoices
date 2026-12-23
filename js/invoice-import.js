@@ -115,7 +115,10 @@ export function parsePdfTextLines(lines) {
     // Fallback for PDFs whose text extraction loses column boundaries or has
     // extra headings/footers around the item table.
     if (!item || !quantity || !price) {
-      const match = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+      // Vsbil's PDF table includes both unit price and line amount.
+      const tableMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+      const simpleMatch = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s*\([^)]*\)|\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
+      const match = tableMatch || simpleMatch;
       if (match) {
         item = match[1].trim();
         quantity = match[2].trim();
