@@ -209,6 +209,31 @@
       </div>
       <div id="contactInbox" aria-live="polite"><p>Loading contact messages…</p></div>
     </section>
+
+    <section id="supportTicketsPanel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h3>🎫 Support Tickets</h3><p>Tickets created by signed-in users in the Support Center.</p></div>
+        <button id="refreshSupportTickets" type="button">Refresh Tickets</button>
+      </div>
+      <div id="supportTicketsInbox" aria-live="polite"><p>Loading support tickets…</p></div>
+    </section>
+
+    <div id="adminTicketReplyModal" role="dialog" aria-modal="true" aria-labelledby="adminTicketReplyTitle"
+      style="display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.65);padding:14px;overflow:auto;align-items:center;justify-content:center">
+      <div style="background:#fff;color:#172b3a;border-radius:14px;width:min(760px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <h3 id="adminTicketReplyTitle">Support Ticket</h3>
+          <button id="closeAdminTicketReply" type="button" aria-label="Close">Close</button>
+        </div>
+        <div id="adminTicketMessages" style="max-height:45vh;overflow:auto;padding:10px 0"></div>
+        <label for="adminTicketReplyText">Reply to the user</label>
+        <textarea id="adminTicketReplyText" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0 12px"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button id="sendAdminTicketReply" type="button">Send Reply</button>
+          <button id="resolveAdminTicket" type="button" style="background:#166534">Mark Resolved</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer>
