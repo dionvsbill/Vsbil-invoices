@@ -4228,6 +4228,7 @@ ${location.email ? 'Email: ' + location.email : ''}
         const draft = this.latestInvoiceDraft;
         if (!button) return;
         button.hidden = !draft;
+        button.style.display = draft ? 'block' : 'none';
         if (draft) {
             const customer = draft.customer_name?.trim();
             button.textContent = customer ? `Resume unfinished invoice for ${customer}` : 'Resume unfinished invoice';
