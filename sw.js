@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vsbil-invoice-v1.0.3-admin-recovery-20261223';
+const CACHE_NAME = 'vsbil-invoice-v1.0.4-table-import-20261223';
 const urlsToCache = [
     '/',
     '/index.html',
