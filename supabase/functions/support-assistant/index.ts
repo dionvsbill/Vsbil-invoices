@@ -376,6 +376,22 @@ Deno.serve(async (req: Request) => {
       return response({ conversation, messages: messages ?? [] });
     }
 
+    if (action === "switch_to_ai") {
+      const conversationId = normalizeText(body.conversation_id, 80);
+      if (!conversationId) return response({ error: "A conversation is required." }, 400);
+      const conversation = await requireConversation(conversationId, user, admin);
+      if (conversation.user_id !== user.id && !admin) return response({ error: "Access denied." }, 403);
+      if (!["open", "waiting_admin"].includes(conversation.status)) {
+        return response({ error: "This conversation is closed. Start a new chat to continue with AI." }, 409);
+      }
+      const { error } = await db.from("vsbil_support_conversations").update({
+        needs_human: false, status: "open", last_message_at: new Date().toISOString(),
+      }).eq("id", conversationId);
+      if (error) throw error;
+      const systemMessage = await insertMessage(conversationId, "system", "You switched this conversation back to the Vsbil AI assistant. You can request a human teammate again at any time.", null);
+      return response({ success: true, mode: "ai", system_message: systemMessage });
+    }
+
     if (action === "message" || action === "request_human") {
       const conversationId = normalizeText(body.conversation_id, 80);
       if (!conversationId) return response({ error: "A conversation is required." }, 400);
