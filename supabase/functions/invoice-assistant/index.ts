@@ -47,6 +47,7 @@ function normalizeInvoice(raw: Record<string, unknown>) {
       qty: Number.isFinite(qty) ? qty : 0,
       qty_unit: text(item.qty_unit, 32),
       price: Number.isFinite(price) ? price : -1,
+      meter: Number.isFinite(Number(item.meter)) && Number(item.meter) > 0 ? Number(item.meter) : 1,
     };
   });
 
@@ -76,6 +77,7 @@ function normalizeInvoice(raw: Record<string, unknown>) {
       workmanship: Number.isFinite(workmanship) && workmanship >= 0 ? workmanship : 0,
       discount: Number.isFinite(discount) && discount >= 0 ? discount : 0,
       discount_type: discountType,
+      show_meter_square: source.show_meter_square === true,
       items: items.filter(item => item.item && item.qty > 0 && item.price >= 0),
     },
   };
@@ -516,7 +518,8 @@ Deno.serve(async (req: Request) => {
         "Never invent a missing value. If an instruction is ambiguous or would risk changing the wrong item, set ready=false and ask one concise question.",
         "Return the complete updated invoice object, not a patch, in the required JSON format.",
         "The invoice editor will calculate all totals locally. Do not calculate totals.",
-        "Return ONLY valid JSON: {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',items:[{item:string,qty:number,qty_unit:string,price:number}]}}.",
+        "Preserve show_meter_square and each item's meter value when present in the current invoice.",
+        "Return ONLY valid JSON: {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',show_meter_square:boolean,items:[{item:string,qty:number,qty_unit:string,price:number,meter:number}]}}.",
       ].join("\n");
       requestText = "CURRENT INVOICE JSON:\n" + JSON.stringify(currentInvoice) +
         "\n\nUSER'S EXACT EDIT INSTRUCTIONS:\n" + instructions;
