@@ -4578,9 +4578,15 @@ ${location.email ? 'Email: ' + location.email : ''}
         }
         
         if (this.isOffline || !navigator.onLine) {
-            this.persistInvoiceDraft(true);
-            this.invoiceSaveInProgress = false;
-            if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalSubmitText; }
+            try {
+                this.persistInvoiceDraft(true);
+            } catch (draftError) {
+                console.error('Could not save offline invoice draft:', draftError);
+                this.showToast(draftError.message || 'Could not save the invoice draft.', 'error');
+            } finally {
+                this.invoiceSaveInProgress = false;
+                if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalSubmitText; }
+            }
             return;
         }
         
