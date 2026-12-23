@@ -1536,8 +1536,8 @@
                     <ul>
                         <li><a href="./index.html"><i class="fas fa-home"></i> Home</a></li>
                         <li><a href="./user.html"><i class="fas fa-user"></i> Dashboard</a></li>
-                        <li><a href="./features.html"><i class="fas fa-star"></i> Features</a></li>
-                        <li><a href="./pricing.html"><i class="fas fa-tag"></i> Pricing</a></li>
+                        <li><a href="./showcases.html"><i class="fas fa-star"></i> Examples</a></li>
+                        <li><a href="./contact.html?subject=Plans%20and%20Pricing"><i class="fas fa-tag"></i> Plans & Pricing</a></li>
                     </ul>
                 </div>
                 
@@ -2274,11 +2274,6 @@
                     this.showNotification('This tutorial is not available yet.', 'error');
                     return;
                 }
-                if (!this.isPremium) {
-                    this.openPremiumModal();
-                    return;
-                }
-
                 const steps = Array.isArray(tutorial.steps) ? tutorial.steps : [];
                 const progressKey = 'vsbil_tutorial_progress_' + tutorial.id;
                 let completed = JSON.parse(localStorage.getItem(progressKey) || '[]');
@@ -2400,19 +2395,10 @@
             }
             
             async upgradeToPremium() {
-                try {
-                    const { supabase } = window;
-                    if (!supabase || !this.uid) {
-                        window.location.href = './pricing.html';
-                        return;
-                    }
-                    
-                    this.showNotification('Redirecting to upgrade page...', 'info');
-                    window.location.href = `./pricing.html?uid=${this.uid}&upgrade=true`;
-                    
-                } catch (error) {
-                    this.showNotification('Failed to process upgrade', 'error');
-                }
+                const params = new URLSearchParams();
+                params.set('subject', 'Premium Upgrade Enquiry');
+                if (this.currentUser?.email) params.set('email', this.currentUser.email);
+                window.location.href = './contact.html?' + params.toString();
             }
             
             printArticle() {
