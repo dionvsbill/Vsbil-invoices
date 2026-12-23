@@ -2049,6 +2049,7 @@ class VsbilInvoiceApp {
                         <h3>No Invoices Yet</h3>
                         <p>Create your first invoice to get started</p>
                         <button id="createFirstInvoice" class="btn-primary">Create First Invoice</button>
+                        <button id="showDeletedInvoicesEmpty" class="btn-secondary btn-small" style="margin-top:10px">Recently deleted invoices</button>
                     </div>
                 `;
 
@@ -2058,6 +2059,7 @@ class VsbilInvoiceApp {
                         window.showModal('invoiceCreationChoice');
                     });
                 }
+                document.getElementById('showDeletedInvoicesEmpty')?.addEventListener('click', () => this.showDeletedInvoices());
 
                 return;
             }
