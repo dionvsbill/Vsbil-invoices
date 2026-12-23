@@ -1703,6 +1703,31 @@
             }
         }
     </style>
+
+  <style id="vsbil-branded-modal-headers">
+    :root { --modal-header-bg: var(--primary-color, #0086ca); --modal-header-color: #fff; }
+    .modal-overlay .modal-header,
+    .modal-content > .modal-header {
+      background: var(--modal-header-bg) !important;
+      color: var(--modal-header-color) !important;
+      border: 0 !important;
+    }
+    .modal-overlay .modal-header h1,
+    .modal-overlay .modal-header h2,
+    .modal-overlay .modal-header h3,
+    .modal-content > .modal-header h1,
+    .modal-content > .modal-header h2,
+    .modal-content > .modal-header h3 { color: inherit !important; }
+    .chat-input-wrapper { gap: 8px; flex-wrap: wrap; }
+    #switchToAIBtn[hidden], #requestHumanBtn[hidden] { display: none !important; }
+    #switchToAIBtn, #requestHumanBtn { min-height: 40px; }
+    @media (max-width: 560px) {
+      .chat-input-wrapper { align-items: stretch; }
+      .chat-input-wrapper .chat-input { flex-basis: 100%; }
+      #chatSendBtn, #switchToAIBtn, #requestHumanBtn { flex: 1 1 auto; }
+    }
+  </style>
+
 </head>
 <body>
     <header class="header">
