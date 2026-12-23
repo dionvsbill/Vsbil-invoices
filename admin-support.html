@@ -535,6 +535,10 @@
                         <div id="chatHistory"></div>
                     </div>
                     <div class="chat-main">
+                        <div class="chat-modal-header">
+                            <h3>Support conversation</h3>
+                            <button type="button" id="closeAdminSupportChatModal" aria-label="Close support conversation">Close</button>
+                        </div>
                         <div id="chatMessages" style="flex: 1; overflow-y: auto; padding: 20px;"></div>
                         <div style="padding: 20px; border-top: 1px solid #ddd;">
                             <textarea id="adminReply" placeholder="Type your reply..." style="width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;"></textarea>
@@ -610,6 +614,9 @@
                 // Availability toggle
                 document.getElementById('availabilityToggle').addEventListener('change', (e) => {
                     this.setAdminAvailability(e.target.checked);
+                });
+                document.getElementById('closeAdminSupportChatModal')?.addEventListener('click', () => {
+                    document.getElementById('chatModal')?.classList.remove('active');
                 });
             }
             
