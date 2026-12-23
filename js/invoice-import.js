@@ -131,6 +131,42 @@ export function parsePdfTextLines(lines) {
   return parsed;
 }
 
+let tesseractPromise = null;
+async function loadTesseract() {
+  if (window.Tesseract?.recognize) return window.Tesseract;
+  if (!tesseractPromise) {
+    tesseractPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-vsbil-tesseract]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.Tesseract), { once: true });
+        existing.addEventListener('error', () => reject(new Error('OCR could not load. Check your internet connection and try again.')), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      script.async = true;
+      script.dataset.vsbilTesseract = 'true';
+      script.onload = () => window.Tesseract?.recognize
+        ? resolve(window.Tesseract)
+        : reject(new Error('OCR engine loaded but is unavailable.'));
+      script.onerror = () => reject(new Error('OCR could not load. Check your internet connection and try again.'));
+      document.head.appendChild(script);
+    });
+  }
+  return tesseractPromise;
+}
+
+async function parseImageWithOCR(file) {
+  const tesseract = await loadTesseract();
+  const result = await tesseract.recognize(file, 'eng');
+  const lines = (result?.data?.lines || []).map(line => ({ text: line.text || '' }));
+  const rows = parsePdfTextLines(lines);
+  if (!rows.length) {
+    throw new Error('The image was read, but its item table was not clear enough. Use a sharper image showing description, quantity and unit price.');
+  }
+  return rows;
+}
+
 export async function parsePDF(file) {
   const pdfjs = await import(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.mjs`);
   pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.mjs`;
@@ -172,9 +208,30 @@ export async function parsePDF(file) {
     }
     allLines.push(...pageLines);
   }
-  const result = parsePdfTextLines(allLines);
+  let result = parsePdfTextLines(allLines);
+  // Vsbil's own exported PDF is a single-page image to preserve its exact
+  // visual layout. OCR is therefore required to import that PDF back into rows.
   if (!result.length) {
-    throw new Error("No readable item table was found. This may be a scanned PDF. Try a text-based PDF or CSV, or create the rows manually.");
+    const tesseract = await loadTesseract();
+    const ocrLines = [];
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('Could not prepare the PDF page for OCR.');
+      await page.render({ canvasContext: context, viewport }).promise;
+      const recognized = await tesseract.recognize(canvas, 'eng');
+      ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    result = parsePdfTextLines(ocrLines);
+  }
+  if (!result.length) {
+    throw new Error("No readable item table was found. Make sure the PDF or image clearly shows item descriptions, quantities and unit prices.");
   }
   return result;
 }
@@ -259,6 +316,8 @@ export function attachInvoiceImport(app) {
   const pdfButton = document.getElementById("importInvoicePdfBtn");
   const csvInput = document.getElementById("invoiceCsvFile");
   const pdfInput = document.getElementById("invoicePdfFile");
+  const imageInput = document.getElementById("invoiceImageFile");
+  const imageButton = document.getElementById("importInvoiceImageBtn");
   const pastedItems = document.getElementById("bulkInvoiceItems");
   const populatePasted = document.getElementById("populatePastedInvoiceItems");
 
@@ -819,6 +878,22 @@ export function attachInvoiceImport(app) {
 
   csvButton?.addEventListener("click", () => openFile(csvInput));
   pdfButton?.addEventListener("click", () => openFile(pdfInput));
+  imageButton?.addEventListener("click", () => openFile(imageInput));
+
+  imageInput?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 15 * 1024 * 1024) throw new Error("Images must be smaller than 15 MB.");
+      app.showToast("Reading image table locally with OCR. This does not use your AI request allowance…", "info");
+      const rows = await parseImageWithOCR(file);
+      populate(rows);
+    } catch (error) {
+      app.showToast(error.message || "Could not read this image.", "error");
+    } finally {
+      event.target.value = "";
+    }
+  });
 
   csvInput?.addEventListener("change", async event => {
     const file = event.target.files?.[0];
