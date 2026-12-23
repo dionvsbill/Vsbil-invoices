@@ -735,7 +735,7 @@
             padding: 1rem;
         }
         
-        /* Modal layers: keep dialogs above the app, sticky header and mobile panels. */
+        /* App-wide modal layer and larger invoice editor */
         .modal {
             position: fixed;
             inset: 0;
@@ -743,12 +743,11 @@
             width: 100%;
             height: 100vh;
             height: 100dvh;
-            min-height: 0;
-            padding: 16px;
-            background: rgba(0, 0, 0, 0.62);
+            padding: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
+            background: rgba(15, 23, 42, 0.66);
             z-index: 2147483647;
             isolation: isolate;
             overflow-x: hidden;
@@ -770,16 +769,15 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
-            background: #fff;
-            border-radius: var(--radius-md);
-            max-width: 800px;
-            width: min(800px, 100%);
-            max-height: calc(100dvh - 32px);
+            position: relative;
+            width: min(960px, calc(100vw - 24px));
+            max-width: 960px;
+            max-height: calc(100dvh - 24px);
             min-height: 0;
             overflow: hidden;
-            overscroll-behavior: contain;
-            position: relative;
-            z-index: 1;
+            background: #fff;
+            color: #172b3a;
+            border-radius: var(--radius-md);
             box-shadow: var(--shadow-lg);
             animation: modalSlideUp 0.3s ease;
         }
@@ -792,11 +790,28 @@
             background: #fff;
         }
 
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.25rem;
+        }
+
         .modal-body {
             flex: 1 1 auto;
             min-height: 0;
             overflow: auto;
             overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
 
         .modal-footer {
@@ -809,83 +824,62 @@
 
         #invoiceFormSection {
             align-items: center;
+            padding: 10px;
         }
 
         #invoiceFormSection .modal-content {
-            width: min(900px, 100%);
-            max-width: 900px;
-            max-height: calc(100dvh - 24px);
+            width: min(1200px, calc(100vw - 20px));
+            max-width: 1200px;
+            height: min(94dvh, 1000px);
+            max-height: calc(100dvh - 20px);
             min-height: 0;
         }
 
         #invoiceFormSection .modal-body {
             overflow-x: auto;
             overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
+            padding: 20px 24px;
         }
 
         #invoiceFormSection .invoice-form-container {
             min-width: 0;
+            width: 100%;
         }
 
         #invoiceFormSection .items-table {
             width: 100%;
-            min-width: 620px;
+            min-width: 680px;
         }
 
         @media (max-width: 640px) {
             .modal {
-                padding: 8px;
-                align-items: flex-start;
+                padding: 6px;
+                align-items: stretch;
             }
 
             .modal-content {
                 width: 100%;
-                max-height: calc(100dvh - 16px);
+                max-width: none;
+                max-height: calc(100dvh - 12px);
                 border-radius: 12px;
             }
 
+            #invoiceFormSection {
+                padding: 6px;
+            }
+
             #invoiceFormSection .modal-content {
-                max-height: calc(100dvh - 16px);
+                width: 100%;
+                max-width: none;
+                height: calc(100dvh - 12px);
+                max-height: calc(100dvh - 12px);
+            }
+
+            #invoiceFormSection .modal-body {
+                padding: 14px 12px;
             }
         }
-        
-        .modal-header {
-            padding: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        
-        .modal-title {
-            font-size: 1.25rem;
-            font-weight: 600;
-        }
-        
-        .modal-close {
-            background: none;
-            border: none;
-            cursor: pointer;
-            color: var(--text-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.25rem;
-        }
-        
-        .modal-body {
-            padding: 1.5rem;
-        }
-        
-        .modal-footer {
-            padding: 1.5rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            gap: 0.75rem;
-            justify-content: flex-end;
-        }
-        
+
         /* Form Styles */
         .form-group {
             margin-bottom: 1.5rem;
@@ -1524,7 +1518,7 @@
                     </svg>
                     Dashboard
                 </a>
-                <a href="#" class="nav-item" id="newInvoiceBtn">
+                <a href="#" class="nav-item" id="newInvoiceBtn" role="button" aria-haspopup="dialog" aria-controls="invoiceCreationChoice">
                     <svg class="nav-icon">
                         <use href="#add-icon"></use>
                     </svg>
@@ -1556,6 +1550,7 @@
                     </svg>
                     Reports & Analytics
                 </a>
+                <a href="./admin.html" class="nav-item" id="adminPanelSwitch" hidden style="display:none"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Switch to Admin Panel</a>
                 <a href="./api.html" class="nav-item" id="apiDocsLink">
                     <svg class="nav-icon">
                         <use href="#settings-icon"></use>
@@ -1568,6 +1563,7 @@
                 <a href="./important.html" class="nav-item" id="importantInfoLink"><i class="fas fa-circle-exclamation nav-icon" aria-hidden="true"></i>Important</a>
                 <div class="nav-section-label" style="padding:16px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--text-light)">HELP & POLICIES</div>
                 <a href="./help.html" class="nav-item" id="helpCenterLink"><i class="fas fa-circle-question nav-icon" aria-hidden="true"></i>Help Center</a>
+                <a href="./team.html" class="nav-item" id="teamDirectoryLink"><i class="fas fa-people-group nav-icon" aria-hidden="true"></i>Our Team</a>
                 <a href="./privacy.html" class="nav-item" id="privacyPolicyLink"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Privacy Policy</a>
                 <a href="./terms.html" class="nav-item" id="termsPolicyLink"><i class="fas fa-file-contract nav-icon" aria-hidden="true"></i>Terms of Service</a>
                 <a href="./cookie.html" class="nav-item" id="cookiePolicyLink"><i class="fas fa-cookie-bite nav-icon" aria-hidden="true"></i>Cookie Policy</a>
@@ -1878,8 +1874,19 @@
                     <button type="button" id="createInvoiceManually" class="btn-primary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
                         <i class="fas fa-pen-to-square" style="font-size:26px"></i><strong>Create Manually</strong><small>Add items one by one</small>
                     </button>
+                    <button type="button" id="createInvoiceWithAiBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-wand-magic-sparkles" style="font-size:26px"></i><strong>Create with AI</strong><small>Describe the invoice in your own words</small>
+                    </button>
                 </div>
-                <button type="button" id="resumeInvoiceDraftBtn" class="btn-secondary" style="display:block;width:100%;margin-top:14px" hidden>Resume unfinished invoice</button>
+                <div id="aiInvoiceComposer" class="hidden" style="margin-top:18px;padding:16px;border:1px solid var(--border-color);border-radius:12px">
+                    <label for="aiInvoiceInstructions" style="display:block;font-weight:600;margin-bottom:8px">Describe the invoice</label>
+                    <textarea id="aiInvoiceInstructions" rows="5" maxlength="4000" placeholder="Example: Create an invoice for Kofi Mensah for 12 bags of cement at GH₵95 each and 4 lengths of roofing sheet at GH₵120 each. Add GH₵50 workmanship." style="width:100%;resize:vertical;padding:12px;border:1px solid var(--border-color);border-radius:8px;font:inherit"></textarea>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+                        <button type="button" id="generateAiInvoiceBtn" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Generate invoice</button>
+                        <button type="button" id="cancelAiInvoiceBtn" class="btn-secondary">Back</button>
+                    </div>
+                    <p id="aiInvoiceFeedback" role="status" aria-live="polite" style="font-size:13px;margin:10px 0 0;color:var(--text-light)"></p>
+                </div>
                 <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
                 <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
                 <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Scanned image-only PDFs may need manual entry. You can edit all imported descriptions, quantities, units and prices before saving.</p>
@@ -1937,14 +1944,6 @@
                     </div>
                     
                     <h4 class="mb-4">Items</h4>
-                    <div class="form-group" id="bulkInvoicePastePanel" style="margin:12px 0;padding:12px;border:1px dashed var(--border-color);border-radius:10px">
-                        <label for="bulkInvoiceItems" class="form-label">Paste multiple items</label>
-                        <textarea id="bulkInvoiceItems" class="form-control" rows="5" placeholder="ITEM                      QTY      PRICE
-20mm PVC Conduit (3m)    7 Lengths  -
-20mm Conduit Bends       5 Pieces   -"></textarea>
-                        <small style="display:block;margin:6px 0;color:var(--text-light)">Paste a list with item, quantity/unit and price columns. Each line becomes its own invoice row.</small>
-                        <button type="button" id="populatePastedInvoiceItems" class="btn-secondary">Add pasted items to table</button>
-                    </div>
                     <table class="items-table">
                         <thead>
                             <tr>
@@ -1975,11 +1974,17 @@
                     <div id="meterWarning" class="p-3 bg-warning rounded hidden" style="color: #856404; background-color: #fff3cd; border-color: #ffeaa7;">
                         ⚠️ Some meter values are invalid. Please check all meter inputs.
                     </div>
+                    <div style="margin:18px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px">
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                            <button type="button" id="aiReviewInvoiceBtn" class="btn-secondary"><i class="fas fa-spell-check"></i> AI Check Invoice</button>
+                            <span style="font-size:12px;color:var(--text-light)">Second check for arithmetic, spelling and item descriptions.</span>
+                        </div>
+                        <div id="aiInvoiceReviewResult" hidden aria-live="polite" style="margin-top:12px"></div>
+                    </div>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" id="saveInvoiceDraftBtn" class="btn-secondary">Save Draft</button>
-                <button type="button" class="btn-secondary" onclick="hideModal('invoiceFormSection')">Close</button>
+                <button type="button" class="btn-secondary" onclick="hideModal('invoiceFormSection')">Cancel</button>
                 <button type="submit" form="invoiceForm" class="btn-primary">Save Invoice</button>
             </div>
         </div>
@@ -2140,8 +2145,9 @@
                 </div>
                 
                 <div class="form-group">
-                    <label for="editProfileExperience" class="form-label">Years of Experience</label>
-                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" value="0">
+                    <label for="editProfileExperience" class="form-label">Starting Years of Experience</label>
+                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" step="1" value="0" inputmode="numeric" aria-describedby="experienceStartHelp">
+                    <small id="experienceStartHelp" class="form-text">Set the number of years you already have. Vsbil will calculate from this starting point and increase your experience automatically over time.</small>
                 </div>
                 
                 <div class="form-group">
@@ -2484,6 +2490,29 @@
             document.getElementById('mobilePreviewModal').classList.remove('open');
         };
         
+        // Capture invoice-button clicks before navigation handlers so the # link
+        // never changes the page position and the modal opens even if app startup is delayed.
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('#newInvoiceBtn, #hnewInvoiceBtn');
+            if (!trigger) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const modal = document.getElementById('invoiceCreationChoice');
+            if (!modal) {
+                console.error('Invoice creation modal is missing from the page.');
+                return;
+            }
+            document.querySelectorAll('.modal.show').forEach(other => {
+                if (other !== modal) {
+                    other.classList.remove('show');
+                    other.classList.add('hidden');
+                }
+            });
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.add('show'));
+            document.body.style.overflow = 'hidden';
+        }, true);
+
         // Close modals when clicking outside
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('modal') && e.target.id) {
