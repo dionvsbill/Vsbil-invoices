@@ -4081,35 +4081,43 @@ ${location.email ? 'Email: ' + location.email : ''}
     
     setupModals() {
         window.showModal = (id) => {
-            try {
-                const modal = document.getElementById(id);
-                if (!modal) return;
-                
-                document.querySelectorAll('.modal.show, .modal:not(.hidden)').forEach(otherModal => {
-                    if (otherModal.id !== id) {
-                        otherModal.classList.remove('show');
-                        setTimeout(() => otherModal.classList.add('hidden'), 10);
-                    }
-                });
-                
-                modal.classList.remove('hidden');
-                setTimeout(() => modal.classList.add('show'), 10);
-                document.body.style.overflow = 'hidden';
-                
-            } catch (error) {}
+            const modal = document.getElementById(id);
+            if (!modal) {
+                console.error('Modal not found:', id);
+                return false;
+            }
+            // Dialogs are promoted to body to escape stacking contexts and clipped parents.
+            if (modal.parentElement !== document.body) document.body.appendChild(modal);
+            document.querySelectorAll('.modal.show, .modal:not(.hidden)').forEach(other => {
+                if (other !== modal) {
+                    other.classList.remove('show');
+                    other.classList.add('hidden');
+                    other.style.removeProperty('display');
+                }
+            });
+            modal.classList.remove('hidden');
+            modal.classList.add('show');
+            modal.style.setProperty('display', 'flex', 'important');
+            modal.style.setProperty('position', 'fixed', 'important');
+            modal.style.setProperty('inset', '0', 'important');
+            modal.style.setProperty('z-index', '2147483000', 'important');
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            document.body.style.overflow = 'hidden';
+            return true;
         };
-        
+
         window.hideModal = (id) => {
-            try {
-                const modal = document.getElementById(id);
-                if (!modal) return;
-                
-                modal.classList.remove('show');
-                setTimeout(() => {
-                    modal.classList.add('hidden');
-                    document.body.style.overflow = '';
-                }, 300);
-            } catch (error) {}
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.remove('show');
+            modal.classList.add('hidden');
+            modal.style.removeProperty('display');
+            modal.style.removeProperty('position');
+            modal.style.removeProperty('inset');
+            modal.style.removeProperty('z-index');
+            modal.removeAttribute('aria-modal');
+            if (!document.querySelector('.modal.show:not(.hidden)')) document.body.style.overflow = '';
         };
     }
     
@@ -4790,15 +4798,9 @@ ${location.email ? 'Email: ' + location.email : ''}
     
     setupModalEventListeners() {
         try {
-            this.setupButtonListener('newInvoiceBtn', (event) => {
-                event?.preventDefault();
-                window.showModal('invoiceCreationChoice');
-            });
-            
-            this.setupButtonListener('hnewInvoiceBtn', (event) => {
-                event?.preventDefault();
-                window.showModal('invoiceCreationChoice');
-            });
+            // Invoice creation entry points are owned by attachInvoiceImport().
+            // Keeping a second listener here caused the choice modal to race its own
+            // open/close lifecycle during asynchronous dashboard initialization.
             
             this.setupButtonListener('showcaseBtn', () => {
                 window.location.href = `./showcase.html?uid=${this.uid}`;
