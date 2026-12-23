@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (error || !user || user.is_deleted) {
     document.body.innerHTML = `
     <div style="text-align:center; margin-top:3rem;">
-      <img src="default-logo.png" style="max-width:100px; margin-bottom:1rem;">
+      <img src="assets/vsbil-logo.svg" style="max-width:100px; margin-bottom:1rem;">
       <h2>User Not Found</h2>
       <p>This user may have been deleted or does not exist.</p>
     </div>
@@ -42,7 +42,7 @@ document.getElementById('navUserPhone').textContent = currentUser.phone || 'No p
   const footerName = isBanned ? "Vsbiller" : (user.full_name || "Vsbil");
   const logoUrl = user.logo_url?.trim() ?
     user.logo_url :
-    (adminLogoUrl || 'default-logo.png');
+    (adminLogoUrl || 'assets/vsbil-logo.svg');
   
   
   document.title = `${isBanned ? "Vsbiller" : user.full_name || user.username} — Vsbil Invoice`;
@@ -1034,7 +1034,7 @@ if (cleanedPhone.length !== 12 || !cleanedPhone.startsWith('233')) {
     const rows = inv.items.map(i => `
       <tr>
         <td>${i.item}</td>
-        <td>${i.qty}</td>
+        <td>${i.qty}${i.qty_unit ? ' ' + i.qty_unit : ''}</td>
         ${hasMeter ? `<td class="meter-td">${i.meter ?? ''}</td>` : ''}
         <td>${i.price.toFixed(2)}</td>
         <td>${parseFloat(i.amount).toFixed(2)}</td>

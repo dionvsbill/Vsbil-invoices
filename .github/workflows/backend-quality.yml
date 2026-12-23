@@ -1,0 +1,46 @@
+name: Backend quality checks
+on:
+  pull_request:
+  push:
+    branches: [main, feat/full-production-backend-ai-first-support]
+jobs:
+  support-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Edge Functions
+        run: |
+          deno check --config supabase/functions/support-assistant/deno.json supabase/functions/support-assistant/index.ts
+          deno check --config supabase/functions/invoice-assistant/deno.json supabase/functions/invoice-assistant/index.ts
+      - name: Check legacy migration Edge Function
+        run: deno check --config supabase/functions/legacy-account-migration/deno.json supabase/functions/legacy-account-migration/index.ts
+      - name: Check browser support client syntax
+        run: node --input-type=module --check < js/ai-support-client.js
+      - name: Check Auth and invoice client syntax
+        run: |
+          for file in js/supabase.js js/auth-service.js js/app.js js/apps.js js/invoice-import.js js/reports.js js/support-service.js js/shared-card.js js/view.js js/admin-preview.js js/admin-guard.js js/adminsupport.js js/superadmin-users.js js/users.js js/admin-chat-loader.js js/admin-ban-lifts.js js/admin-reset-requests.js js/admin-banner.js; do
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Run backend and invoice import tests
+        run: npm test
+
+      - name: Verify application migrations
+        run: |
+          test -f supabase/migrations/20261222220000_add_invoice_item_quantity_unit.sql
+          test -f supabase/migrations/20261222221500_extend_contact_submission_fields.sql
+
+      - name: Verify RLS migration files
+        run: |
+          test -f supabase/migrations/20261219163426_secure_legacy_invoice_rls.sql
+          test -f supabase/migrations/20261219163530_harden_remaining_legacy_rls.sql
+          test -f supabase/migrations/20261219163614_tighten_legacy_rls_write_paths.sql
+          test -f supabase/migrations/20261219163632_create_auth_linked_user_profiles.sql
+          test -f supabase/migrations/20261219163710_fix_public_share_rls_helpers.sql
+          test -f supabase/migrations/20261219163952_allow_authenticated_public_invoice_shares.sql

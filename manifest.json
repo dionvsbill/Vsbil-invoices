@@ -10,14 +10,9 @@
   "scope": "/",
   "icons": [
     {
-      "src": "/default-logo.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/default-logo.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/assets/vsbil-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ],
   "screenshots": [

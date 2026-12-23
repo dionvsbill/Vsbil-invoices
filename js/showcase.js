@@ -44,7 +44,7 @@ class ShowcaseClientView {
         // Settings
         this.settings = {
             viewPreference: localStorage.getItem('portfolio_view_preference') || 'feed',
-            darkMode: localStorage.getItem('portfolio_dark_mode') === 'true',
+            darkMode: null,
             allowComments: true,
             allowRatings: true,
             showContactInfo: true,
@@ -1872,20 +1872,23 @@ class ShowcaseClientView {
     
     // Settings Management
     loadSettings() {
-        const savedSettings = localStorage.getItem('portfolio_settings');
+        const key = `portfolio_settings_${this.uid || 'guest'}`;
+        const savedSettings = localStorage.getItem(key) || localStorage.getItem('portfolio_settings');
         if (savedSettings) {
             try {
                 this.settings = { ...this.settings, ...JSON.parse(savedSettings) };
+                localStorage.setItem(key, JSON.stringify(this.settings));
             } catch (e) {
-                console.warn('Failed to parse saved settings');
+                console.warn('Failed to load portfolio preferences');
             }
         }
     }
     
     saveSettings() {
-        localStorage.setItem('portfolio_settings', JSON.stringify(this.settings));
-        localStorage.setItem('portfolio_view_preference', this.settings.viewPreference);
-        localStorage.setItem('portfolio_dark_mode', this.settings.darkMode);
+        const key = `portfolio_settings_${this.uid || 'guest'}`;
+        localStorage.setItem(key, JSON.stringify(this.settings));
+        localStorage.setItem(`portfolio_view_preference_${this.uid || 'guest'}`, this.settings.viewPreference);
+        localStorage.setItem(`portfolio_dark_mode_${this.uid || 'guest'}`, String(this.settings.darkMode));
     }
     
     // Apply view preference
@@ -2010,51 +2013,31 @@ class ShowcaseClientView {
         }
     }
     
-    // Calculate years of experience automatically
+    // Calculate the portfolio experience counter from the user's chosen baseline.
     async calculateYearsOfExperience() {
         try {
-            const { data: user, error } = await supabase
-                .from('users')
-                .select('created_at, experience_start_date')
-                .eq('id', this.uid)
-                .single();
-                
-            if (error) throw error;
-            
-            let startDate;
-            if (user.experience_start_date) {
-                startDate = new Date(user.experience_start_date);
-            } else {
-                startDate = new Date(user.created_at);
+            const user = this.currentUser || {};
+            let startDate = user.experience_start_date ? new Date(user.experience_start_date) : null;
+            if (!startDate || Number.isNaN(startDate.getTime())) {
+                const baselineYears = Math.max(0, Number(user.experience_years) || 0);
+                startDate = new Date();
+                startDate.setFullYear(startDate.getFullYear() - baselineYears);
             }
-            
-            const currentDate = new Date();
-            const yearsDiff = currentDate.getFullYear() - startDate.getFullYear();
-            const monthDiff = currentDate.getMonth() - startDate.getMonth();
-            
-            let experienceYears = yearsDiff;
-            if (monthDiff < 0) {
-                experienceYears--;
-            }
-            
-            experienceYears = Math.max(1, experienceYears);
-            
-            const { error: updateError } = await supabase
-                .from('users')
-                .update({ 
-                    experience_years: experienceYears,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', this.uid);
-                
-            if (updateError) throw updateError;
-            
-            if (this.currentUser) {
-                this.currentUser.experience_years = experienceYears;
-            }
-            
+
+            const now = new Date();
+            let experienceYears = now.getFullYear() - startDate.getFullYear();
+            const anniversaryPassed = now.getMonth() > startDate.getMonth() ||
+                (now.getMonth() === startDate.getMonth() && now.getDate() >= startDate.getDate());
+            if (!anniversaryPassed) experienceYears--;
+            experienceYears = Math.max(0, experienceYears);
+
+            this.currentUser.experience_years = experienceYears;
+            const counter = document.getElementById('statExperience');
+            if (counter) counter.textContent = String(experienceYears);
+            return experienceYears;
         } catch (error) {
             console.error('Error calculating years of experience:', error);
+            return Number(this.currentUser?.experience_years) || 0;
         }
     }
     
@@ -2427,7 +2410,7 @@ class ShowcaseClientView {
             }
             
             if (statExperience) {
-                const experienceYears = this.currentUser?.experience_years || this.showcaseData?.experience_years || 0;
+                const experienceYears = this.currentUser?.experience_years ?? this.showcaseData?.experience_years ?? 0;
                 statExperience.textContent = experienceYears;
             }
             
@@ -3672,8 +3655,9 @@ class ShowcaseClientView {
                         </div>
                         
                         <div class="form-group">
-                            <label class="form-label">Years of Experience</label>
-                            <input type="number" class="form-input" id="experienceYears" value="${this.currentUser?.experience_years || 1}" min="1">
+                            <label class="form-label">Starting Years of Experience</label>
+                            <input type="number" class="form-input" id="experienceYears" value="${this.currentUser?.experience_years ?? 0}" min="0" max="50" step="1" inputmode="numeric">
+                            <small class="form-hint">Set your current experience. The portfolio will count forward from this baseline automatically.</small>
                         </div>
                         
                         <div class="form-group">
@@ -3859,9 +3843,13 @@ class ShowcaseClientView {
                 phone: modal.querySelector('#profilePhone')?.value.trim() || this.currentUser?.phone,
                 email: modal.querySelector('#profileEmail')?.value.trim() || this.currentUser?.email,
                 website: modal.querySelector('#profileWebsite')?.value.trim() || this.currentUser?.website,
-                experience_years: parseInt(modal.querySelector('#experienceYears')?.value) || 1,
+                experience_years: Math.max(0, Math.min(50, parseInt(modal.querySelector('#experienceYears')?.value, 10) || 0)),
                 skills: modal.querySelector('#portfolioSkills')?.value.split(',').map(s => s.trim()).filter(s => s) || []
             };
+            const experienceStartDate = new Date();
+            experienceStartDate.setFullYear(experienceStartDate.getFullYear() - settings.experience_years);
+            experienceStartDate.setHours(12, 0, 0, 0);
+            settings.experience_start_date = experienceStartDate.toISOString();
             
             const { error: userError } = await supabase
                 .from('users')
@@ -3876,6 +3864,7 @@ class ShowcaseClientView {
                     primary_color: settings.primaryColor,
                     skills: settings.skills,
                     experience_years: settings.experience_years,
+                    experience_start_date: settings.experience_start_date,
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', this.uid);
@@ -3919,7 +3908,8 @@ class ShowcaseClientView {
                 website: settings.website,
                 primary_color: settings.primaryColor,
                 skills: settings.skills,
-                experience_years: settings.experience_years
+                experience_years: settings.experience_years,
+                experience_start_date: settings.experience_start_date
             });
             
             this.showcaseData = {

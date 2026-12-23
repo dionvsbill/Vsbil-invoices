@@ -25,8 +25,8 @@ export async function loadAdminBrand() {
         // Update logo
         const logoEl = document.getElementById('adminLogo');
         if (logoEl) {
-            logoEl.src = config.admin_logo?.trim() || admin?.logo_url?.trim() || 'default-logo.png';
-            logoEl.onerror = () => { logoEl.src = 'default-logo.png'; };
+            logoEl.src = config.admin_logo?.trim() || admin?.logo_url?.trim() || 'assets/vsbil-logo.svg';
+            logoEl.onerror = () => { logoEl.src = 'assets/vsbil-logo.svg'; };
         }
 
         // Update name
@@ -38,7 +38,7 @@ export async function loadAdminBrand() {
         // Update auth logo if present
         const authLogo = document.getElementById('authLogo');
         if (authLogo) {
-            authLogo.src = config.admin_logo?.trim() || 'default-logo.png';
+            authLogo.src = config.admin_logo?.trim() || 'assets/vsbil-logo.svg';
         }
 
         // Update auth title
@@ -65,7 +65,7 @@ export async function loadAdminBrand() {
         const favicon = document.querySelector("#dynamicFavicon") || document.createElement('link');
         favicon.rel = 'icon';
         favicon.id = 'dynamicFavicon';
-        favicon.href = config.admin_logo?.trim() || admin?.logo_url?.trim() || 'default-logo.png';
+        favicon.href = config.admin_logo?.trim() || admin?.logo_url?.trim() || 'assets/vsbil-logo.svg';
         document.head.appendChild(favicon);
 
         // Update manifest
@@ -91,12 +91,12 @@ function updateManifest(config, admin) {
             scope: '/',
             icons: [
                 {
-                    src: config.admin_logo?.trim() || admin?.logo_url?.trim() || '/default-logo.png',
+                    src: config.admin_logo?.trim() || admin?.logo_url?.trim() || '/assets/vsbil-logo.svg',
                     sizes: '192x192',
                     type: 'image/png'
                 },
                 {
-                    src: config.admin_logo?.trim() || admin?.logo_url?.trim() || '/default-logo.png',
+                    src: config.admin_logo?.trim() || admin?.logo_url?.trim() || '/assets/vsbil-logo.svg',
                     sizes: '512x512',
                     type: 'image/png'
                 }

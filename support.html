@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/loading-attribute-polyfill@2.0.0/dist/loading-attribute-polyfill.min.css">
-    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     <style>
         :root {
             --primary-color: #0086ca;
@@ -1125,8 +1125,10 @@
             display: none;
             justify-content: center;
             align-items: center;
-            z-index: 10001;
-            padding: 20px;
+            z-index: 2147483000;
+            padding: 12px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             backdrop-filter: blur(5px);
             animation: fadeIn 0.3s ease;
         }
@@ -1141,9 +1143,11 @@
             border-radius: var(--radius);
             max-width: 500px;
             width: 100%;
-            max-height: 90vh;
+            max-height: calc(100dvh - 24px);
             display: flex;
             flex-direction: column;
+            position: relative;
+            z-index: 1;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             animation: modalSlideUp 0.3s ease;
             position: relative;
@@ -1699,6 +1703,33 @@
             }
         }
     </style>
+
+  <style id="vsbil-branded-modal-headers">
+    :root { --modal-header-bg: var(--primary-color, #0086ca); --modal-header-color: #fff; }
+    .modal-overlay .modal-header,
+    .modal-content > .modal-header {
+      background: var(--modal-header-bg) !important;
+      color: var(--modal-header-color) !important;
+      border: 0 !important;
+    }
+    .modal-overlay .modal-header button { color: var(--modal-header-color, #fff) !important; }
+    .modal-overlay .modal-header h1,
+    .modal-overlay .modal-header h2,
+    .modal-overlay .modal-header h3,
+    .modal-content > .modal-header h1,
+    .modal-content > .modal-header h2,
+    .modal-content > .modal-header h3 { color: inherit !important; }
+    .chat-input-wrapper { gap: 8px; flex-wrap: wrap; }
+    #switchToAIBtn[hidden], #requestHumanBtn[hidden] { display: none !important; }
+    #switchToAIBtn, #requestHumanBtn { min-height: 40px; }
+    @media (max-width: 560px) {
+      .chat-input-wrapper { align-items: stretch; }
+      .chat-input-wrapper .chat-input { flex-basis: 100%; }
+      #chatSendBtn, #switchToAIBtn, #requestHumanBtn { flex: 1 1 auto; }
+    }
+  </style>
+
+<link rel="stylesheet" href="css/public-page-modern.css">
 </head>
 <body>
     <header class="header">
@@ -1706,7 +1737,7 @@
             <a href="./user.html" class="back-button">
                 <i class="fas fa-arrow-left"></i> Back to App
             </a>
-            <img src="default-logo.png" alt="Vsbil Logo" class="logo" id="dynamicLogo">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="logo" id="dynamicLogo">
             <h1>Support Center</h1>
             <p>Find answers, get help, and learn how to make the most of Vsbil Invoice Management</p>
             <div id="premiumStatus" style="margin-top: 1rem;"></div>
@@ -1882,8 +1913,8 @@
                 <div class="resource-card">
                     <h3><i class="fas fa-users"></i> Community</h3>
                     <ul class="resource-list">
-                        <li><a href="#" id="facebookGroup"><i class="fab fa-facebook"></i> Facebook Group</a></li>
-                        <li><a href="#" id="slackCommunity"><i class="fab fa-slack"></i> Slack Community</a></li>
+                        <li><a href="#" id="facebookGroup"><i class="fab fa-facebook"></i> Request Facebook Group Invite</a></li>
+                        <li><a href="#" id="slackCommunity"><i class="fab fa-slack"></i> Request Slack Invite</a></li>
                         <li><a href="#" id="featureRequests"><i class="fas fa-lightbulb"></i> Feature Requests</a></li>
                         <li><a href="#" id="successStories"><i class="fas fa-star"></i> Success Stories</a></li>
                         <li><a href="#" id="partnerProgram"><i class="fas fa-hands-helping"></i> Partner Program</a></li>
@@ -1918,7 +1949,7 @@
                 
                 <div class="emergency-buttons">
                     <button class="emergency-btn" id="callSupportBtn">
-                        <i class="fas fa-phone"></i> Call Support: +233 24 123 4567
+                        <i class="fas fa-phone"></i> Call Support: +233 59 185 7827 / +233 26 434 1778
                     </button>
                     <button class="emergency-btn" id="urgentEmailBtn">
                         <i class="fas fa-envelope"></i> Email Urgent Support
@@ -1961,8 +1992,14 @@
                     rows="1"
                     autocomplete="off"
                 ></textarea>
-                <button id="chatSendBtn" class="chat-send-btn">
+                <button id="chatSendBtn" class="chat-send-btn" type="button" aria-label="Send message">
                     <i class="fas fa-paper-plane"></i>
+                </button>
+                <button id="switchToAIBtn" type="button" hidden style="padding:9px 12px;border:1px solid var(--primary-color);border-radius:10px;background:var(--primary-color);color:#fff;white-space:nowrap;font-size:12px;font-weight:700;cursor:pointer;">
+                    <i class="fas fa-robot"></i> Switch to AI
+                </button>
+                <button id="requestHumanBtn" type="button" style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#234;white-space:nowrap;font-size:12px;cursor:pointer;">
+                    Talk to a person
                 </button>
             </div>
         </div>
@@ -2205,7 +2242,7 @@
 
     <footer class="footer">
         <div class="container">
-            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem; object-fit: cover;" id="footerLogo">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem; object-fit: cover;" id="footerLogo">
             <p>Professional Invoice Management System</p>
             
             <div class="footer-links">
@@ -2229,6 +2266,8 @@
     <script type="module">
         // Import the support service
         import { supportService } from './js/support-service.js';
+        import { aiSupport } from './js/ai-support-client.js';
+        import { supabase } from './js/supabase.js';
         
         class SupportPage {
             constructor() {
@@ -2236,6 +2275,7 @@
                 this.uid = this.currentUser?.id;
                 this.currentView = 'main';
                 this.currentChatSession = null;
+                this.chatMode = 'ai';
                 this.currentTicketId = null;
                 this.chatSubscription = null;
                 this.unreadMessages = 0;
@@ -2247,6 +2287,44 @@
 
             async init() {
                 try {
+                    // Support pages require a real Supabase Auth session, not a cached profile.
+                    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+                    if (authError || !authUser) {
+                        window.location.replace('./login.html');
+                        return;
+                    }
+                    const { data: profile, error: profileError } = await supabase
+                        .from('users')
+                        .select('id, auth_user_id, full_name, username, email, phone, logo_url, primary_color, accent_color, text_color, is_banned, is_deleted, support_tier, premium_features')
+                        .eq('auth_user_id', authUser.id)
+                        .maybeSingle();
+                    if (profileError || !profile || profile.is_banned || profile.is_deleted) {
+                        window.location.replace('./login.html');
+                        return;
+                    }
+                    this.currentUser = profile;
+                    this.uid = profile.id;
+                    const primary = profile.primary_color || '#0086ca';
+                    document.documentElement.style.setProperty('--primary-color', primary);
+                    document.documentElement.style.setProperty('--modal-header-bg', primary);
+                    const modalHex = String(primary).replace('#', '');
+                    const modalRgb = modalHex.length === 3
+                        ? modalHex.split('').map(char => parseInt(char + char, 16))
+                        : [0, 2, 4].map(index => parseInt(modalHex.slice(index, index + 2), 16));
+                    const modalLinear = modalRgb.map(channel => {
+                        const value = channel / 255;
+                        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+                    });
+                    const modalLuminance = 0.2126 * modalLinear[0] + 0.7152 * modalLinear[1] + 0.0722 * modalLinear[2];
+                    document.documentElement.style.setProperty('--modal-header-color', modalLuminance > 0.48 ? '#172b3a' : '#ffffff');
+                    document.documentElement.style.setProperty('--accent-color', profile.accent_color || '#f2f5f8');
+                    document.documentElement.style.setProperty('--text-color', profile.text_color || '#333333');
+                    const brandLogo = document.getElementById('dynamicLogo');
+                    if (brandLogo && profile.logo_url) brandLogo.src = profile.logo_url;
+                    localStorage.setItem('activeUser', JSON.stringify(profile));
+                    supportService.activeUser = profile;
+                    supportService.uid = profile.id;
+
                     // Set current year
                     document.getElementById('currentYear').textContent = new Date().getFullYear();
                     
@@ -2283,13 +2361,13 @@
 
             loadUserLogo() {
                 try {
-                    const customLogo = localStorage.getItem('customLogo') || 'default-logo.png';
+                    const customLogo = localStorage.getItem('customLogo') || 'assets/vsbil-logo.svg';
                     const logos = document.querySelectorAll('#dynamicLogo, #footerLogo');
                     logos.forEach(logo => {
                         if (logo) {
                             logo.src = customLogo;
                             logo.onerror = () => {
-                                logo.src = 'default-logo.png';
+                                logo.src = 'assets/vsbil-logo.svg';
                             };
                         }
                     });
@@ -2386,6 +2464,8 @@
                 document.getElementById('chatLauncher').addEventListener('click', () => this.toggleChat());
                 document.getElementById('chatCloseBtn').addEventListener('click', () => this.closeChat());
                 document.getElementById('chatSendBtn').addEventListener('click', () => this.sendChatMessage());
+                document.getElementById('requestHumanBtn')?.addEventListener('click', () => this.transferToAdmin());
+                document.getElementById('switchToAIBtn')?.addEventListener('click', () => this.switchBackToAI());
                 
                 document.getElementById('chatInput').addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -2831,7 +2911,7 @@
                     container.innerHTML = categories.map(category => `
                         <div class="kb-category-card" data-category-id="${category.id}" data-category-name="${category.name}">
                             <div class="kb-category-icon">
-                                <i class="${category.icon || 'fas fa-folder'}"></i>
+                                <i class="${String(category.icon || 'folder').includes('fa-') ? category.icon : 'fas fa-' + (category.icon || 'folder')}"></i>
                             </div>
                             <h3>${category.name}</h3>
                             <p>${category.description || 'Browse articles in this category'}</p>
@@ -2876,10 +2956,10 @@
                     articlesList.innerHTML = articles.map(article => `
                         <div class="resource-card">
                             <h3><i class="fas fa-file-alt"></i> ${article.title}</h3>
-                            <p>${article.excerpt || article.content.substring(0, 150) + '...'}</p>
+                            <p>${article.excerpt || String(article.content || '').substring(0, 150) + '...'}</p>
                             <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 0.9rem; color: var(--text-light);">
-                                    <i class="far fa-eye"></i> ${article.views || 0} views
+                                    <i class="far fa-clock"></i> ${article.read_time || 1} min read
                                 </span>
                                 <button class="btn-secondary view-article-btn" data-article-id="${article.id}">
                                     <i class="fas fa-eye"></i> Read Article
@@ -2910,19 +2990,22 @@
                         return;
                     }
                     
-                    // Update view count
+                    // Record a view and render stored article text safely.
                     await supportService.incrementArticleViews(articleId);
+                    const safeArticleContent = String(article.content || '').replace(/[&<>"']/g, char => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[char]));
                     
                     document.getElementById('articleModalTitle').textContent = article.title;
                     document.getElementById('articleModalContent').innerHTML = `
                         <div style="margin-bottom: 1.5rem; color: var(--text-light); font-size: 0.9rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-                            <span><i class="far fa-folder"></i> ${article.category_name || 'Uncategorized'}</span>
-                            <span><i class="far fa-user"></i> ${article.author_name || 'System Admin'}</span>
+                            <span><i class="far fa-folder"></i> ${article.category || 'Uncategorized'}</span>
+                            <span><i class="far fa-user"></i> Vsbil Team</span>
                             <span><i class="far fa-calendar"></i> ${new Date(article.created_at).toLocaleDateString()}</span>
-                            <span><i class="far fa-eye"></i> ${(article.views || 0) + 1} views</span>
+                            <span><i class="far fa-clock"></i> ${article.read_time || 1} min read</span>
                         </div>
                         <div style="line-height: 1.8; font-size: 1.05rem;">
-                            ${article.content}
+                            ${safeArticleContent}
                         </div>
                         <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
                             <p style="font-weight: 600; margin-bottom: 1rem;">Was this article helpful?</p>
@@ -3005,7 +3088,7 @@
                             <div class="ticket-meta">
                                 <span><i class="far fa-calendar"></i> ${new Date(ticket.created_at).toLocaleDateString()}</span>
                                 <span><i class="fas fa-comments"></i> ${ticket.message_count || 0} messages</span>
-                                ${ticket.assigned_admin ? `<span><i class="fas fa-user-tie"></i> ${ticket.assigned_admin_id(full_name) || 'Agent'}</span>` : ''}
+                                ${ticket.assigned_admin ? `<span><i class="fas fa-user-tie"></i> ${ticket.assigned_admin?.full_name || 'Agent'}</span>` : ''}
                             </div>
                         </div>
                     `).join('');
@@ -3099,6 +3182,9 @@
                     
                     document.getElementById('ticketModalTitle').textContent = `Ticket #${ticket.ticket_number}`;
                     
+                    const escapeTicketText = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[char]));
                     let messagesHTML = '';
                     if (messages.length > 0) {
                         messagesHTML = messages.map(msg => `
@@ -3106,19 +3192,19 @@
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                                     <div style="display: flex; align-items: center; gap: 10px;">
                                         <div style="width: 36px; height: 36px; border-radius: 50%; background: ${msg.sender_type === 'admin' ? 'var(--success-color)' : 'var(--primary-color)'}; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.9rem;">
-                                            ${msg.sender_name ? msg.sender_name.charAt(0).toUpperCase() : 'U'}
+                                            ${(msg.sender_type === 'admin' ? 'S' : (msg.user?.full_name || 'You').charAt(0)).toUpperCase()}
                                         </div>
                                         <div>
-                                            <div style="font-weight: 600;">${msg.sender_name || 'User'}</div>
+                                            <div style="font-weight: 600;">${escapeTicketText(msg.sender_type === 'admin' ? 'Vsbil Support' : (msg.user?.full_name || 'You'))}</div>
                                             <div style="font-size: 0.8rem; color: var(--text-light);">
                                                 ${new Date(msg.created_at).toLocaleString()}
                                                 ${msg.sender_type === 'admin' ? ' • Support Agent' : ''}
                                             </div>
                                         </div>
                                     </div>
-                                    ${msg.is_internal ? '<span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">Internal Note</span>' : ''}
+                                    
                                 </div>
-                                <div style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${msg.message}</div>
+                                <div style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${escapeTicketText(msg.message)}</div>
                                 ${msg.attachments && msg.attachments.length > 0 ? `
                                     <div style="margin-top: 10px;">
                                         <div style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 5px;">Attachments:</div>
@@ -3126,7 +3212,7 @@
                                             ${msg.attachments.map(att => `
                                                 <a href="${att.url}" target="_blank" style="display: flex; align-items: center; gap: 5px; color: var(--primary-color); text-decoration: none; font-size: 0.9rem;">
                                                     <i class="fas fa-paperclip"></i>
-                                                    ${att.name}
+                                                    ${escapeTicketText(att.name)}
                                                 </a>
                                             `).join('')}
                                         </div>
@@ -3145,7 +3231,7 @@
                     
                     document.getElementById('ticketModalContent').innerHTML = `
                         <div style="margin-bottom: 2rem;">
-                            <h3 style="margin-bottom: 0.5rem;">${ticket.subject}</h3>
+                            <h3 style="margin-bottom: 0.5rem;">${escapeTicketText(ticket.subject)}</h3>
                             <div style="display: flex; gap: 1rem; margin-bottom: 1rem; font-size: 0.9rem; flex-wrap: wrap;">
                                 <span style="background: ${this.getStatusColor(ticket.status)}; color: white; padding: 4px 12px; border-radius: 20px;">
                                     ${ticket.status.toUpperCase()}
@@ -3155,7 +3241,7 @@
                                 <span><i class="fas fa-tag"></i> Category: ${ticket.category || 'General'}</span>
                             </div>
                             <div style="background: var(--secondary-color); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem;">
-                                <p style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${ticket.description}</p>
+                                <p style="white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem;">${escapeTicketText(ticket.description || ticket.message)}</p>
                             </div>
                         </div>
                         
@@ -3418,54 +3504,43 @@
 
             async checkExistingChats() {
                 try {
-                    const session = await supportService.getActiveChatSession();
-                    if (session) {
-                        this.currentChatSession = session.id;
-                        this.showChatNotification('You have an active chat session. Click to continue.');
+                    const conversation = await aiSupport.resumeConversation();
+                    if (conversation) {
+                        this.currentChatSession = conversation.id;
+                        this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
+                        this.showChatNotification('You have an active support conversation. Click to continue.');
                     }
                 } catch (error) {
-                    console.error('Error checking existing chats:', error);
+                    console.error('Error checking existing support conversations:', error);
                 }
             }
 
-            async startLiveChat() {
+            async startLiveChat(isPremium = false) {
                 try {
-                    if (this.currentChatSession) {
-                        this.openChat();
-                        return;
-                    }
-                    
-                    this.currentChatSession = await supportService.startChat();
+                    const conversation = await aiSupport.startConversation(isPremium ? 'Premium support request' : 'Support request', isPremium);
+                    this.currentChatSession = conversation.id;
+                    this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
                     this.openChat();
-                    
-                    // Subscribe to chat messages
                     this.subscribeToChat();
-                    
-                    this.showToast('Live chat started!', 'success');
+                    this.showToast('Vsbil AI support is ready. A human teammate can join whenever needed.', 'success');
                 } catch (error) {
-                    console.error('Error starting live chat:', error);
-                    this.showToast('Error starting live chat. Please try again.', 'error');
+                    console.error('Error starting AI support:', error);
+                    this.showToast(error.message || 'Could not start support chat. Please sign in again.', 'error');
                 }
             }
 
             async startPremiumChat() {
                 try {
                     const status = await supportService.getPremiumSupportStatus();
-                    
                     if (!status?.has_premium_support) {
                         this.showToast('Premium support is not active on your account.', 'warning');
                         return;
                     }
-                    
-                    await this.startLiveChat();
-                    
-                    // Mark as premium chat
-                    await supportService.markChatAsPremium(this.currentChatSession);
-                    
-                    this.showToast('Premium chat started! You\'ll be connected with a dedicated agent.', 'success');
+                    await this.startLiveChat(true);
+                    this.showToast('Premium support conversation opened. AI will assist first, with human handoff available.', 'success');
                 } catch (error) {
-                    console.error('Error starting premium chat:', error);
-                    this.showToast('Error starting premium chat.', 'error');
+                    console.error('Error starting premium support:', error);
+                    this.showToast('Could not start premium support.', 'error');
                 }
             }
 
@@ -3502,43 +3577,52 @@
             async loadChatMessages() {
                 try {
                     if (!this.currentChatSession) return;
-                    
-                    const messages = await supportService.getChatMessages(this.currentChatSession);
+                    const messages = await aiSupport.getMessages(this.currentChatSession);
                     const container = document.getElementById('chatMessages');
-                    
                     container.innerHTML = '';
-                    
-                    if (messages.length === 0) {
-                        // Add welcome message
-                        this.addChatMessage('ai', 'Hello! I\'m your Vsbil AI assistant. How can I help you today?');
-                    } else {
-                        messages.forEach(msg => {
-                            this.addChatMessage(msg.sender_type, msg.message, msg.created_at, msg.sender_name);
-                        });
-                    }
-                    
+                    messages.forEach(msg => {
+                        this.addChatMessage(msg.sender_type, msg.body, msg.created_at, null, msg.id);
+                    });
                     this.scrollChatToBottom();
                 } catch (error) {
-                    console.error('Error loading chat messages:', error);
+                    console.error('Error loading support messages:', error);
+                    this.showToast('Could not load your support conversation.', 'error');
                 }
             }
 
-            addChatMessage(senderType, message, timestamp = null, senderName = null) {
+            addChatMessage(senderType, message, timestamp = null, senderName = null, messageId = null) {
                 const container = document.getElementById('chatMessages');
-                const time = timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                
-                const sender = senderName || (senderType === 'user' ? 'You' : senderType === 'ai' ? 'Vsbil AI Assistant' : 'Support Agent');
-                
+                if (!container || !message) return;
+                if (messageId && container.querySelector('[data-message-id="' + CSS.escape(messageId) + '"]')) return;
+
+                const time = timestamp
+                    ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const normalizedType = senderType === 'system' ? 'ai' : senderType;
+                const sender = senderName || (
+                    senderType === 'user' ? 'You' :
+                    senderType === 'ai' ? 'Vsbil AI Assistant' :
+                    senderType === 'admin' ? 'Support Agent' : 'Vsbil Support'
+                );
+
                 const messageDiv = document.createElement('div');
-                messageDiv.className = `message ${senderType}`;
-                messageDiv.innerHTML = `
-                    <div class="message-bubble">${message}</div>
-                    <div class="message-info">
-                        <span class="message-sender">${sender}</span>
-                        <span class="message-time">${time}</span>
-                    </div>
-                `;
-                
+                messageDiv.className = 'message ' + (['user', 'ai', 'admin'].includes(normalizedType) ? normalizedType : 'ai');
+                if (messageId) messageDiv.dataset.messageId = messageId;
+
+                const bubble = document.createElement('div');
+                bubble.className = 'message-bubble';
+                bubble.textContent = message;
+
+                const info = document.createElement('div');
+                info.className = 'message-info';
+                const senderNode = document.createElement('span');
+                senderNode.className = 'message-sender';
+                senderNode.textContent = sender;
+                const timeNode = document.createElement('span');
+                timeNode.className = 'message-time';
+                timeNode.textContent = time;
+                info.append(senderNode, timeNode);
+                messageDiv.append(bubble, info);
                 container.appendChild(messageDiv);
                 this.scrollChatToBottom();
             }
@@ -3546,86 +3630,73 @@
             async sendChatMessage() {
                 const input = document.getElementById('chatInput');
                 const message = input.value.trim();
-                
-                if (!message) return;
-                
+                if (!message || !this.currentChatSession) return;
+
+                input.value = '';
+                input.style.height = 'auto';
+                this.showTypingIndicator();
                 try {
-                    // Add user message to chat
-                    this.addChatMessage('user', message);
-                    
-                    // Clear input
-                    input.value = '';
-                    input.style.height = 'auto';
-                    
-                    // Send message to server
-                    await supportService.sendChatMessage(this.currentChatSession, message);
-                    
-                    // Show typing indicator
-                    this.showTypingIndicator();
-                    
-                    // Simulate AI response (in production, this would be a real AI response)
-                    setTimeout(async () => {
-                        this.hideTypingIndicator();
-                        const aiResponse = await this.generateAIResponse(message);
-                        this.addChatMessage('ai', aiResponse);
-                        
-                        // Check if transfer to admin is needed
-                        if (this.shouldTransferToAdmin(message)) {
-                            await this.transferToAdmin();
-                        }
-                    }, 1000);
-                } catch (error) {
-                    console.error('Error sending chat message:', error);
-                    this.showToast('Error sending message. Please try again.', 'error');
-                }
-            }
-
-            async generateAIResponse(message) {
-                // Simple AI response logic
-                const responses = {
-                    'invoice': 'I can help with invoice issues. You can create invoices from the dashboard, and manage them in the invoices section.',
-                    'payment': 'For payment-related questions, check your billing settings or contact our billing department.',
-                    'login': 'If you\'re having trouble logging in, try resetting your password or clearing your browser cache.',
-                    'error': 'Could you provide more details about the error you\'re experiencing?',
-                    'help': 'I\'m here to help! What specific issue are you facing?',
-                    'urgent': 'This sounds urgent. Would you like me to transfer you to a human agent?'
-                };
-                
-                const lowerMessage = message.toLowerCase();
-                
-                for (const [keyword, response] of Object.entries(responses)) {
-                    if (lowerMessage.includes(keyword)) {
-                        return response;
+                    const result = await aiSupport.sendMessage(this.currentChatSession, message);
+                    this.hideTypingIndicator();
+                    if (result.user_message) {
+                        this.addChatMessage(result.user_message.sender_type, result.user_message.body, result.user_message.created_at, null, result.user_message.id);
                     }
+                    if (result.assistant_message) {
+                        this.addChatMessage(result.assistant_message.sender_type, result.assistant_message.body, result.assistant_message.created_at, null, result.assistant_message.id);
+                    }
+                    if (result.handoff) {
+                        this.showToast('Your conversation has been placed in the human support queue.', 'info');
+                    }
+                    if (result.human_queue) {
+                        this.showToast('A human support teammate is handling this conversation. You can continue sending messages here.', 'info');
+                    }
+                } catch (error) {
+                    this.hideTypingIndicator();
+                    console.error('AI support message failed:', error);
+                    this.showToast(error.message || 'Your message could not be sent. Please try again.', 'error');
                 }
-                
-                return 'Thank you for your message. I\'ll do my best to help you with that. Could you provide more details?';
             }
 
-            shouldTransferToAdmin(message) {
-                const transferKeywords = [
-                    'human', 'person', 'agent', 'real person', 'talk to someone',
-                    'manager', 'supervisor', 'escalate', 'urgent', 'emergency',
-                    'not helping', 'useless', 'frustrated', 'angry'
-                ];
-                
-                const lowerMessage = message.toLowerCase();
-                return transferKeywords.some(keyword => lowerMessage.includes(keyword));
+            setChatMode(mode) {
+                this.chatMode = mode === 'human' ? 'human' : 'ai';
+                const humanButton = document.getElementById('requestHumanBtn');
+                const aiButton = document.getElementById('switchToAIBtn');
+                if (humanButton) humanButton.hidden = this.chatMode === 'human';
+                if (aiButton) aiButton.hidden = this.chatMode !== 'human';
+                const status = document.getElementById('chatStatus');
+                if (status) status.textContent = this.chatMode === 'human' ? 'Human support requested · conversation saved' : 'AI assistant ready';
             }
 
             async transferToAdmin() {
                 try {
-                    this.addChatMessage('ai', 'I\'m connecting you with one of our support agents. Please hold for a moment...');
-                    
-                    const transferred = await supportService.transferChatToAdmin(this.currentChatSession);
-                    
-                    if (transferred) {
-                        this.addChatMessage('admin', 'Hello! This is a support agent. How can I help you?');
-                    } else {
-                        this.addChatMessage('ai', 'All our agents are currently busy. I\'ll continue assisting you and notify you when an agent becomes available.');
+                    if (!this.currentChatSession) {
+                        this.showToast('Start a chat before requesting human support.', 'warning');
+                        return;
                     }
+                    const result = await aiSupport.requestHuman(this.currentChatSession);
+                    if (result.system_message) {
+                        this.addChatMessage(result.system_message.sender_type, result.system_message.body, result.system_message.created_at, null, result.system_message.id);
+                    }
+                    this.setChatMode('human');
+                    this.showToast('Your request has been sent to the human support queue. You can switch back to AI at any time.', 'success');
                 } catch (error) {
-                    console.error('Error transferring to admin:', error);
+                    console.error('Human support handoff failed:', error);
+                    this.showToast(error.message || 'Could not request human support.', 'error');
+                }
+            }
+
+            async switchBackToAI() {
+                try {
+                    if (!this.currentChatSession) return;
+                    const result = await aiSupport.switchToAI(this.currentChatSession);
+                    if (result.system_message) {
+                        this.addChatMessage(result.system_message.sender_type, result.system_message.body, result.system_message.created_at, null, result.system_message.id);
+                    }
+                    this.setChatMode('ai');
+                    this.showToast('AI support is active again. Your conversation history is preserved.', 'success');
+                } catch (error) {
+                    console.error('Switching support chat back to AI failed:', error);
+                    this.showToast(error.message || 'Could not switch back to AI.', 'error');
                 }
             }
 
@@ -3661,15 +3732,16 @@
             }
 
             subscribeToChat() {
-                // Subscribe to real-time chat updates
-                supportService.subscribeToChat(this.currentChatSession, (message) => {
-                    if (message.sender_type !== 'user') {
-                        this.addChatMessage(message.sender_type, message.message, message.created_at, message.sender_name);
-                        
-                        if (!this.chatOpen) {
-                            this.unreadMessages++;
-                            this.updateUnreadCount();
-                        }
+                if (!this.currentChatSession) return;
+                if (this.chatSubscription) {
+                    aiSupport.unsubscribe(this.chatSubscription);
+                    this.chatSubscription = null;
+                }
+                this.chatSubscription = aiSupport.subscribeToConversation(this.currentChatSession, (message) => {
+                    this.addChatMessage(message.sender_type, message.body, message.created_at, null, message.id);
+                    if (!this.chatOpen && message.sender_type !== 'user') {
+                        this.unreadMessages++;
+                        this.updateUnreadCount();
                     }
                 });
             }
@@ -3762,92 +3834,149 @@
             }
 
             callSupport() {
-                window.location.href = 'tel:+233241234567';
+                window.location.href = 'tel:+233591857827';
             }
 
             emailUrgentSupport() {
-                window.location.href = 'mailto:urgent@vsbil.com?subject=Urgent%20Support%20Request';
+                window.location.href = './contact.html?subject=Urgent%20Support%20Request';
             }
 
             // Resource link handlers
             showVideoTutorials() {
-                window.open('https://www.youtube.com/c/Vsbil', '_blank');
+                window.location.href = './help.html#tutorials';
             }
 
             async downloadUserGuide() {
+                const origin = window.location.origin;
+                const html = [
+                    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vsbil User Guide</title>',
+                    '<style>body{font:16px/1.7 Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 20px;color:#183044}h1,h2{color:#087bb5}li{margin:8px 0}</style><h1>Vsbil Invoice — User Guide</h1>',
+                    '<p>This guide explains the main user workflows in Vsbil Invoice.</p>',
+                    '<h2>Create an invoice</h2><ol><li>Open your dashboard and select New Invoice.</li><li>Choose Create Manually, Import CSV or Import PDF.</li><li>Enter the customer details and review every item row.</li><li>Check discounts, workmanship and the final total.</li><li>Select Save Invoice and confirm it appears in your invoice list.</li></ol>',
+                    '<h2>Bulk paste items</h2><ol><li>Open the manual invoice form.</li><li>Paste one item per line using description, quantity or unit, and price columns.</li><li>Select Add pasted items to table.</li><li>Review all generated rows and fill in missing prices.</li></ol>',
+                    '<h2>Get help</h2><p>Use the Help Center for articles and tutorials. Use Support to start an AI chat, request a human teammate or create a ticket you can track.</p>',
+                    '<p><a href="' + origin + '/help.html">Open the Help Center</a> · <a href="' + origin + '/support.html">Open Support</a></p></html>'
+                ].join('');
+                const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'vsbil-user-guide.html';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                this.showToast('User guide downloaded.', 'success');
+            }
+
+            async submitResourceRequest(subject, category, description) {
                 try {
-                    const url = await supportService.getUserGuideUrl();
-                    window.open(url, '_blank');
+                    const ticket = await supportService.createTicket({
+                        subject,
+                        category: category || 'general',
+                        priority: 'low',
+                        description
+                    });
+                    this.showToast('Request submitted as ticket #' + ticket.ticket_number + '.', 'success');
+                    await this.loadTickets('all');
                 } catch (error) {
-                    this.showToast('User guide download is temporarily unavailable.', 'error');
+                    console.error('Support resource request failed:', error);
+                    this.showToast(error.message || 'Could not submit your request. Please try again.', 'error');
                 }
             }
 
             showWebinarSchedule() {
-                this.showToast('Webinar schedule would open here.', 'info');
+                this.submitResourceRequest(
+                    'Request a Vsbil webinar or product walkthrough',
+                    'general',
+                    'I would like to know about upcoming Vsbil webinars or arrange a product walkthrough. Please contact me with available dates.'
+                );
             }
 
             showBlog() {
-                window.open('https://blog.vsbil.com', '_blank');
+                window.location.href = './blog.html';
             }
 
             showCertification() {
-                this.showToast('Certification page would open here.', 'info');
+                this.submitResourceRequest(
+                    'Request Vsbil certification information',
+                    'general',
+                    'Please let me know whether Vsbil certification or structured training is available and how I can enrol.'
+                );
             }
 
-            async downloadImportTemplates() {
-                try {
-                    const url = await supportService.getImportTemplateUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('Import templates download is temporarily unavailable.', 'error');
-                }
+            downloadImportTemplates() {
+                const csv = [
+                    'ITEM,QTY,PRICE',
+                    '"20mm PVC Conduit (3m)","7 Lengths",""',
+                    '"Saddles clips","25 Pieces",""'
+                ].join(String.fromCharCode(10));
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'vsbil-invoice-import-template.csv';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
             }
 
             downloadMobileApp() {
-                window.open('https://apps.apple.com', '_blank');
+                this.showToast('To install Vsbil on iPhone, open the Share menu in Safari and choose Add to Home Screen.', 'info');
             }
 
             showAPIDocs() {
-                window.open('https://api.vsbil.com/docs', '_blank');
+                window.location.href = './api.html';
             }
 
             async downloadReportTemplates() {
-                try {
-                    const url = await supportService.getReportTemplateUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('Report templates download is temporarily unavailable.', 'error');
-                }
+                const csv = [
+                    'period_start,period_end,invoice_number,customer_name,subtotal,discount,workmanship,total,status,notes',
+                    '2026-01-01,2026-01-31,INV-001,Example Customer,1000,0,0,1000,issued,Replace with your report data'
+                ].join(String.fromCharCode(10));
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'vsbil-report-template.csv';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                this.showToast('Report CSV template downloaded.', 'success');
             }
 
             async downloadBrandingKit() {
-                try {
-                    const url = await supportService.getBrandingKitUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('Branding kit download is temporarily unavailable.', 'error');
-                }
+                const origin = window.location.origin;
+                const guide = [
+                    'VSBIL BRAND KIT',
+                    'Primary blue: #0086ca',
+                    'Accent orange: #ff6b35',
+                    'Dark text: #172b3a',
+                    'Logo file: assets/vsbil-logo.svg',
+                    'Use the logo with clear space around it. Keep contrast strong and avoid stretching the artwork.',
+                    'Contact: ' + origin + '/contact.html'
+                ].join(String.fromCharCode(10));
+                const url = URL.createObjectURL(new Blob([guide], { type: 'text/plain;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'vsbil-brand-kit.txt';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                window.open('./assets/vsbil-logo.svg', '_blank');
+                this.showToast('Brand guide downloaded. The Vsbil logo is opening separately.', 'success');
             }
 
             openFacebookGroup() {
-                window.open('https://facebook.com/groups/vsbil', '_blank');
+                window.location.href = './contact.html?subject=Facebook%20community%20invite';
             }
 
             joinSlackCommunity() {
-                window.open('https://slack.vsbil.com', '_blank');
+                window.location.href = './contact.html?subject=Slack%20community%20invite';
             }
 
             submitFeatureRequest() {
-                this.showToast('Feature request form would open here.', 'info');
+                window.location.href = './contact.html?subject=Feature%20Request';
             }
 
             showSuccessStories() {
-                window.open('https://vsbil.com/success-stories', '_blank');
+                window.location.href = './showcases.html';
             }
 
             showPartnerProgram() {
-                window.open('https://vsbil.com/partners', '_blank');
+                window.location.href = './contact.html?subject=Partnership';
             }
         }
 
@@ -3856,5 +3985,6 @@
             window.supportPage = new SupportPage();
         });
     </script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>

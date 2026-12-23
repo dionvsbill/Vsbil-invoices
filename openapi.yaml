@@ -1,0 +1,561 @@
+openapi: 3.1.0
+info:
+  title: Vsbil Application API
+  version: 1.0.0
+  description: >-
+    Authenticated REST, Auth, Storage, Functions and Realtime gateway for Vsbil.
+    Private data is protected by Supabase Auth and database Row Level Security.
+servers:
+  - url: https://vsbil-backend.onrender.com
+    description: Production Render gateway
+security:
+  - SupabaseUserToken: []
+    PublicApiKey: []
+components:
+  securitySchemes:
+    SupabaseUserToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A signed-in Vsbil user's Supabase access token.
+    PublicApiKey:
+      type: apiKey
+      in: header
+      name: apikey
+      description: Public Supabase publishable/anon key. Never use a service-role key here.
+  schemas:
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        user_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        customer_name: { type: string }
+        customer_address: { type: string }
+        customer_phone: { type: string }
+        subtotal: { type: number }
+        workmanship: { type: number }
+        discount: { type: number }
+        discount_type: { type: string }
+        total: { type: number }
+        show_meter_square: { type: boolean }
+    InvoiceItem:
+      type: object
+      required: [invoice_id, item, qty, price, amount]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        invoice_id: { type: string, format: uuid }
+        item: { type: string }
+        qty: { type: number, exclusiveMinimum: 0 }
+        qty_unit: { type: string, description: "Display unit such as Lengths, Pieces or doubles." }
+        meter: { type: number }
+        price: { type: number, minimum: 0 }
+        amount: { type: number, minimum: 0 }
+    IssueReport:
+      type: object
+      required: [title, description, type, priority]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        type: { type: string }
+        priority: { type: string }
+    ContactSubmission:
+      type: object
+      required: [name, email, subject, message]
+      properties:
+        name: { type: string, maxLength: 100 }
+        email: { type: string, format: email }
+        phone: { type: string }
+        subject: { type: string }
+        message: { type: string, minLength: 1, maxLength: 10000 }
+        newsletter_opt_in: { type: boolean, default: false }
+paths:
+  /auth/v1/token:
+    post:
+      summary: Sign in with email and password
+      parameters:
+        - in: query
+          name: grant_type
+          required: true
+          schema: { type: string, enum: [password, refresh_token] }
+      security:
+        - PublicApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                refresh_token: { type: string }
+      responses:
+        "200": { description: Auth session and access token }
+        "400": { description: Invalid credentials or request }
+  /auth/v1/logout:
+    post:
+      summary: Sign out the current session
+      responses:
+        "204": { description: Session signed out }
+  /auth/v1/user:
+    get:
+      summary: Get the authenticated Auth user
+      responses:
+        "200": { description: Authenticated user }
+  /rest/v1/invoices:
+    get:
+      summary: List invoices allowed by the user's RLS policies
+      parameters:
+        - in: query
+          name: select
+          schema: { type: string, example: "id,date,customer_name,total" }
+        - in: query
+          name: order
+          schema: { type: string, example: "date.desc" }
+      responses:
+        "200": { description: Invoice records }
+        "401": { description: Missing or expired session }
+        "403": { description: Access denied by policy }
+    post:
+      summary: Create an invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Invoice" }
+      responses:
+        "201": { description: Invoice created when Prefer return=representation is supplied }
+        "401": { description: Missing or expired session }
+        "403": { description: Ownership policy rejected the request }
+    patch:
+      summary: Update invoices matching PostgREST filters and RLS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Invoice" }
+      responses:
+        "204": { description: Invoice updated }
+        "403": { description: Access denied by policy }
+    delete:
+      summary: Delete invoices matching PostgREST filters and RLS
+      responses:
+        "204": { description: Invoice deleted }
+        "403": { description: Access denied by policy }
+  /rest/v1/invoice_items:
+    get:
+      summary: List invoice line items
+      responses:
+        "200": { description: Invoice item records including qty_unit }
+    post:
+      summary: Create invoice line items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/InvoiceItem"
+                - type: array
+                  items: { $ref: "#/components/schemas/InvoiceItem" }
+      responses:
+        "201": { description: Line items created }
+    patch:
+      summary: Update invoice line items matching filters and RLS
+      responses:
+        "204": { description: Line items updated }
+    delete:
+      summary: Delete invoice line items matching filters and RLS
+      responses:
+        "204": { description: Line items deleted }
+  /rest/v1/users:
+    get:
+      summary: Read permitted profile fields only
+      description: Always use an explicit safe select list. Do not request password_hash, reset_token, verification_token or internal authorization fields.
+      parameters:
+        - in: query
+          name: select
+          schema:
+            type: string
+            example: "id,username,full_name,email,phone,logo_url,primary_color,accent_color,bio,website"
+      responses:
+        "200": { description: Profile fields allowed by RLS }
+    patch:
+      summary: Update permitted profile fields
+      description: The authenticated user's row and allowed columns are enforced by RLS and database grants.
+      responses:
+        "204": { description: Profile updated }
+  /rest/v1/showcase_items:
+    get:
+      security:
+        - PublicApiKey: []
+      summary: Read portfolio showcase items allowed by public or owner policy
+      responses:
+        "200": { description: Showcase items }
+    post:
+      summary: Create an owned showcase item
+      responses:
+        "201": { description: Showcase item created }
+  /rest/v1/showcase_data:
+    get:
+      security:
+        - PublicApiKey: []
+      summary: Read showcase data allowed by policy
+      responses:
+        "200": { description: Showcase data }
+    post:
+      summary: Create showcase data
+      responses:
+        "201": { description: Showcase data created }
+  /rest/v1/vsbil_portfolio_profiles:
+    get:
+      security:
+        - PublicApiKey: []
+      summary: Read permitted portfolio profiles
+      responses:
+        "200": { description: Portfolio profiles }
+    post:
+      summary: Create or update an owned portfolio profile
+      responses:
+        "201": { description: Portfolio profile created }
+  /rest/v1/vsbil_portfolio_projects:
+    get:
+      security:
+        - PublicApiKey: []
+      summary: Read permitted portfolio projects
+      responses:
+        "200": { description: Portfolio projects }
+    post:
+      summary: Create an owned portfolio project
+      responses:
+        "201": { description: Portfolio project created }
+  /rest/v1/reported_issues:
+    get:
+      summary: Read issue reports permitted to the current user
+      responses:
+        "200": { description: Issue reports }
+    post:
+      summary: Submit an issue report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IssueReport" }
+      responses:
+        "201": { description: Issue report created }
+  /functions/v1/support-assistant:
+    post:
+      summary: Use Vsbil AI-first support and human handoff workflow
+      description: Requires the request body and session format defined by the deployed support-assistant Edge Function.
+      responses:
+        "200": { description: Support assistant response }
+        "401": { description: Authentication required }
+  /rest/v1/help_articles:
+    get:
+      summary: Read published help articles
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published help articles }
+  /rest/v1/help_faqs:
+    get:
+      summary: Read published help FAQs
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published FAQs }
+  /rest/v1/help_tutorials:
+    get:
+      summary: Read published help tutorials
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published tutorials }
+  /storage/v1/object/{bucket}/{path}:
+    get:
+      summary: Download a file allowed by Storage policies
+      parameters:
+        - in: path
+          name: bucket
+          required: true
+          schema: { type: string }
+        - in: path
+          name: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: File bytes }
+    post:
+      summary: Upload a file allowed by Storage policies
+      parameters:
+        - in: path
+          name: bucket
+          required: true
+          schema: { type: string }
+        - in: path
+          name: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: File uploaded }
+
+  /rest/v1/chat_messages:
+    get:
+      summary: Read chat messages visible to the authenticated participant
+      responses:
+        "200": { description: Authorized chat messages }
+    post:
+      summary: Send a chat message as the authenticated user
+      responses:
+        "201": { description: Message created }
+  /rest/v1/direct_messages:
+    get:
+      summary: Read direct messages for the authenticated participant
+      responses:
+        "200": { description: Authorized direct messages }
+    post:
+      summary: Send a direct message
+      responses:
+        "201": { description: Direct message created }
+    patch:
+      summary: Update fields permitted to the message receiver
+      responses:
+        "204": { description: Direct message updated }
+  /rest/v1/chat_reactions:
+    get:
+      summary: Read chat reactions allowed by policy
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Reactions }
+    post:
+      summary: Add a reaction where public reaction policy permits
+      security:
+        - PublicApiKey: []
+      responses:
+        "201": { description: Reaction created }
+  /rest/v1/support_tickets:
+    get:
+      summary: Read the current user's support tickets
+      responses:
+        "200": { description: Authorized support tickets }
+    post:
+      summary: Create a support ticket
+      responses:
+        "201": { description: Ticket created }
+  /rest/v1/support_messages:
+    get:
+      summary: Read support messages allowed by the current user's ticket policies
+      responses:
+        "200": { description: Authorized support messages }
+    post:
+      summary: Add a support message where ticket ownership policy permits
+      responses:
+        "201": { description: Support message created }
+  /rest/v1/ticket_messages:
+    get:
+      summary: Read messages for tickets visible to the current user
+      responses:
+        "200": { description: Authorized ticket messages }
+    post:
+      summary: Add a message to an authorized ticket
+      responses:
+        "201": { description: Ticket message created }
+  /rest/v1/vsbil_support_conversations:
+    get:
+      summary: Read support conversations owned by the current user
+      responses:
+        "200": { description: Authorized support conversations }
+    post:
+      summary: Start a support conversation where permitted
+      responses:
+        "201": { description: Support conversation created }
+  /rest/v1/vsbil_support_messages:
+    get:
+      summary: Read messages for an authorized support conversation
+      responses:
+        "200": { description: Authorized support messages }
+  /rest/v1/issue_comments:
+    get:
+      summary: Read comments on issues visible to the current user
+      responses:
+        "200": { description: Authorized issue comments }
+    post:
+      summary: Add a comment to an issue where permitted
+      responses:
+        "201": { description: Issue comment created }
+  /rest/v1/user_issues:
+    get:
+      summary: Read issue records visible to the current user
+      responses:
+        "200": { description: Authorized user issue records }
+    post:
+      summary: Create an issue record where permitted
+      responses:
+        "201": { description: Issue record created }
+  /rest/v1/user_profiles:
+    get:
+      summary: Read permitted profile extension data
+      responses:
+        "200": { description: Authorized profile extension records }
+    post:
+      summary: Create an owned profile extension record
+      responses:
+        "201": { description: Profile extension created }
+    patch:
+      summary: Update the current user's permitted profile extension
+      responses:
+        "204": { description: Profile extension updated }
+  /rest/v1/user_achievements:
+    get:
+      summary: Read the current user's achievements
+      responses:
+        "200": { description: User achievements }
+    post:
+      summary: Add an achievement where owner policy permits
+      responses:
+        "201": { description: Achievement created }
+  /rest/v1/user_locations:
+    get:
+      summary: Read the current user's saved locations
+      responses:
+        "200": { description: User locations }
+    post:
+      summary: Create a saved location
+      responses:
+        "201": { description: Location created }
+    patch:
+      summary: Update a saved location
+      responses:
+        "204": { description: Location updated }
+  /rest/v1/notifications:
+    get:
+      summary: Read the current user's notifications
+      responses:
+        "200": { description: Notifications }
+    patch:
+      summary: Update notifications owned by the current user
+      responses:
+        "204": { description: Notifications updated }
+  /rest/v1/vsbil_analytics_events:
+    get:
+      summary: Read analytics events belonging to the current user
+      responses:
+        "200": { description: Analytics events }
+    post:
+      summary: Record an analytics event for the authenticated user
+      responses:
+        "201": { description: Analytics event created }
+  /rest/v1/showcase_comments:
+    get:
+      summary: Read public or authorized showcase comments
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Showcase comments }
+    post:
+      summary: Add a showcase comment where policy permits
+      security:
+        - PublicApiKey: []
+      responses:
+        "201": { description: Comment created }
+  /rest/v1/showcase_comment_replies:
+    get:
+      summary: Read showcase comment replies allowed by policy
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Showcase replies }
+    post:
+      summary: Add a reply where policy permits
+      security:
+        - PublicApiKey: []
+      responses:
+        "201": { description: Reply created }
+  /rest/v1/showcase_likes:
+    get:
+      summary: Read showcase likes allowed by policy
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Showcase likes }
+    post:
+      summary: Add a showcase like where policy permits
+      security:
+        - PublicApiKey: []
+      responses:
+        "201": { description: Like created }
+  /rest/v1/showcase_ratings:
+    get:
+      summary: Read showcase ratings allowed by policy
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Showcase ratings }
+    post:
+      summary: Add a showcase rating where policy permits
+      security:
+        - PublicApiKey: []
+      responses:
+        "201": { description: Rating created }
+  /rest/v1/reviews:
+    get:
+      summary: Read public reviews
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Reviews }
+    post:
+      summary: Submit a review where policy permits
+      security:
+        - PublicApiKey: []
+      responses:
+        "201": { description: Review created }
+  /rest/v1/contact_submissions:
+    post:
+      summary: Submit a contact request
+      security:
+        - PublicApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactSubmission" }
+      responses:
+        "201": { description: Contact submission created }
+  /rest/v1/knowledge_base_articles:
+    get:
+      summary: Read published knowledge base articles
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published knowledge base articles }
+  /rest/v1/knowledge_base_categories:
+    get:
+      summary: Read published knowledge base categories
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published knowledge base categories }
+  /rest/v1/help_categories:
+    get:
+      summary: Read published help categories
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published help categories }
+  /rest/v1/faq_articles:
+    get:
+      summary: Read published FAQ articles
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published FAQ articles }
+  /rest/v1/support_knowledge:
+    get:
+      summary: Read published support knowledge entries
+      security:
+        - PublicApiKey: []
+      responses:
+        "200": { description: Published support knowledge }

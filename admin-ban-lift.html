@@ -5,18 +5,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin Ban Lift Requests — Vsbil</title>
-    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon" />
+    <link rel="icon" type="image/x-icon" href="assets/vsbil-logo.svg" id="dynamicFavicon" />
     <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/styles.css" type="text/css" media="all" />
     <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
     <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+    <link rel="stylesheet" href="css/admin-modern.css" />
+  <link rel="stylesheet" href="css/admin-navigation.css">
 </head>
 
 <body>
     <header>
         <div class="brand">
             <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
-            <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+            <img id="adminLogo" src="assets/vsbil-logo.svg" alt="Admin Logo" />
             <h2 id="adminName">Vsbil</h2>
         </div>
         <div>
@@ -75,6 +77,7 @@
         </table>
     </main>
     <script type="module">
+    import './js/admin-guard.js';
         const admin = JSON.parse(localStorage.getItem('adminUser'));
         if (!admin) location.href = 'adminlogin.html';
         
@@ -88,6 +91,9 @@
     <script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
     <script type="module" src="js/admin-ban-lifts.js"></script>
     <script type="module" src="js/chat/all-counter.js"></script>
+  <script type="module" src="js/admin-guard.js"></script>
+  <script type="module" src="js/admin-preview.js"></script>
+  <script src="js/admin-navigation.js" defer></script>
 </body>
 
 </html>

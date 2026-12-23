@@ -3,7 +3,7 @@ import { supabase } from './supabase.js';
 const params = new URLSearchParams(location.search);
 const invoiceId = params.get('id');
 
-const activeUser = JSON.parse(localStorage.getItem('activeUser'));
+const activeUser = (() => { try { return JSON.parse(localStorage.getItem('activeUser') || 'null'); } catch (_) { return null; } })();
 const uid = params.get('uid') || activeUser?.id;
 
 // 🔧 Hex to RGB utility
@@ -36,7 +36,7 @@ function showSignatureLoader(user) {
     
     const fullName = (user?.full_name || 'Signature').split(' ').slice(0, 2).join(' ');
     const truncated = fullName.length > 10 ? fullName.slice(0, 12) + '...' : fullName;
-    const logoUrl = user?.logo_url || 'default-logo.png';
+    const logoUrl = user?.logo_url || 'assets/vsbil-logo.svg';
     const primaryColor = user?.primary_color || '#0086ca';
     
     loader.style.backgroundColor = hexToRGBA(primaryColor, 0.2);
@@ -61,7 +61,7 @@ function showSignatureLoader(user) {
     setTimeout(() => {
         logo.style.opacity = '1';
         logo.style.transform = 'scale(1)';
-    }, 3200);
+    }, 350);
 }
 
 function hideLoader() {
@@ -69,12 +69,45 @@ function hideLoader() {
     if (loader) loader.style.display = 'none';
 }
 
+function calculateInvoiceDisplayTotals(invoice = {}) {
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    const showMeter = invoice.show_meter_square === true;
+    let subtotal = 0;
+    let totalMeter = 0;
+    const lineItems = items.map(item => {
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const price = Math.max(0, Number(item.price) || 0);
+        const meter = showMeter ? Math.max(0, Number(item.meter) || 1) : 1;
+        const amount = qty * price * meter;
+        subtotal += amount;
+        if (showMeter) totalMeter += meter;
+        return { ...item, qty, price, meter, amount };
+    });
+    const workmanship = Math.max(0, Number(invoice.workmanship) || 0);
+    const discount = Math.max(0, Number(invoice.discount) || 0);
+    const discountType = invoice.discount_type === 'fixed' ? 'fixed' : 'percentage';
+    const beforeDiscount = subtotal + workmanship;
+    const discountAmount = discountType === 'percentage'
+        ? beforeDiscount * (Math.min(discount, 100) / 100)
+        : Math.min(discount, beforeDiscount);
+    return {
+        items: lineItems,
+        subtotal,
+        totalMeter,
+        workmanship,
+        discount,
+        discountType,
+        discountAmount,
+        total: Math.max(0, beforeDiscount - discountAmount)
+    };
+}
+
 class SharedInvoice {
     constructor() {
         this.params = new URLSearchParams(location.search);
         this.invoiceId = this.params.get('id');
         this.uid = this.params.get('uid') || activeUser?.id;
-        this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
+        this.activeUser = activeUser;
         this.currentUser = null;
         this.invoice = null;
         this.showcaseItems = [];
@@ -89,27 +122,32 @@ class SharedInvoice {
     }
     
     async initialize() {
-        // Show signature loader
-        showSignatureLoader(this.activeUser || {});
-        
-        await this.loadUser();
-        await this.loadInvoice();
-        await this.loadShowcaseItems();
-        this.renderInvoice();
-        this.setupEventListeners();
-        
-        // Hide loader after timeout
-        setTimeout(() => {
+        try {
+            showSignatureLoader(this.activeUser || {});
+            await this.loadUser();
+            if (!this.currentUser) return;
+            await this.loadInvoice();
+            if (!this.invoice) return;
+            await this.loadShowcaseItems();
+            this.renderInvoice();
+            this.setupEventListeners();
+        } catch (error) {
+            console.error('Shared invoice loading failed:', error);
+            this.showError('We could not load this invoice right now. Please refresh and try again.');
+        } finally {
             hideLoader();
-        }, 4200);
+        }
     }
     
     async loadUser() {
-        if (!this.uid) return;
+        if (!this.uid) {
+            this.showError('User ID is missing from this shared invoice link.');
+            return;
+        }
         
         const { data: user, error: userError } = await supabase
             .from('users')
-            .select('*')
+            .select('id,username,full_name,logo_url,primary_color,accent_color,text_color,letterhead,is_deleted,is_banned,share_approved,phone,terms')
             .eq('id', this.uid)
             .maybeSingle();
             
@@ -136,7 +174,7 @@ class SharedInvoice {
         setRGBVariablesFromHex(accent, 'accent');
         
         // Set favicon
-        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'default-logo.png';
+        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'assets/vsbil-logo.svg';
         const favicon = document.getElementById('dynamicFavicon');
         if (favicon) {
             favicon.href = logoUrl;
@@ -164,6 +202,7 @@ class SharedInvoice {
             .select('*')
             .eq('id', this.invoiceId)
             .eq('user_id', this.uid)
+            .or('is_deleted.is.null,is_deleted.eq.false')
             .maybeSingle();
             
         if (invoiceError || !invoice) {
@@ -173,11 +212,11 @@ class SharedInvoice {
         
         this.invoice = invoice;
         
-        const { data: items } = await supabase
+        const { data: items, error: itemsError } = await supabase
             .from('invoice_items')
             .select('*')
             .eq('invoice_id', this.invoiceId);
-            
+        if (itemsError) throw itemsError;
         this.invoice.items = items || [];
     }
     
@@ -229,7 +268,7 @@ class SharedInvoice {
         const user = this.currentUser;
         if (!user) return '';
         
-        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'default-logo.png';
+        const logoUrl = this.activeUser?.logo_url || user.logo_url || 'assets/vsbil-logo.svg';
         
         if (user.letterhead) {
             return `
@@ -368,24 +407,16 @@ class SharedInvoice {
     createInvoiceHTML() {
         const invoice = this.invoice;
         const user = this.currentUser;
-        const logoUrl = this.activeUser?.logo_url || user?.logo_url || 'default-logo.png';
+        const logoUrl = this.activeUser?.logo_url || user?.logo_url || 'assets/vsbil-logo.svg';
         const showMeter = invoice.show_meter_square === true;
         const hasMeter = showMeter || invoice.show_meter_square === true;
         const userFullName = this.activeUser?.full_name || user?.full_name || user?.username || 'Vsbil';
         
-        // Calculate discount amount based on discount type
-        let discountAmount = 0;
-        const discountType = invoice.discount_type || 'percentage';
-        
-        if (invoice.discount > 0) {
-            const totalBeforeDiscount = (invoice.subtotal || 0) + (invoice.workmanship || 0);
-            
-            if (discountType === 'percentage') {
-                discountAmount = totalBeforeDiscount * (invoice.discount / 100);
-            } else {
-                discountAmount = Math.min(invoice.discount, totalBeforeDiscount);
-            }
-        }
+        // Recalculate from saved line items so stale invoice summary columns
+        // cannot make shared totals disagree with the visible quantities/prices.
+        const totals = calculateInvoiceDisplayTotals(invoice);
+        const discountAmount = totals.discountAmount;
+        const discountType = totals.discountType;
         
         return `
             <div class="invoice-preview" style="max-width: 800px; margin: 0 auto;">
@@ -397,7 +428,7 @@ class SharedInvoice {
                         </div>
                         <div style="text-align: right;">
                             <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">
-                                GHS ${invoice.total?.toFixed(2) || '0.00'}
+                                GHS ${totals.total.toFixed(2)}
                             </div>
                             <p style="color: var(--text-light); margin: 0.25rem 0;">Total Amount</p>
                         </div>
@@ -417,88 +448,60 @@ class SharedInvoice {
                     </div>
                 </div>
                 
-                <div class="preview-table-section" style="margin-bottom: 2rem; position: relative;">
-                    <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 1;">
+                <div class="preview-table-section" style="margin-bottom: 2rem; position: relative; isolation:isolate; background:#fff !important; opacity:1 !important; filter:none !important;">
+                    <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 2; color: #172b3a !important; background: #ffffff !important; opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important;">
                         <thead>
-                            <tr style="background: var(--accent-color);">
-                                <th style="padding: 1rem; text-align: left;">Description</th>
-                                <th style="padding: 1rem; text-align: center;">Qty</th>
-                                ${hasMeter ? '<th style="padding: 1rem; text-align: center;">M²</th>' : ''}
-                                <th style="padding: 1rem; text-align: right;">Unit Price</th>
-                                <th style="padding: 1rem; text-align: right;">Amount</th>
+                            <tr style="background: #e8f1f7 !important; color: #172b3a !important; opacity: 1 !important;">
+                                <th style="padding: 1rem; text-align: left; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Description</th>
+                                <th style="padding: 1rem; text-align: center; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Qty</th>
+                                ${hasMeter ? '<th style="padding: 1rem; text-align: center; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">M²</th>' : ''}
+                                <th style="padding: 1rem; text-align: right; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Unit Price</th>
+                                <th style="padding: 1rem; text-align: right; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Amount</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${invoice.items.map(item => `
-                                <tr style="border-bottom: 1px solid var(--border-color);">
-                                    <td style="padding: 1rem;">${item.item || 'Item'}</td>
-                                    <td style="padding: 1rem; text-align: center;">${item.qty || 0}</td>
-                                    ${hasMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
-                                    <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
-                                    <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${item.amount?.toFixed(2) || '0.00'}</td>
+                            ${totals.items.map((item, index) => `
+                                <tr style="border-bottom: 1px solid #d5dde5 !important; background:#fff !important; color:#172b3a !important; opacity:1 !important;">
+                                    <td style="padding: 1rem; color:#172b3a !important; background:#fff !important; opacity:1 !important;">${item.item || 'Item'}</td>
+                                    <td style="padding: 1rem; text-align: center; color:#172b3a !important; background:#fff !important; opacity:1 !important;">${item.qty || 0}${item.qty_unit ? ' ' + item.qty_unit : ''}</td>
+                                    ${hasMeter ? `<td style="padding: 1rem; text-align: center; color:#172b3a !important; background:#fff !important; opacity:1 !important;">${item.meter || 1}</td>` : ''}
+                                    <td style="padding: 1rem; text-align: right; color:#172b3a !important; background:#fff !important; opacity:1 !important;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 700; color:#172b3a !important; background:#fff !important; opacity:1 !important;">GHS ${totals.items[index].amount.toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
                     
-                    <!-- Watermark/Background Image with opacity -->
-                    <div style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        background-image: url('${logoUrl}');
-                        background-repeat: no-repeat;
-                        background-position: center center;
-                        background-size: 200px;
-                        opacity: 0.5;
-                        filter: blur(0.8px);
-                        z-index: 0;
-                        pointer-events: none;
-                    "></div>
-                    
-                    <!-- Optional: Add a semi-transparent overlay for better readability -->
-                    <div style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        background: rgba(255, 255, 255, 0.4);
-                        z-index: 0;
-                        pointer-events: none;
-                    "></div>
                 </div>
                 
                 <div class="preview-summary-section">
                     <div style="display: flex; justify-content: flex-end;">
                         <div style="width: 300px; position: relative; z-index: 1;">
-                            ${hasMeter && invoice.total_meter > 0 ? `
+                            ${hasMeter && totals.totalMeter > 0 ? `
                                 <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
                                     <span>Total Meter:</span>
-                                    <span style="font-weight: 600;">${invoice.total_meter.toFixed(2)} m²</span>
+                                    <span style="font-weight: 600;">${totals.totalMeter.toFixed(2)} m²</span>
                                 </div>
                             ` : ''}
                             <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
                                 <span>Subtotal:</span>
-                                <span>GHS ${(invoice.subtotal || 0).toFixed(2)}</span>
+                                <span>GHS ${totals.subtotal.toFixed(2)}</span>
                             </div>
-                            ${invoice.workmanship ? `
+                            ${totals.workmanship > 0 ? `
                                 <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
                                     <span>Workmanship:</span>
-                                    <span>GHS ${(invoice.workmanship || 0).toFixed(2)}</span>
+                                    <span>GHS ${totals.workmanship.toFixed(2)}</span>
                                 </div>
                             ` : ''}
-                            ${invoice.discount > 0 ? `
+                            ${totals.discount > 0 ? `
                                 <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
-                                    <span>Discount ${discountType === 'percentage' ? `(${invoice.discount}%)` : ''}:</span>
+                                    <span>Discount ${discountType === 'percentage' ? `(${totals.discount}%)` : ''}:</span>
                                     <span>- GHS ${discountAmount.toFixed(2)}</span>
                                 </div>
                             ` : ''}
                             <div style="display: flex; justify-content: space-between; padding: 1rem 0; font-size: 1.25rem; font-weight: 700; color: var(--primary-color);">
                                 <span>TOTAL:</span>
-                                <span>GHS ${(invoice.total || 0).toFixed(2)}</span>
+                                <span>GHS ${totals.total.toFixed(2)}</span>
                             </div>
                         </div>
                     </div>
@@ -564,11 +567,12 @@ class SharedInvoice {
         // FIXED: Properly construct the share URL
         const shareUrl = `${window.location.origin}${window.location.pathname.includes('/view.html') ? '' : '/view.html'}?id=${this.invoiceId}&uid=${this.uid}`;
         const invoice = this.invoice;
+        const totals = calculateInvoiceDisplayTotals(invoice);
         const footerName = this.activeUser?.full_name || this.currentUser?.full_name || this.currentUser?.username || 'Vsbil';
         const encodedMessage = encodeURIComponent(
             `Hello ${invoice.customer_name},\n\n` +
             `Check out this invoice from ${footerName}:\n\n` +
-            `Amount: GHS ${invoice.total.toFixed(2)}\n` +
+            `Amount: GHS ${totals.total.toFixed(2)}\n` +
             `Date: ${invoice.date}\n` +
             `Status: Pending\n\n` +
             `View invoice: ${shareUrl}`
@@ -906,72 +910,100 @@ class SharedInvoice {
     async downloadPDF() {
         const actions = document.querySelector('.actions');
         const showcase = document.querySelector('.showcase-container');
-        
-        if (actions) actions.style.display = 'none';
-        if (showcase) showcase.style.display = 'none';
-        
-        setTimeout(async () => {
-            try {
-                const jsPDF = window.jspdf?.jsPDF;
-                if (!jsPDF) throw new Error("jsPDF is not available");
-                
-                const invoiceElement = document.getElementById('sharedInvoiceCard').cloneNode(true);
-                invoiceElement.querySelector('.actions')?.remove();
-                invoiceElement.querySelector('.showcase-container')?.remove();
-                invoiceElement.style.padding = '20px';
-                invoiceElement.style.background = 'white';
-                
-                const sandbox = document.createElement('div');
-                sandbox.style.position = 'absolute';
-                sandbox.style.left = '-9999px';
-                sandbox.style.width = '800px';
-                sandbox.appendChild(invoiceElement);
-                document.body.appendChild(sandbox);
-                
-                const canvas = await html2canvas(invoiceElement, {
-                    scale: 2,
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#ffffff'
-                });
-                
-                if (canvas.width === 0 || canvas.height === 0) {
-                    throw new Error("Canvas dimensions are invalid");
-                }
-                
-                const imgData = canvas.toDataURL('image/jpeg', 1.0);
-                const pdf = new jsPDF("p", "mm", "a4");
-                const imgWidth = 190;
-                const pageHeight = 297;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                
-                pdf.addImage(imgData, 'JPEG', 10, 10, imgWidth, imgHeight);
-                
-                // Add multiple pages if content is long
-                let heightLeft = imgHeight;
-                let position = 0;
-                
-                while (heightLeft >= pageHeight - 20) {
-                    position = heightLeft - pageHeight + 10;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', 10, -position, imgWidth, imgHeight);
-                    heightLeft -= pageHeight;
-                }
-                
-                const safeName = (this.invoice?.customer_name || "Invoice").trim().replace(/\s+/g, "_");
-                pdf.save(`Invoice-${safeName}.pdf`);
-                
-                document.body.removeChild(sandbox);
-            } catch (error) {
-                console.error("❌ PDF generation failed:", error);
-                this.showToast('Failed to generate PDF', 'error');
-            } finally {
-                if (actions) actions.style.display = 'flex';
-                if (showcase) showcase.style.display = 'block';
+        let sandbox = null;
+        try {
+            this.showToast('Preparing your full-length invoice PDF…', 'info');
+            if (actions) actions.style.display = 'none';
+            if (showcase) showcase.style.display = 'none';
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const jsPDF = window.jspdf?.jsPDF;
+            if (!jsPDF) throw new Error('The PDF library did not load. Refresh the page and try again.');
+            const source = document.getElementById('sharedInvoiceCard');
+            if (!source) throw new Error('The invoice preview is not available.');
+
+            const invoiceElement = source.cloneNode(true);
+            invoiceElement.querySelector('.actions')?.remove();
+            invoiceElement.querySelector('.showcase-container')?.remove();
+            Object.assign(invoiceElement.style, {
+                width: '800px', maxWidth: 'none', height: 'auto',
+                maxHeight: 'none', overflow: 'visible', padding: '20px',
+                background: '#ffffff'
+            });
+            invoiceElement.style.setProperty('opacity', '1', 'important');
+            invoiceElement.style.setProperty('filter', 'none', 'important');
+            invoiceElement.style.setProperty('mix-blend-mode', 'normal', 'important');
+            invoiceElement.querySelectorAll('table, thead, tbody, tr, th, td').forEach(node => {
+                node.style.setProperty('opacity', '1', 'important');
+                node.style.setProperty('color', '#172b3a', 'important');
+                node.style.setProperty('visibility', 'visible', 'important');
+            });
+            const tableSection = invoiceElement.querySelector('.preview-table-section');
+            if (tableSection) {
+                tableSection.style.setProperty('background', '#ffffff', 'important');
+                tableSection.style.setProperty('opacity', '1', 'important');
+                tableSection.style.setProperty('filter', 'none', 'important');
+                tableSection.style.setProperty('mix-blend-mode', 'normal', 'important');
             }
-        }, 100);
+
+            sandbox = document.createElement('div');
+            sandbox.style.cssText = 'position:fixed;left:-10000px;top:0;width:840px;height:auto;max-height:none;overflow:visible;pointer-events:none;z-index:2147483000;background:#fff;opacity:1;visibility:visible;contain:layout style';
+            sandbox.appendChild(invoiceElement);
+            document.body.appendChild(sandbox);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const contentHeight = Math.max(invoiceElement.scrollHeight, invoiceElement.getBoundingClientRect().height);
+            if (!contentHeight) throw new Error('The invoice content is empty. Reopen the invoice and try again.');
+            // Keep the raster canvas within browser limits, especially on iPhone.
+            const pixelBudget = 16000000;
+            const areaLimitedScale = Math.sqrt(pixelBudget / (840 * contentHeight));
+            const scale = Math.max(0.5, Math.min(1.5, 28000 / contentHeight, areaLimitedScale));
+            const canvas = await html2canvas(invoiceElement, {
+                scale, useCORS: true, logging: false, backgroundColor: '#ffffff',
+                windowWidth: 1200, scrollX: 0, scrollY: 0,
+                width: 840, height: contentHeight
+            });
+            if (!canvas.width || !canvas.height) throw new Error('The invoice could not be rendered. Please try again.');
+
+            const imageData = canvas.toDataURL('image/jpeg', 0.94);
+            const pageWidth = 210;
+            const imageWidth = 190;
+            const imageHeight = (canvas.height * imageWidth) / canvas.width;
+            // One continuous custom-height page, rather than splitting into A4 pages.
+            const maxPageHeight = 5000;
+            if (imageHeight + 20 > maxPageHeight) {
+                throw new Error('This invoice is too long for a single PDF page. Please reduce the number of rows and try again.');
+            }
+            const pageHeight = Math.max(297, imageHeight + 20);
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: [pageWidth, pageHeight],
+                compress: true
+            });
+            pdf.addImage(imageData, 'JPEG', 10, 10, imageWidth, imageHeight, undefined, 'FAST');
+            const safeName = (this.invoice?.customer_name || 'Invoice').trim().replace(/[^a-z0-9_-]+/gi, '_');
+            const blob = pdf.output('blob');
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Invoice-${safeName}.pdf`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            this.showToast('Full-length PDF prepared. Open the downloaded file to check the complete invoice.', 'success');
+        } catch (error) {
+            console.error('Invoice PDF generation failed:', error);
+            this.showToast(error.message || 'Failed to generate PDF.', 'error');
+        } finally {
+            sandbox?.remove();
+            if (actions) actions.style.display = 'flex';
+            if (showcase) showcase.style.display = 'block';
+        }
     }
-    
+
     showError(message) {
         const section = document.getElementById('sharedInvoiceSection');
         const card = document.getElementById('sharedInvoiceCard');
@@ -1091,18 +1123,30 @@ style.textContent = `
             display: none !important;
         }
         
-        /* Ensure watermark stays in background for print */
-        .preview-table-section > div:last-child {
-            opacity: 0.05 !important;
-            filter: blur(0.5px) !important;
-        }
     }
     
     /* Ensure tables have proper styling for print */
     table {
         width: 100%;
         border-collapse: collapse;
-        background: rgba(255,255,255,.5);
+        background: #fff !important;
+        color: #172b3a !important;
+        opacity: 1 !important;
+    }
+    .preview-table-section table th,
+    .preview-table-section table td {
+        color: #172b3a !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        text-shadow: none !important;
+    }
+    .preview-table-section table th {
+        background: #e8f1f7 !important;
+        font-weight: 700 !important;
+    }
+    .preview-table-section table tbody tr {
+        background: rgba(255,255,255,.94) !important;
+        border-bottom: 1px solid #d5dde5 !important;
     }
 `;
 document.head.appendChild(style);

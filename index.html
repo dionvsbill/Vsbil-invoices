@@ -7,7 +7,7 @@
     <title>Vsbil Invoice - Professional Dashboard</title>
     
     <!-- Dynamic Favicon -->
-    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" type="image/x-icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     
     <!-- PWA Manifest -->
     <link rel="manifest" id="app-manifest">
@@ -17,7 +17,7 @@
     <meta name="theme-color" content="#0086ca">
     
     <!-- Icons -->
-    <link rel="apple-touch-icon" href="default-logo.png">
+    <link rel="apple-touch-icon" href="assets/vsbil-logo.svg">
     
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -735,52 +735,66 @@
             padding: 1rem;
         }
         
-        /* Modals */
+        /* App-wide modal layer and larger invoice editor */
         .modal {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
+            box-sizing: border-box;
             width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
+            height: 100vh;
+            height: 100dvh;
+            padding: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            background: rgba(15, 23, 42, 0.66);
+            z-index: 2147483647;
+            isolation: isolate;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             opacity: 0;
             visibility: hidden;
-            transition: var(--transition);
+            pointer-events: none;
+            transition: opacity 0.18s ease, visibility 0.18s ease;
         }
-        
+
         .modal.show {
             opacity: 1;
             visibility: visible;
+            pointer-events: auto;
         }
-        
+
         .modal-content {
-            background: white;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            width: min(960px, calc(100vw - 24px));
+            max-width: 960px;
+            max-height: calc(100dvh - 24px);
+            min-height: 0;
+            overflow: hidden;
+            background: #fff;
+            color: #172b3a;
             border-radius: var(--radius-md);
-            max-width: 800px;
-            width: 90%;
-            max-height: 90vh;
-            overflow-y: auto;
             box-shadow: var(--shadow-lg);
             animation: modalSlideUp 0.3s ease;
         }
-        
+
         .modal-header {
-            padding: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            flex: 0 0 auto;
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: #fff;
         }
-        
+
         .modal-title {
             font-size: 1.25rem;
             font-weight: 600;
         }
-        
+
         .modal-close {
             background: none;
             border: none;
@@ -791,19 +805,81 @@
             justify-content: center;
             padding: 0.25rem;
         }
-        
+
         .modal-body {
-            padding: 1.5rem;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
-        
+
         .modal-footer {
-            padding: 1.5rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            gap: 0.75rem;
-            justify-content: flex-end;
+            flex: 0 0 auto;
+            position: sticky;
+            bottom: 0;
+            z-index: 3;
+            background: #fff;
         }
-        
+
+        #invoiceFormSection {
+            align-items: center;
+            padding: 10px;
+        }
+
+        #invoiceFormSection .modal-content {
+            width: min(1200px, calc(100vw - 20px));
+            max-width: 1200px;
+            height: min(94dvh, 1000px);
+            max-height: calc(100dvh - 20px);
+            min-height: 0;
+        }
+
+        #invoiceFormSection .modal-body {
+            overflow-x: auto;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        #invoiceFormSection .invoice-form-container {
+            min-width: 0;
+            width: 100%;
+        }
+
+        #invoiceFormSection .items-table {
+            width: 100%;
+            min-width: 680px;
+        }
+
+        @media (max-width: 640px) {
+            .modal {
+                padding: 6px;
+                align-items: stretch;
+            }
+
+            .modal-content {
+                width: 100%;
+                max-width: none;
+                max-height: calc(100dvh - 12px);
+                border-radius: 12px;
+            }
+
+            #invoiceFormSection {
+                padding: 6px;
+            }
+
+            #invoiceFormSection .modal-content {
+                width: 100%;
+                max-width: none;
+                height: calc(100dvh - 12px);
+                max-height: calc(100dvh - 12px);
+            }
+
+            #invoiceFormSection .modal-body {
+                padding: 14px 12px;
+            }
+        }
+
         /* Form Styles */
         .form-group {
             margin-bottom: 1.5rem;
@@ -1422,7 +1498,7 @@
             </div>
             
             <div class="sidebar-profile">
-                <img id="profileLogo" class="profile-avatar" src="default-logo.png" alt="Profile">
+                <img id="profileLogo" class="profile-avatar" src="assets/vsbil-logo.svg" alt="Profile">
                 <div class="profile-name" id="profileName">
                     Loading...
                     <span class="verified-badge">
@@ -1442,7 +1518,7 @@
                     </svg>
                     Dashboard
                 </a>
-                <a href="#" class="nav-item" id="newInvoiceBtn">
+                <a href="#" class="nav-item" id="newInvoiceBtn" role="button" aria-haspopup="dialog" aria-controls="invoiceCreationChoice">
                     <svg class="nav-icon">
                         <use href="#add-icon"></use>
                     </svg>
@@ -1474,6 +1550,23 @@
                     </svg>
                     Reports & Analytics
                 </a>
+                <a href="./admin.html" class="nav-item" id="adminPanelSwitch" hidden style="display:none"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Admin Dashboard</a>
+                <a href="./api.html" class="nav-item" id="apiDocsLink">
+                    <svg class="nav-icon">
+                        <use href="#settings-icon"></use>
+                    </svg>
+                    API & Integrations
+                </a>
+
+                <a href="./contact.html" class="nav-item" id="contactCenterLink"><i class="fas fa-address-book nav-icon" aria-hidden="true"></i>Contacts</a>
+                <a href="./support.html" class="nav-item" id="supportCenterLink"><i class="fas fa-headset nav-icon" aria-hidden="true"></i>Support</a>
+                <a href="./important.html" class="nav-item" id="importantInfoLink"><i class="fas fa-circle-exclamation nav-icon" aria-hidden="true"></i>Important</a>
+                <div class="nav-section-label" style="padding:16px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--text-light)">HELP & POLICIES</div>
+                <a href="./help.html" class="nav-item" id="helpCenterLink"><i class="fas fa-circle-question nav-icon" aria-hidden="true"></i>Help Center</a>
+                <a href="./team.html" class="nav-item" id="teamDirectoryLink"><i class="fas fa-people-group nav-icon" aria-hidden="true"></i>Our Team</a>
+                <a href="./privacy.html" class="nav-item" id="privacyPolicyLink"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Privacy Policy</a>
+                <a href="./terms.html" class="nav-item" id="termsPolicyLink"><i class="fas fa-file-contract nav-icon" aria-hidden="true"></i>Terms of Service</a>
+                <a href="./cookie.html" class="nav-item" id="cookiePolicyLink"><i class="fas fa-cookie-bite nav-icon" aria-hidden="true"></i>Cookie Policy</a>
                 
                 <a href="#" class="nav-item" id="issuesLink">
                     <svg class="nav-icon">
@@ -1557,7 +1650,7 @@
                         </svg>
                         <span id="unreadBadge" class="badge" style="position: absolute; top: -5px; right: -5px;">0</span>
                     </button>
-                    <img id="hprofileLogo" class="header-logo" src="default-logo.png" alt="Logo">
+                    <img id="hprofileLogo" class="header-logo" src="assets/vsbil-logo.svg" alt="Logo">
                     <h1 class="header-title" id="hprofileName">Vsbil Invoice</h1>
                 </div>
                 
@@ -1760,6 +1853,51 @@
         </div>
     </div>
     
+    <!-- New invoice creation choices -->
+    <section id="invoiceCreationChoice" class="modal hidden" aria-labelledby="invoiceCreationTitle">
+        <div class="modal-content" style="max-width:560px">
+            <div class="modal-header">
+                <h3 class="modal-title" id="invoiceCreationTitle">Create an Invoice</h3>
+                <button class="modal-close" type="button" onclick="hideModal('invoiceCreationChoice')" aria-label="Close">
+                    <svg width="24" height="24"><use href="#close-icon"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="margin:0 0 18px;color:var(--text-light)">Choose how you want to add your invoice items. Imported rows will be placed in the editable invoice table for review.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px">
+                    <button type="button" id="importInvoiceCsvBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-file-csv" style="font-size:26px"></i><strong>Import CSV</strong><small>Spreadsheet or exported CSV</small>
+                    </button>
+                    <button type="button" id="importInvoicePdfBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-file-pdf" style="font-size:26px"></i><strong>Import PDF</strong><small>Extract item rows from invoice tables only</small>
+                    </button>
+                    <button type="button" id="importInvoiceImageBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-image" style="font-size:26px"></i><strong>Import Image</strong><small>Extract item rows from the table only</small>
+                    </button>
+                    <button type="button" id="createInvoiceManually" class="btn-primary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-pen-to-square" style="font-size:26px"></i><strong>Create Manually</strong><small>Add items one by one</small>
+                    </button>
+                    <button type="button" id="createInvoiceWithAiBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-wand-magic-sparkles" style="font-size:26px"></i><strong>Create with AI</strong><small>Describe the invoice in your own words</small>
+                    </button>
+                </div>
+                <div id="aiInvoiceComposer" class="hidden" style="margin-top:18px;padding:16px;border:1px solid var(--border-color);border-radius:12px">
+                    <label for="aiInvoiceInstructions" style="display:block;font-weight:600;margin-bottom:8px">Describe the invoice</label>
+                    <textarea id="aiInvoiceInstructions" rows="5" maxlength="4000" placeholder="Example: Create an invoice for Kofi Mensah for 12 bags of cement at GH₵95 each and 4 lengths of roofing sheet at GH₵120 each. Add GH₵50 workmanship." style="width:100%;resize:vertical;padding:12px;border:1px solid var(--border-color);border-radius:8px;font:inherit"></textarea>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+                        <button type="button" id="generateAiInvoiceBtn" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Generate invoice</button>
+                        <button type="button" id="cancelAiInvoiceBtn" class="btn-secondary">Back</button>
+                    </div>
+                    <p id="aiInvoiceFeedback" role="status" aria-live="polite" style="font-size:13px;margin:10px 0 0;color:var(--text-light)"></p>
+                </div>
+                <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
+                <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
+                <input id="invoiceImageFile" type="file" accept="image/*" hidden>
+                <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Images: up to 15 MB. PDF and photo import inspect the item table only (description, quantity, unit and unit price); customer details, invoice headers, totals and footers are ignored. OCR runs in your browser. Review extracted rows before saving.</p>
+            </div>
+        </div>
+    </section>
+
     <!-- Invoice Form Modal -->
     <section id="invoiceFormSection" class="modal hidden">
         <div class="modal-content">
@@ -1840,10 +1978,18 @@
                     <div id="meterWarning" class="p-3 bg-warning rounded hidden" style="color: #856404; background-color: #fff3cd; border-color: #ffeaa7;">
                         ⚠️ Some meter values are invalid. Please check all meter inputs.
                     </div>
+                    <div style="margin:18px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px">
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                            <button type="button" id="aiReviewInvoiceBtn" class="btn-secondary"><i class="fas fa-spell-check"></i> AI Check Invoice</button>
+                            <span style="font-size:12px;color:var(--text-light)">Second check for arithmetic, spelling and item descriptions.</span>
+                        </div>
+                        <div id="aiInvoiceReviewResult" hidden aria-live="polite" style="margin-top:12px"></div>
+                    </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn-secondary" onclick="hideModal('invoiceFormSection')">Cancel</button>
+                <button type="button" id="openAiLiveEditModalBtn" class="btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Edit with AI</button>
                 <button type="submit" form="invoiceForm" class="btn-primary">Save Invoice</button>
             </div>
         </div>
@@ -2004,8 +2150,9 @@
                 </div>
                 
                 <div class="form-group">
-                    <label for="editProfileExperience" class="form-label">Years of Experience</label>
-                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" value="0">
+                    <label for="editProfileExperience" class="form-label">Starting Years of Experience</label>
+                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" step="1" value="0" inputmode="numeric" aria-describedby="experienceStartHelp">
+                    <small id="experienceStartHelp" class="form-text">Set the number of years you already have. Vsbil will calculate from this starting point and increase your experience automatically over time.</small>
                 </div>
                 
                 <div class="form-group">
@@ -2072,6 +2219,7 @@
                 </button>
             </div>
             <div class="modal-body">
+                <p class="text-lighter" style="margin:0 0 16px">Your primary colour is used for buttons, highlights and the header background of every modal, so your invoice workspace keeps one consistent brand.</p>
                 <div class="color-picker-group">
                     <span class="color-picker-label">Primary Color</span>
                     <input type="color" id="primaryColor" class="color-picker">
@@ -2348,6 +2496,29 @@
             document.getElementById('mobilePreviewModal').classList.remove('open');
         };
         
+        // Capture invoice-button clicks before navigation handlers so the # link
+        // never changes the page position and the modal opens even if app startup is delayed.
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('#newInvoiceBtn, #hnewInvoiceBtn');
+            if (!trigger) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const modal = document.getElementById('invoiceCreationChoice');
+            if (!modal) {
+                console.error('Invoice creation modal is missing from the page.');
+                return;
+            }
+            document.querySelectorAll('.modal.show').forEach(other => {
+                if (other !== modal) {
+                    other.classList.remove('show');
+                    other.classList.add('hidden');
+                }
+            });
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.add('show'));
+            document.body.style.overflow = 'hidden';
+        }, true);
+
         // Close modals when clicking outside
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('modal') && e.target.id) {
@@ -2446,8 +2617,8 @@
                         <script>
                             window.onload = function() { window.print(); }
                         <\/script>
-                    </body>
-                </html>
+</body>
+</html>
             `);
             printWindow.document.close();
         });
@@ -2640,6 +2811,50 @@
             if (loader) loader.style.display = 'none';
         });
     </script>
+
+    <script type="module">
+      import { aiSupport } from "./js/ai-support-client.js";
+      import { supabase } from "./js/supabase.js";
+      const adminLink = document.getElementById("adminPanelSwitch");
+      let adminCheckInFlight = false;
+      async function refreshAdminNavigation() {
+        if (!adminLink || adminCheckInFlight) return;
+        adminCheckInFlight = true;
+        try {
+          const status = await aiSupport.adminStatus();
+          if (status?.is_admin === true) {
+            adminLink.hidden = false;
+            adminLink.removeAttribute("hidden");
+            adminLink.style.display = "flex";
+            adminLink.setAttribute("aria-label", "Open administrator workspace");
+            adminLink.title = "Open administrator workspace (" + (status.role || "admin") + ")";
+          } else {
+            adminLink.hidden = true;
+            adminLink.style.display = "none";
+          }
+        } catch (error) {
+          console.warn("Admin navigation could not be verified yet; it will retry after authentication settles.", error);
+        } finally {
+          adminCheckInFlight = false;
+        }
+      }
+      if (adminLink) {
+        // Do not race a one-time getSession() check against the login redirect.
+        // The authenticated server check remains authoritative; no client role is trusted.
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (session) setTimeout(refreshAdminNavigation, 0);
+          else {
+            adminLink.hidden = true;
+            adminLink.style.display = "none";
+          }
+        });
+        refreshAdminNavigation();
+        setTimeout(refreshAdminNavigation, 900);
+        setTimeout(refreshAdminNavigation, 2200);
+      }
+    </script>
+    <script type="module" src="./js/home-support-widget.js"></script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 
 </html>

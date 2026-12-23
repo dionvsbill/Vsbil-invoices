@@ -1,25 +1,35 @@
 import { supabase } from '../supabase.js';
 import { pushNotification } from './chat-notifier.js';
 
-const adminUser = JSON.parse(localStorage.getItem('adminUser'));
-//if (!adminUser?.id) return;
+const adminUser = (() => {
+  try { return JSON.parse(localStorage.getItem('adminUser') || 'null'); }
+  catch { return null; }
+})();
 
 const badge = document.getElementById('indexUnreadBadge');
 const adminUnreadBadge = document.getElementById('adminUnreadBadge');
-const openBtn = document.getElementById('openMessagesBtn');
 
 async function updateUnreadCount() {
-  const { data = [] } = await supabase
+  if (!adminUser?.id) return;
+  const { data = [], error } = await supabase
     .from('user_admin_chat')
     .select('id')
     .eq('receiver_id', adminUser.id)
     .eq('is_read', false);
   
+  if (error) {
+    console.error('Could not refresh admin unread-message count:', error);
+    return;
+  }
   const count = data.length;
-  badge.textContent = count || '';
-  badge.style.display = count > 0 ? 'inline-block' : 'none';
-  adminUnreadBadge.textContent = count || '';
-  adminUnreadBadge.style.display = count > 0 ? 'inline-block' : 'none';
+  if (badge) {
+    badge.textContent = count || '';
+    badge.style.display = count > 0 ? 'inline-block' : 'none';
+  }
+  if (adminUnreadBadge) {
+    adminUnreadBadge.textContent = count || '';
+    adminUnreadBadge.style.display = count > 0 ? 'inline-block' : 'none';
+  }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -27,22 +37,20 @@ window.addEventListener('DOMContentLoaded', () => {
   setInterval(updateUnreadCount, 60000);
 });
 
-openBtn?.addEventListener('click', () => {
-  location.href = 'adminmessage.html';
-});
 supabase.channel('index-counter-sync')
   .on('postgres_changes', {
     event: '*',
     schema: 'public',
     table: 'user_admin_chat'
   }, ({ new: msg }) => {
-    if (msg.receiver_id === adminUser.id && !msg.is_read) {
+    if (adminUser?.id && msg.receiver_id === adminUser.id && !msg.is_read) {
       updateUnreadCount();
       pushNotification('message', `New message from User ${msg.sender_id}`);
     }
   })
   .subscribe();
 async function updatePendingRequestsCounter() {
+  if (!adminUser?.id) return;
   const { data: requests, error } = await supabase
     .from('ban_lift_requests')
     .select('*')
@@ -60,6 +68,7 @@ async function updatePendingRequestsCounter() {
 
 updatePendingRequestsCounter();
 async function updatePendingResetRequestsCounter() {
+  if (!adminUser?.id) return;
   const { data: requests, error } = await supabase
     .from('password_reset_requests')
     .select('*')
@@ -79,6 +88,7 @@ updatePendingResetRequestsCounter();
 
 //all counters
 async function updateTotalPendingRequestsCount() {
+  if (!adminUser?.id) return;
   const { data: banLiftRequests, error: banLiftError } = await supabase
     .from('ban_lift_requests')
     .select('*')
@@ -114,7 +124,7 @@ supabase.channel('total-counter-sync')
     updateTotalPendingRequestsCount();
   })
   .on('postgres_changes', { event: '*', schema: 'public', table: 'user_admin_chat' }, ({ new: msg }) => {
-    if (msg.receiver_id === adminUser.id && !msg.is_read) {
+    if (adminUser?.id && msg.receiver_id === adminUser.id && !msg.is_read) {
       updateTotalPendingRequestsCount();
       pushNotification('message', `New message from User ${msg.sender_id}`);
     }

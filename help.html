@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Help Center - Vsbil Invoice Management</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     <style>
         :root {
             --primary-color: #0086ca;
@@ -988,7 +988,10 @@
             right: 0;
             bottom: 0;
             background: rgba(0, 0, 0, 0.8);
-            z-index: 2000;
+            z-index: 2147483000;
+            padding: 12px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             align-items: center;
             justify-content: center;
             padding: 20px;
@@ -1004,8 +1007,10 @@
             border-radius: var(--radius);
             max-width: 800px;
             width: 100%;
-            max-height: 90vh;
+            max-height: calc(100dvh - 24px);
             overflow-y: auto;
+            position: relative;
+            z-index: 1;
             animation: slideUp 0.4s ease;
         }
 
@@ -1338,6 +1343,7 @@
         .danger { color: var(--danger-color); }
         .info { color: var(--primary-color); }
     </style>
+<link rel="stylesheet" href="css/public-page-modern.css">
 </head>
 <body>
     <!-- Header -->
@@ -1348,13 +1354,13 @@
                     <i class="fas fa-arrow-left"></i> Back to App
                 </button>
                 <div class="header-user">
-                    <img src="default-logo.png" alt="User" class="user-avatar" id="userAvatar">
+                    <img src="assets/vsbil-logo.svg" alt="User" class="user-avatar" id="userAvatar">
                     <span class="user-name" id="userName">Loading...</span>
                 </div>
             </div>
             
             <div class="header-content">
-                <img src="default-logo.png" alt="Vsbil Logo" class="header-logo" id="headerLogo">
+                <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="header-logo" id="headerLogo">
                 <h1>Help Center</h1>
                 <p>Your comprehensive guide to mastering Vsbil Invoice Management. Find answers, tutorials, and expert advice.</p>
                 
@@ -1519,13 +1525,10 @@
         <div class="container">
             <div class="footer-content">
                 <div class="footer-about">
-                    <img src="default-logo.png" alt="Vsbil Logo" class="footer-logo" id="footerLogo">
+                    <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="footer-logo" id="footerLogo">
                     <p>Professional Invoice Management System designed to streamline your business operations and enhance productivity.</p>
                     <div class="social-links">
-                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-twitter"></i></a>
-                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-facebook"></i></a>
-                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-linkedin"></i></a>
-                        <a href="#" style="color: white; font-size: 1.2rem;"><i class="fab fa-youtube"></i></a>
+                        <a href="./contact.html?subject=Community%20Support" style="color:white;font-weight:700"><i class="fas fa-users"></i> Contact the Vsbil community team</a>
                     </div>
                 </div>
                 
@@ -1534,8 +1537,8 @@
                     <ul>
                         <li><a href="./index.html"><i class="fas fa-home"></i> Home</a></li>
                         <li><a href="./user.html"><i class="fas fa-user"></i> Dashboard</a></li>
-                        <li><a href="./features.html"><i class="fas fa-star"></i> Features</a></li>
-                        <li><a href="./pricing.html"><i class="fas fa-tag"></i> Pricing</a></li>
+                        <li><a href="./showcases.html"><i class="fas fa-star"></i> Examples</a></li>
+                        <li><a href="./contact.html?subject=Plans%20and%20Pricing"><i class="fas fa-tag"></i> Plans & Pricing</a></li>
                     </ul>
                 </div>
                 
@@ -1563,7 +1566,7 @@
                             <i class="fas fa-phone"></i>
                             <div>
                                 <strong>Phone</strong>
-                                <div>+1 (555) 123-4567</div>
+                                <div><a href="tel:+233591857827">+233 59 185 7827</a><br><a href="tel:+233264341778">+233 26 434 1778</a></div>
                             </div>
                         </li>
                         <li>
@@ -1582,7 +1585,7 @@
                 <p class="mt-1">
                     <a href="./privacy.html" style="color: rgba(255,255,255,0.8); margin-right: 20px;">Privacy Policy</a>
                     <a href="./terms.html" style="color: rgba(255,255,255,0.8); margin-right: 20px;">Terms of Service</a>
-                    <a href="./cookies.html" style="color: rgba(255,255,255,0.8);">Cookie Policy</a>
+                    <a href="./cookie.html" style="color: rgba(255,255,255,0.8);">Cookie Policy</a>
                 </p>
             </div>
         </div>
@@ -1668,7 +1671,10 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+        window.supabase = supabase;
+
         class VsbilHelpCenter {
             constructor() {
                 this.currentUser = null;
@@ -1705,6 +1711,7 @@
                     const activeUser = localStorage.getItem('activeUser');
                     if (activeUser) {
                         this.currentUser = JSON.parse(activeUser);
+                        this.uid = this.uid || this.currentUser?.id || null;
                         document.getElementById('userName').textContent = 
                             this.currentUser.full_name || this.currentUser.username || 'User';
                         
@@ -1958,6 +1965,46 @@
                 `).join('');
             }
             
+            async renderAllArticles() {
+                const container = document.getElementById('allArticlesList');
+                if (!container) return;
+                container.innerHTML = '<p>Loading published articles…</p>';
+                try {
+                    const { data, error } = await supabase.from('help_articles').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(100);
+                    if (error) throw error;
+                    const articles = data || [];
+                    container.innerHTML = articles.length ? articles.map(article => `
+                        <article class="article-card" style="margin-bottom:14px;cursor:pointer" onclick="helpCenter.openArticle('${article.id}')">
+                            <div class="article-content"><div class="article-meta"><span class="article-category">${this.escapeHtml(article.category || 'Help')}</span><span>${Number(article.read_time || 1)} min read</span></div>
+                            <h3>${this.escapeHtml(article.title)}</h3><p>${this.escapeHtml((article.content || '').replace(/[#*\n]/g,' ').slice(0,160))}…</p>
+                            <a class="article-link" href="#" onclick="event.preventDefault();event.stopPropagation();helpCenter.openArticle('${article.id}')">Read article <i class="fas fa-arrow-right"></i></a></div>
+                        </article>`).join('') : '<p>No published articles are available yet.</p>';
+                } catch (error) {
+                    console.error('Could not load all help articles:', error);
+                    container.innerHTML = '<p>Could not load articles. Please try again.</p>';
+                }
+            }
+
+            async renderAllTutorials() {
+                const container = document.getElementById('allTutorialsList');
+                if (!container) return;
+                container.innerHTML = '<p>Loading published tutorials…</p>';
+                try {
+                    const { data, error } = await supabase.from('help_tutorials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(100);
+                    if (error) throw error;
+                    const tutorials = data || [];
+                    container.innerHTML = tutorials.length ? tutorials.map(tutorial => `
+                        <article class="tutorial-card" style="margin-bottom:14px">
+                            <div class="tutorial-header"><div class="tutorial-badge">${this.escapeHtml(tutorial.difficulty || 'Guided')}</div><h3>${this.escapeHtml(tutorial.title)}</h3><p>${this.escapeHtml(tutorial.description || '')}</p></div>
+                            <div class="tutorial-content"><div class="tutorial-meta"><span>${Number(tutorial.duration || 0)} min</span><span>${Array.isArray(tutorial.steps) ? tutorial.steps.length : 0} steps</span></div>
+                            <div class="tutorial-actions"><button class="tutorial-btn primary" onclick="helpCenter.startTutorial('${tutorial.id}')">Start Tutorial</button><button class="tutorial-btn secondary" onclick="helpCenter.viewTutorialDetails('${tutorial.id}')">Details</button></div></div>
+                        </article>`).join('') : '<p>No published tutorials are available yet.</p>';
+                } catch (error) {
+                    console.error('Could not load all tutorials:', error);
+                    container.innerHTML = '<p>Could not load tutorials. Please try again.</p>';
+                }
+            }
+
             renderTutorials() {
                 const container = document.getElementById('tutorialsGrid');
                 if (!container) return;
@@ -2223,17 +2270,81 @@
             }
             
             async startTutorial(tutorialId) {
-                if (!this.isPremium) {
-                    this.openPremiumModal();
+                const tutorial = this.helpData.tutorials.find(item => String(item.id) === String(tutorialId));
+                if (!tutorial) {
+                    this.showNotification('This tutorial is not available yet.', 'error');
                     return;
                 }
-                
-                this.showNotification('Starting interactive tutorial...', 'info');
-                
-                const tutorial = this.helpData.tutorials.find(t => t.id === tutorialId);
-                if (tutorial) {
-                    this.showNotification(`Starting: ${tutorial.title}`, 'success');
+                const steps = Array.isArray(tutorial.steps) ? tutorial.steps : [];
+                const progressKey = 'vsbil_tutorial_progress_' + tutorial.id;
+                let completed = JSON.parse(localStorage.getItem(progressKey) || '[]');
+                if (this.uid) {
+                    try {
+                        const { data, error } = await supabase.from('help_tutorial_progress').select('completed_steps').eq('user_id', this.uid).eq('tutorial_id', tutorial.id).maybeSingle();
+                        if (!error && Array.isArray(data?.completed_steps)) completed = data.completed_steps;
+                    } catch (error) {
+                        console.warn('Could not load server tutorial progress:', error);
+                    }
                 }
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay active';
+                modal.style.zIndex = '2147483000';
+                modal.innerHTML = `
+                    <div class="modal-content" style="max-width:760px;max-height:88vh;overflow:auto">
+                        <div class="modal-header">
+                            <h2>${this.escapeHtml(tutorial.title)}</h2>
+                            <button class="modal-close" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>${this.escapeHtml(tutorial.description || '')}</p>
+                            <div style="display:flex;justify-content:space-between;gap:12px;margin:16px 0;font-size:.9rem">
+                                <span>${steps.length} guided steps</span>
+                                <strong id="tutorialProgressCount">${completed.length} / ${steps.length} completed</strong>
+                            </div>
+                            <div style="height:8px;background:#e5e7eb;border-radius:20px;overflow:hidden"><div id="tutorialProgressBar" style="height:100%;width:${steps.length ? completed.length / steps.length * 100 : 0}%;background:var(--primary-color)"></div></div>
+                            <ol style="padding-left:24px;margin-top:20px">
+                                ${steps.map((step,index) => `
+                                    <li style="padding:10px 0">
+                                        <label style="display:flex;gap:10px;align-items:flex-start">
+                                            <input type="checkbox" data-tutorial-step="${index}" ${completed.includes(index) ? 'checked' : ''}>
+                                            <span>${this.escapeHtml(step)}</span>
+                                        </label>
+                                    </li>
+                                `).join('')}
+                            </ol>
+                            <button type="button" class="tutorial-btn primary" id="finishTutorialBtn" style="margin-top:14px">Finish tutorial</button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+                const close = () => modal.remove();
+                modal.querySelector('.modal-close').addEventListener('click', close);
+                modal.addEventListener('click', event => { if (event.target === modal) close(); });
+                const updateProgress = async () => {
+                    const checked = [...modal.querySelectorAll('[data-tutorial-step]:checked')].map(input => Number(input.dataset.tutorialStep));
+                    localStorage.setItem(progressKey, JSON.stringify(checked));
+                    modal.querySelector('#tutorialProgressCount').textContent = checked.length + ' / ' + steps.length + ' completed';
+                    modal.querySelector('#tutorialProgressBar').style.width = (steps.length ? checked.length / steps.length * 100 : 0) + '%';
+                    if (this.uid) {
+                        const { error } = await supabase.from('help_tutorial_progress').upsert({
+                            user_id: this.uid,
+                            tutorial_id: tutorial.id,
+                            completed_steps: checked,
+                            is_completed: steps.length > 0 && checked.length === steps.length,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'user_id,tutorial_id' });
+                        if (error) {
+                            console.error('Could not save tutorial progress:', error);
+                            this.showNotification('Progress is saved on this device, but could not sync to your account.', 'warning');
+                        }
+                    }
+                };
+                modal.querySelectorAll('[data-tutorial-step]').forEach(input => input.addEventListener('change', updateProgress));
+                modal.querySelector('#finishTutorialBtn').addEventListener('click', async () => {
+                    await updateProgress();
+                    const count = JSON.parse(localStorage.getItem(progressKey) || '[]').length;
+                    this.showNotification(count === steps.length ? 'Tutorial completed. Great work!' : 'Your tutorial progress has been saved.', 'success');
+                    close();
+                });
             }
             
             toggleFAQ(faqId) {
@@ -2250,16 +2361,24 @@
             }
             
             contactEmail() {
-                window.location.href = `mailto:support@vsbil.com?subject=Help Request - User: ${this.uid}`;
+                window.location.href = './contact.html?subject=Technical%20Support';
             }
             
-            startLiveChat() {
-                if (!this.isPremium) {
-                    this.openPremiumModal();
-                    return;
+            async startLiveChat() {
+                try {
+                    const { data: { session } } = await supabase.auth.getSession();
+                    if (!session) {
+                        this.showNotification('Please sign in to start live support chat.', 'warning');
+                        return;
+                    }
+                    const { aiSupport } = await import('./js/ai-support-client.js');
+                    const conversation = await aiSupport.startConversation('Help Centre support request', false);
+                    if (!conversation?.id) throw new Error('Support conversation could not be opened.');
+                    window.location.href = './support.html?chat=' + encodeURIComponent(conversation.id);
+                } catch (error) {
+                    console.error('Could not start support chat:', error);
+                    this.showNotification(error.message || 'Live chat is temporarily unavailable. Please use Contact Support.', 'error');
                 }
-                
-                this.showNotification('Connecting to live chat support...', 'info');
             }
             
             contactPhone() {
@@ -2268,7 +2387,7 @@
                     return;
                 }
                 
-                window.location.href = 'tel:+15551234567';
+                window.location.href = 'tel:+233591857827';
             }
             
             openPremiumModal() {
@@ -2277,19 +2396,10 @@
             }
             
             async upgradeToPremium() {
-                try {
-                    const { supabase } = window;
-                    if (!supabase || !this.uid) {
-                        window.location.href = './pricing.html';
-                        return;
-                    }
-                    
-                    this.showNotification('Redirecting to upgrade page...', 'info');
-                    window.location.href = `./pricing.html?uid=${this.uid}&upgrade=true`;
-                    
-                } catch (error) {
-                    this.showNotification('Failed to process upgrade', 'error');
-                }
+                const params = new URLSearchParams();
+                params.set('subject', 'Premium Upgrade Enquiry');
+                if (this.currentUser?.email) params.set('email', this.currentUser.email);
+                window.location.href = './contact.html?' + params.toString();
             }
             
             printArticle() {
@@ -2313,8 +2423,8 @@
                             <div>Reading time: ${this.currentArticle.read_time} minutes</div>
                             <hr>
                             ${this.formatArticleContent(this.currentArticle.content)}
-                        </body>
-                    </html>
+</body>
+</html>
                 `;
                 
                 const printWindow = window.open('', '_blank');
@@ -2343,28 +2453,58 @@
                 }
             }
             
-            saveArticle() {
+            async saveArticle() {
                 if (!this.currentArticle) return;
-                
                 try {
+                    if (this.uid) {
+                        const { error } = await supabase.from('help_article_bookmarks').upsert({
+                            user_id: this.uid,
+                            article_id: this.currentArticle.id
+                        }, { onConflict: 'user_id,article_id' });
+                        if (error) throw error;
+                        this.showNotification('Article saved to your Vsbil account.', 'success');
+                        return;
+                    }
                     const saved = JSON.parse(localStorage.getItem('savedArticles') || '[]');
-                    saved.push({
-                        id: this.currentArticle.id,
-                        title: this.currentArticle.title,
-                        saved_at: new Date().toISOString()
-                    });
-                    
+                    if (!saved.some(item => String(item.id) === String(this.currentArticle.id))) {
+                        saved.push({ id: this.currentArticle.id, title: this.currentArticle.title, saved_at: new Date().toISOString() });
+                    }
                     localStorage.setItem('savedArticles', JSON.stringify(saved));
-                    this.showNotification('Article saved to your collection', 'success');
+                    this.showNotification('Article saved on this device. Sign in to sync bookmarks.', 'success');
                 } catch (error) {
-                    this.showNotification('Failed to save article', 'error');
+                    console.error('Could not save article bookmark:', error);
+                    this.showNotification(error.message || 'Failed to save article.', 'error');
                 }
             }
             
-            viewCategory(categoryId) {
-                const category = this.helpData.categories.find(c => c.id === categoryId);
-                if (category) {
-                    this.showNotification(`Viewing category: ${category.name}`, 'info');
+            async viewCategory(categoryId) {
+                const category = this.helpData.categories.find(item => String(item.id) === String(categoryId));
+                if (!category) return;
+                const container = document.getElementById('featuredArticlesGrid');
+                const heading = document.querySelector('#featured-articles .section-header h2');
+                if (heading) heading.textContent = category.name + ' Articles';
+                if (container) container.innerHTML = '<p>Loading articles…</p>';
+                try {
+                    const { data, error } = await supabase.from('help_articles').select('*').eq('is_published', true).ilike('category', category.name).order('created_at', { ascending: false }).limit(30);
+                    if (error) throw error;
+                    const articles = data || [];
+                    if (!articles.length) {
+                        if (container) container.innerHTML = '<p>No published articles are available in this category yet.</p>';
+                        return;
+                    }
+                    if (container) container.innerHTML = articles.map(article => `
+                        <article class="article-card" onclick="helpCenter.openArticle('${article.id}')">
+                            <div class="article-content">
+                                <div class="article-meta"><span class="article-category">${this.escapeHtml(article.category)}</span><span>${article.read_time || 1} min read</span></div>
+                                <h3>${this.escapeHtml(article.title)}</h3>
+                                <p>${this.escapeHtml((article.content || '').replace(/[#*\n]/g,' ').slice(0,150))}…</p>
+                                <a class="article-link" href="#" onclick="event.preventDefault();event.stopPropagation();helpCenter.openArticle('${article.id}')">Read Article <i class="fas fa-arrow-right"></i></a>
+                            </div>
+                        </article>`).join('');
+                    document.getElementById('featured-articles')?.scrollIntoView({ behavior: 'smooth' });
+                } catch (error) {
+                    console.error('Category article load failed:', error);
+                    if (container) container.innerHTML = '<p>Could not load this category. Please try again.</p>';
                 }
             }
             
@@ -2644,6 +2784,17 @@
         document.addEventListener('DOMContentLoaded', () => {
             helpCenter = new VsbilHelpCenter();
             window.helpCenter = helpCenter;
+            // Inline controls in this legacy page execute from HTML attributes;
+            // explicitly expose their module-scoped handlers on window.
+            window.goBack = goBack;
+            window.scrollToSection = scrollToSection;
+            window.performSearch = () => helpCenter?.performSearch();
+            window.openPremiumModal = () => helpCenter?.openPremiumModal();
+            window.openPremiumFeaturesModal = () => helpCenter?.openPremiumModal();
+            window.upgradeToPremium = () => helpCenter?.upgradeToPremium();
+            window.viewAllArticles = viewAllArticles;
+            window.viewAllTutorials = viewAllTutorials;
+            window.closeModal = closeModal;
             
             // Add CSS for animations
             const style = document.createElement('style');

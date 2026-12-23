@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reported Issues - Vsbil Invoice Management</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     <style>
         :root {
             --primary-color: #0086ca;
@@ -454,7 +454,9 @@
             right: 0;
             bottom: 0;
             background: rgba(0, 0, 0, 0.5);
-            z-index: 1000;
+            z-index: 2147483000;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             align-items: center;
             justify-content: center;
             padding: 20px;
@@ -576,6 +578,7 @@
             }
         }
     </style>
+<link rel="stylesheet" href="css/public-page-modern.css">
 </head>
 <body>
     <header class="header">
@@ -584,7 +587,7 @@
                 <a href="./user.html" class="back-button">
                     <i class="fas fa-arrow-left"></i> Back to Dashboard
                 </a>
-                <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+                <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="logo">
             </div>
             <div class="header-content">
                 <h1>Reported Issues</h1>
@@ -745,7 +748,7 @@
 
     <footer class="footer">
         <div class="container">
-            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
             <p>Professional Invoice Management System</p>
             
             <div class="footer-links">
@@ -811,52 +814,21 @@
             
             async checkAuth() {
                 try {
-                    // Try modern auth first
-                    try {
-                        const { authService } = await import('./js/auth-service.js');
-                        const authResult = await authService.checkAuth();
-                        
-                        if (authResult.authenticated && authResult.user) {
-                            this.activeUser = authResult.user;
-                            this.uid = authResult.user.id;
-                            this.currentUser = authResult.user;
-                            localStorage.setItem('activeUser', JSON.stringify(authResult.user));
-                            return true;
-                        }
-                    } catch (authError) {
-                        console.log('Auth service not available:', authError);
+                    const { authService } = await import('./js/auth-service.js');
+                    const authResult = await authService.checkAuth();
+                    if (!authResult?.authenticated || !authResult.user?.id) {
+                        this.redirectToLogin();
+                        return false;
                     }
-                    
-                    // Fallback to localStorage
-                    this.activeUser = JSON.parse(localStorage.getItem('activeUser')) ||
-                        JSON.parse(localStorage.getItem('vsbil-auth-user'));
-                    
-                    if (this.activeUser) {
-                        this.uid = this.activeUser.id || this.activeUser.auth_user_id || this.params.get('uid');
-                        this.currentUser = this.activeUser;
-                        return true;
-                    }
-                    
-                    // Check if user exists in database
-                    if (this.uid) {
-                        const { data: user } = await supabase
-                            .from('users')
-                            .select('*')
-                            .or(`id.eq.${this.uid},auth_user_id.eq.${this.uid}`)
-                            .maybeSingle();
-                        
-                        if (user) {
-                            this.currentUser = user;
-                            localStorage.setItem('activeUser', JSON.stringify(user));
-                            return true;
-                        }
-                    }
-                    
-                    this.redirectToLogin();
-                    return false;
-                    
+
+                    // A URL uid or cached profile is never accepted as proof of identity.
+                    this.activeUser = authResult.user;
+                    this.uid = authResult.user.id;
+                    this.currentUser = authResult.user;
+                    localStorage.setItem('activeUser', JSON.stringify(authResult.user));
+                    return true;
                 } catch (error) {
-                    console.error('Auth check error:', error);
+                    console.error('Issue reporting authentication failed:', error);
                     this.redirectToLogin();
                     return false;
                 }
@@ -870,37 +842,17 @@
                 if (!this.uid) return;
                 
                 try {
-                    let user;
-                    
-                    if (this.activeUser?.auth_user_id) {
-                        const { data: authUser } = await supabase
-                            .from('users')
-                            .select('*')
-                            .eq('auth_user_id', this.activeUser.auth_user_id)
-                            .maybeSingle();
-                        
-                        if (authUser) user = authUser;
-                    }
-                    
-                    if (!user) {
-                        const { data: idUser } = await supabase
-                            .from('users')
-                            .select('*')
-                            .eq('id', this.uid)
-                            .maybeSingle();
-                        
-                        if (idUser) user = idUser;
-                    }
-                    
-                    if (!user && this.activeUser) {
-                        user = this.activeUser;
-                    }
-                    
-                    if (!user || user.is_deleted) {
+                    const { data: user, error } = await supabase
+                        .from('users')
+                        .select('id, auth_user_id, full_name, username, email, phone, logo_url, is_banned, is_deleted')
+                        .eq('id', this.uid)
+                        .maybeSingle();
+
+                    if (error || !user || user.is_deleted || user.is_banned) {
                         this.showUserNotFound();
                         return;
                     }
-                    
+
                     this.currentUser = user;
                     
                 } catch (error) {
@@ -936,7 +888,7 @@
             updateUIWithUserData() {
                 try {
                     // Update logo
-                    const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
+                    const logoUrl = this.currentUser?.logo_url || 'assets/vsbil-logo.svg';
                     document.querySelectorAll('.logo').forEach(logo => {
                         logo.src = logoUrl;
                     });

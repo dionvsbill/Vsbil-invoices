@@ -13,9 +13,32 @@ class SupportService {
     }
 
     async init() {
-        // Verify user authentication
-        if (!this.uid) {
-            throw new Error('User not authenticated');
+        // Verify a real Supabase Auth session before assigning a private support identity.
+        try {
+            const { data: { user }, error } = await supabase.auth.getUser();
+            if (error || !user) {
+                this.activeUser = null;
+                this.uid = null;
+                return false;
+            }
+            const { data: profile, error: profileError } = await supabase
+                .from('users')
+                .select('id, auth_user_id, full_name, email, phone, logo_url, is_banned, is_deleted')
+                .eq('auth_user_id', user.id)
+                .maybeSingle();
+            if (profileError || !profile || profile.is_banned || profile.is_deleted) {
+                this.activeUser = null;
+                this.uid = null;
+                return false;
+            }
+            this.activeUser = profile;
+            this.uid = profile.id;
+            return true;
+        } catch (error) {
+            console.error('Support authentication check failed:', error);
+            this.activeUser = null;
+            this.uid = null;
+            return false;
         }
     }
 
@@ -24,136 +47,94 @@ class SupportService {
     // ====================
 
     async getKBCategories() {
-        try {
-            const { data, error } = await supabase
-                .from('knowledge_base_categories')
-                .select('*')
-                .eq('is_active', true)
-                .order('sort_order', { ascending: true });
-
-            if (error) throw error;
-
-            // Get article counts for each category
-            const categoriesWithCounts = await Promise.all(
-                data.map(async (category) => {
-                    const { count } = await supabase
-                        .from('knowledge_base_articles')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('category_id', category.id)
-                        .eq('status', 'published');
-
-                    return {
-                        ...category,
-                        article_count: count || 0
-                    };
-                })
-            );
-
-            return categoriesWithCounts;
-        } catch (error) {
-            console.error('Error fetching KB categories:', error);
-            throw error;
-        }
+        const { data: categories, error } = await supabase
+            .from('help_categories')
+            .select('*')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true });
+        if (error) throw error;
+        const { data: articles, error: articleError } = await supabase
+            .from('help_articles')
+            .select('category')
+            .eq('is_published', true);
+        if (articleError) throw articleError;
+        return (categories || []).map(category => ({
+            ...category,
+            article_count: (articles || []).filter(article =>
+                String(article.category || '').toLowerCase() === String(category.name || '').toLowerCase()
+            ).length
+        }));
     }
 
     async getKBArticles(categoryId = null, search = '', limit = 20) {
         try {
-            let query = supabase
-                .from('knowledge_base_articles')
-                .select(`
-                    *,
-                    category:knowledge_base_categories(name, icon),
-                    author:users(full_name)
-                `)
-                .eq('status', 'published')
-                .order('created_at', { ascending: false })
-                .limit(limit);
-
+            let categoryName = null;
             if (categoryId) {
-                query = query.eq('category_id', categoryId);
+                const { data: category, error: categoryError } = await supabase
+                    .from('help_categories')
+                    .select('name')
+                    .eq('id', categoryId)
+                    .maybeSingle();
+                if (categoryError) throw categoryError;
+                if (!category) return [];
+                categoryName = category.name;
             }
-
-            if (search) {
-                query = query.or(`title.ilike.%${search}%,content.ilike.%${search}%,excerpt.ilike.%${search}%`);
-            }
-
+            let query = supabase
+                .from('help_articles')
+                .select('*')
+                .eq('is_published', true)
+                .order('created_at', { ascending: false })
+                .limit(100);
+            if (categoryName) query = query.ilike('category', categoryName);
             const { data, error } = await query;
-
             if (error) throw error;
-            return data || [];
+            const term = String(search || '').trim().toLowerCase();
+            return (data || []).filter(article => !term ||
+                String(article.title || '').toLowerCase().includes(term) ||
+                String(article.content || '').toLowerCase().includes(term)
+            ).slice(0, limit);
         } catch (error) {
-            console.error('Error fetching KB articles:', error);
+            console.error('Error fetching Help Center articles:', error);
             throw error;
         }
     }
 
     async getKBArticle(articleId) {
-        try {
-            const { data, error } = await supabase
-                .from('knowledge_base_articles')
-                .select(`
-                    *,
-                    category:knowledge_base_categories(name),
-                    author:users(full_name)
-                `)
-                .eq('id', articleId)
-                .eq('status', 'published')
-                .single();
-
-            if (error) throw error;
-            return data;
-        } catch (error) {
-            console.error('Error fetching KB article:', error);
-            throw error;
-        }
+        const { data, error } = await supabase
+            .from('help_articles')
+            .select('*')
+            .eq('id', articleId)
+            .eq('is_published', true)
+            .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error('This Help Center article is no longer available.');
+        return data;
     }
 
     async incrementArticleViews(articleId) {
-        try {
-            const { error } = await supabase.rpc('increment_article_views', {
-                article_id: articleId
-            });
-
-            if (error) throw error;
-        } catch (error) {
-            console.error('Error incrementing article views:', error);
-            throw error;
+        const { error } = await supabase.from('help_article_views').insert({
+            article_id: articleId,
+            user_id: this.uid || null
+        });
+        if (error) {
+            console.warn('Could not record Help Center article view:', error);
         }
     }
 
     async rateKBArticle(articleId, helpful) {
-        try {
-            const { error } = await supabase.rpc(
-                helpful ? 'increment_helpful_votes' : 'increment_unhelpful_votes',
-                { article_id: articleId }
-            );
-
-            if (error) throw error;
-            return true;
-        } catch (error) {
-            console.error('Error rating article:', error);
-            throw error;
-        }
+        if (!this.uid) throw new Error('Please sign in to rate this article.');
+        const { error } = await supabase.from('help_article_feedback').upsert({
+            article_id: articleId,
+            user_id: this.uid,
+            helpful: !!helpful,
+            created_at: new Date().toISOString()
+        }, { onConflict: 'article_id,user_id' });
+        if (error) throw error;
+        return true;
     }
 
     async searchKnowledgeBase(query) {
-        try {
-            const { data, error } = await supabase
-                .from('knowledge_base_articles')
-                .select(`
-                    *,
-                    category:knowledge_base_categories(name)
-                `)
-                .textSearch('search_vector', query)
-                .eq('status', 'published')
-                .limit(20);
-
-            if (error) throw error;
-            return data || [];
-        } catch (error) {
-            console.error('Error searching knowledge base:', error);
-            throw error;
-        }
+        return this.getKBArticles(null, query, 20);
     }
 
     // ====================
@@ -163,100 +144,26 @@ class SupportService {
     async getFAQ() {
         try {
             const { data, error } = await supabase
-                .from('faq_articles')
-                .select('*')
+                .from('help_faqs')
+                .select('id,question,answer,category,sort_order')
                 .eq('is_active', true)
                 .order('sort_order', { ascending: true });
-
             if (error) throw error;
-
-            // If no FAQ in database, return default FAQ
-            if (!data || data.length === 0) {
-                return this.getDefaultFAQ();
-            }
-
-            return data;
+            return data?.length ? data : this.getDefaultFAQ();
         } catch (error) {
-            console.error('Error fetching FAQ:', error);
+            console.error('Error fetching Help Center FAQ:', error);
             return this.getDefaultFAQ();
         }
     }
 
     getDefaultFAQ() {
         return [
-            {
-                question: "How do I create my first invoice?",
-                answer: `Creating your first invoice is easy:
-                <ol>
-                    <li>Log in to your Vsbil account</li>
-                    <li>Click on "Create Invoice" in the dashboard</li>
-                    <li>Fill in client details (name, email, address)</li>
-                    <li>Add items or services with descriptions and prices</li>
-                    <li>Set payment terms and due date</li>
-                    <li>Preview and send the invoice</li>
-                </ol>
-                <p><strong>Tip:</strong> Save client information for faster invoicing next time.</p>`
-            },
-            {
-                question: "How do I add my company logo and branding?",
-                answer: `To customize your invoices with your branding:
-                <ul>
-                    <li>Go to Settings → Company Profile</li>
-                    <li>Upload your company logo (PNG, JPG, or SVG)</li>
-                    <li>Set your company colors and fonts</li>
-                    <li>Add your business address and contact information</li>
-                    <li>Save changes - all future invoices will use your branding</li>
-                </ul>
-                <p><strong>Note:</strong> Logo should be at least 200x200 pixels for best quality.</p>`
-            },
-            {
-                question: "How do subscription plans work?",
-                answer: `Vsbil offers several subscription plans:
-                <ul>
-                    <li><strong>Free:</strong> Up to 10 invoices/month, basic features</li>
-                    <li><strong>Pro ($9.99/month):</strong> Unlimited invoices, advanced reporting</li>
-                    <li><strong>Business ($24.99/month):</strong> Team collaboration, custom branding</li>
-                    <li><strong>Enterprise (Custom):</strong> API access, dedicated support</li>
-                </ul>
-                <p>All plans include automatic backups and secure data storage. You can upgrade, downgrade, or cancel anytime.</p>`
-            },
-            {
-                question: "How do I update my payment method?",
-                answer: `To update your payment information:
-                <ol>
-                    <li>Click on your profile picture → Billing</li>
-                    <li>Select "Payment Methods"</li>
-                    <li>Click "Add New Payment Method"</li>
-                    <li>Enter your card details or connect PayPal</li>
-                    <li>Set as default payment method if desired</li>
-                    <li>Remove old payment methods if needed</li>
-                </ol>
-                <p><strong>Security:</strong> We use encrypted payment processing and never store full card numbers.</p>`
-            },
-            {
-                question: "I can't log in to my account. What should I do?",
-                answer: `If you're having trouble logging in:
-                <ul>
-                    <li><strong>Reset Password:</strong> Click "Forgot Password" on login page</li>
-                    <li><strong>Check Email:</strong> Verify you're using the correct email address</li>
-                    <li><strong>Clear Cache:</strong> Clear browser cache and cookies</li>
-                    <li><strong>Try Another Browser:</strong> Sometimes browser extensions cause issues</li>
-                    <li><strong>Check Internet:</strong> Ensure you have stable internet connection</li>
-                </ul>
-                <p>If problems persist, contact support with your email address.</p>`
-            },
-            {
-                question: "My invoices aren't sending to clients. How do I fix this?",
-                answer: `If invoices aren't reaching your clients:
-                <ol>
-                    <li>Check the client's email address for typos</li>
-                    <li>Look in your "Sent" folder to confirm delivery</li>
-                    <li>Check your client's spam/junk folder</li>
-                    <li>Verify your email sending limits haven't been reached</li>
-                    <li>Try sending a test invoice to your own email</li>
-                </ol>
-                <p><strong>Pro Tip:</strong> Enable delivery receipts in Settings → Notifications.</p>`
-            }
+            { question: 'How do I create an invoice?', answer: 'Open New Invoice, choose Create Manually, enter the customer details, add your items, review the totals and save.' },
+            { question: 'Can I import an item list?', answer: 'Yes. Choose Import CSV or Import PDF, or paste a multi-line item list into the bulk-paste field in the manual invoice form. Review every row before saving.' },
+            { question: 'Why is my invoice not saving?', answer: 'Check that you are signed in, online, have entered a customer name and at least one item, and that all quantities and prices are valid. Read the error shown by the form.' },
+            { question: 'How do I add my business logo?', answer: 'Open your profile or branding settings, upload your logo and save. Preview an invoice to confirm the result.' },
+            { question: 'Where can I find reports?', answer: 'Open Reports from your dashboard navigation and choose the reporting period you want to review.' },
+            { question: 'How do I reach a human support person?', answer: 'Open Support, start a chat and request a human teammate, or create a support ticket you can follow.' }
         ];
     }
 
@@ -320,9 +227,24 @@ class SupportService {
                 `)
                 .eq('ticket_id', ticketId)
                 .order('created_at', { ascending: true });
-
             if (error) throw error;
-            return data || [];
+
+            const messages = data || [];
+            for (const message of messages) {
+                const files = Array.isArray(message.attachments) ? message.attachments : [];
+                message.attachments = await Promise.all(files.map(async file => {
+                    if (!file?.path) return file;
+                    const { data: signed, error: signedError } = await supabase.storage
+                        .from('support-attachments')
+                        .createSignedUrl(file.path, 60 * 60 * 24 * 7);
+                    if (signedError) {
+                        console.warn('Could not refresh support attachment URL:', signedError);
+                        return file;
+                    }
+                    return { ...file, url: signed.signedUrl };
+                }));
+            }
+            return messages;
         } catch (error) {
             console.error('Error fetching ticket messages:', error);
             throw error;
@@ -345,11 +267,14 @@ class SupportService {
             const ticket = {
                 ticket_number: ticketNumber,
                 user_id: this.uid,
+                user_name: this.activeUser?.full_name || this.activeUser?.username || 'Vsbil User',
+                user_email: this.activeUser?.email || null,
                 subject: ticketData.subject,
+                message: ticketData.description,
+                description: ticketData.description,
                 category: ticketData.category || 'general',
                 priority: ticketData.priority || 'medium',
-                status: 'open',
-                attachments: attachments
+                status: 'open'
             };
 
             const { data: createdTicket, error: ticketError } = await supabase
@@ -875,8 +800,13 @@ class SupportService {
 
     async checkAPI() {
         try {
-            const response = await fetch('/api/health', { method: 'HEAD' });
-            return response.ok;
+            const response = await fetch('https://vsbil-backend.onrender.com/healthz', {
+                method: 'GET',
+                cache: 'no-store'
+            });
+            if (!response.ok) return false;
+            const data = await response.json();
+            return data?.status === 'ok';
         } catch (error) {
             return false;
         }
@@ -884,7 +814,9 @@ class SupportService {
 
     async checkEmailService() {
         try {
-            const { data, error } = await supabase.rpc('check_email_service');
+            const { data, error } = await supabase.functions.invoke('contact-notification', {
+                body: { action: 'health' }
+            });
             return !error && data?.status === 'operational';
         } catch (error) {
             return false;
@@ -893,8 +825,10 @@ class SupportService {
 
     async checkStorage() {
         try {
-            const { data, error } = await supabase.storage.listBuckets();
-            return !error && data && data.length > 0;
+            // Check access to the app's existing public media bucket rather than
+            // listing every bucket, which requires elevated storage permissions.
+            const { error } = await supabase.storage.from('media').list('', { limit: 1 });
+            return !error;
         } catch (error) {
             return false;
         }
@@ -948,7 +882,7 @@ class SupportService {
             if (error) throw error;
 
             // Send email notification to support
-            await this.sendContactNotification(submission);
+            await this.sendContactNotification(data.id);
 
             return data;
         } catch (error) {
@@ -963,62 +897,51 @@ class SupportService {
 
     async uploadAttachments(files, folder) {
         try {
+            const { data: { user }, error: authError } = await supabase.auth.getUser();
+            if (authError || !user) throw new Error('Please sign in before uploading support attachments.');
             const uploadedFiles = [];
 
             for (const file of files) {
-                const fileExt = file.name.split('.').pop();
-                const fileName = `${folder}/${this.uid}/${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-
-                const { data, error } = await supabase.storage
-                    .from('attachments')
-                    .upload(fileName, file);
-
+                const fileExt = (file.name.split('.').pop() || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 10);
+                const filePath = `${user.id}/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 11)}.${fileExt}`;
+                const { error } = await supabase.storage
+                    .from('support-attachments')
+                    .upload(filePath, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
                 if (error) throw error;
 
-                const { data: { publicUrl } } = supabase.storage
-                    .from('attachments')
-                    .getPublicUrl(fileName);
+                const { data: signed, error: signedError } = await supabase.storage
+                    .from('support-attachments')
+                    .createSignedUrl(filePath, 60 * 60 * 24 * 7);
+                if (signedError) throw signedError;
 
                 uploadedFiles.push({
                     name: file.name,
                     type: file.type,
                     size: file.size,
-                    url: publicUrl
+                    bucket: 'support-attachments',
+                    path: filePath,
+                    url: signed.signedUrl
                 });
             }
-
             return uploadedFiles;
         } catch (error) {
-            console.error('Error uploading attachments:', error);
+            console.error('Error uploading support attachments:', error);
             throw error;
         }
     }
 
     async notifyAdmins(type, data) {
         try {
-            const { data: admins } = await supabase
-                .from('users')
-                .select('id')
-                .eq('user_role', 'admin')
-                .eq('is_active', true);
-
-            if (!admins || admins.length === 0) return;
-
-            // Create notifications for admins
-            const notifications = admins.map(admin => ({
-                user_id: admin.id,
-                type: type,
-                title: this.getNotificationTitle(type),
-                message: this.getNotificationMessage(type, data),
-                data: data,
-                is_read: false
-            }));
-
-            await supabase
-                .from('notifications')
-                .insert(notifications);
+            const { data: result, error } = await supabase.functions.invoke('support-notification', {
+                body: { type, data }
+            });
+            if (error) throw error;
+            return result;
         } catch (error) {
-            console.error('Error notifying admins:', error);
+            // The ticket itself is already saved; a notification failure should
+            // not make the user submit the ticket again.
+            console.warn('Support request saved; admin notification failed:', error);
+            return null;
         }
     }
 
@@ -1047,16 +970,22 @@ class SupportService {
         }
     }
 
-    async sendContactNotification(submission) {
+    async sendContactNotification(submissionId) {
         try {
-            // Send email using your email service
-            // This is a placeholder - implement actual email sending
-            console.log('Contact form submission:', submission);
-            
-            // In production, integrate with SendGrid, Mailgun, etc.
-            // await emailService.sendContactNotification(submission);
+            const { data, error } = await supabase.functions.invoke('contact-notification', {
+                body: { submission_id: submissionId }
+            });
+            if (error) throw error;
+            if (data?.sent !== true) {
+                console.warn('Contact message was saved, but the email notification is not configured:', data);
+                return false;
+            }
+            return true;
         } catch (error) {
-            console.error('Error sending contact notification:', error);
+            // The contact record is already stored. A notification failure must
+            // not discard the user's message or make them submit it again.
+            console.warn('Contact message saved; notification email could not be sent:', error);
+            return false;
         }
     }
 

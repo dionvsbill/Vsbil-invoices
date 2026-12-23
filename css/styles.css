@@ -206,8 +206,7 @@ tr:hover th,
 #termsEditorSection,
 #editProfileSection,
 #colorForm,
-#letterheadEditor,
-#invoiceFormSection {
+#letterheadEditor {
   position: fixed;
   top: 0;
   left: 0;
@@ -367,3 +366,237 @@ tr:hover th,
   }
 }
 
+
+
+/* Invoice dialog must use the modal component's opaque panel, not the
+   legacy translucent full-screen editor treatment. */
+#invoiceFormSection.modal {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  padding: 16px !important;
+  background: rgba(0, 0, 0, 0.62) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#invoiceFormSection.modal .modal-content {
+  background: #fff !important;
+  color: #172b3a !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#invoiceFormSection.modal .modal-header,
+#invoiceFormSection.modal .modal-body,
+#invoiceFormSection.modal .modal-footer {
+  background: #fff !important;
+  color: #172b3a !important;
+}
+#invoiceFormSection.modal input,
+#invoiceFormSection.modal select,
+#invoiceFormSection.modal textarea {
+  background: #fff !important;
+  color: #172b3a !important;
+  border: 1px solid #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
+
+/* Brand-aware modal system: every user modal header follows the selected primary colour. */
+:root {
+  --modal-header-bg: var(--primary-color, #0086ca);
+  --modal-header-color: #ffffff;
+}
+.modal .modal-header,
+.modal-overlay .modal-header,
+.modal-content > .modal-header,
+.modal-content > header,
+[role="dialog"] .modal-header {
+  background: var(--modal-header-bg, var(--primary-color, #0086ca)) !important;
+  color: var(--modal-header-color, #ffffff) !important;
+  border-bottom: 0 !important;
+}
+.modal .modal-header h1,
+.modal .modal-header h2,
+.modal .modal-header h3,
+.modal .modal-header h4,
+.modal-overlay .modal-header h1,
+.modal-overlay .modal-header h2,
+.modal-overlay .modal-header h3,
+.modal-overlay .modal-header h4,
+[role="dialog"] .modal-header h1,
+[role="dialog"] .modal-header h2,
+[role="dialog"] .modal-header h3,
+[role="dialog"] .modal-header h4 {
+  color: inherit !important;
+}
+.modal .modal-header button,
+.modal-overlay .modal-header button,
+[role="dialog"] .modal-header button {
+  color: var(--modal-header-color, #fff) !important;
+}
+
+
+/* Read-only mode used by verified administrator user previews. */
+body.admin-preview-mode #invoiceForm input,
+body.admin-preview-mode #invoiceForm textarea,
+body.admin-preview-mode #invoiceForm select {
+  pointer-events: none !important;
+  opacity: .65 !important;
+}
+body.admin-preview-mode #invoiceForm button,
+body.admin-preview-mode .invoice-actions button,
+body.admin-preview-mode .profile-actions button,
+body.admin-preview-mode .showcase-actions button {
+  pointer-events: none !important;
+  opacity: .45 !important;
+}
+body.admin-preview-mode #adminPreviewBanner {
+  pointer-events: auto !important;
+}
+
+
+/* Keep every modal dismiss control in the header's right-hand corner. */
+.modal-header,
+.modal-content > header,
+.chat-modal-header,
+[role="dialog"] > header,
+[role="dialog"] .modal-header {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-height: 54px;
+  padding-right: 58px !important;
+}
+.modal-header .close,
+.modal-header .close-btn,
+.modal-header .modal-close,
+.modal-header .close-modal,
+.modal-header [aria-label="Close"],
+.modal-header [aria-label="close"],
+.modal-content > header .close,
+.modal-content > header .close-btn,
+.modal-content > header .modal-close,
+.modal-content > header [aria-label="Close"],
+.chat-modal-header .close,
+.chat-modal-header .close-btn,
+.chat-modal-header .modal-close,
+.chat-modal-header [aria-label="Close"],
+[role="dialog"] .modal-header button:last-child,
+.modal-content > header button:last-child {
+  position: absolute !important;
+  top: 50% !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 5 !important;
+  transform: translateY(-50%) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  background: rgba(255,255,255,.14) !important;
+  color: inherit !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+.modal-header .close:hover,
+.modal-header .close-btn:hover,
+.modal-header .modal-close:hover,
+.modal-header .close-modal:hover,
+.modal-header [aria-label="Close"]:hover,
+.modal-header [aria-label="close"]:hover,
+.modal-content > header button:last-child:hover,
+.chat-modal-header button:hover {
+  background: rgba(255,255,255,.25) !important;
+}
+@media (max-width: 600px) {
+  .modal-header,
+  .modal-content > header,
+  .chat-modal-header,
+  [role="dialog"] .modal-header { padding-right: 54px !important; }
+}
+
+
+/* Reliable overlay positioning for all app dialogs, including legacy editors. */
+.modal.hidden { display: none !important; }
+.modal.show,
+.modal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+}
+.modal.show { display: flex !important; }
+#termsEditorSection.show,
+#editProfileSection.show,
+#colorForm.show,
+#letterheadEditor.show {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  background: rgba(15,23,42,.66) !important;
+  backdrop-filter: blur(3px) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
+}
+#termsEditorSection.show > .modal-content,
+#editProfileSection.show > .modal-content,
+#colorForm.show > .modal-content,
+#letterheadEditor.show > .modal-content {
+  width: min(960px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 24px) !important;
+  margin: auto !important;
+  background: #fff !important;
+  color: #172b3a !important;
+  overflow: hidden !important;
+}
+#iosInstallPromptModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+  background: rgba(15,23,42,.66) !important;
+}
+#iosInstallPromptModal > .modal-content {
+  max-height: calc(100dvh - 32px) !important;
+  overflow: auto !important;
+  margin: auto !important;
+}
+@media (max-width: 600px) {
+  #termsEditorSection.show,
+  #editProfileSection.show,
+  #colorForm.show,
+  #letterheadEditor.show { padding: 8px !important; }
+  #termsEditorSection.show > .modal-content,
+  #editProfileSection.show > .modal-content,
+  #colorForm.show > .modal-content,
+  #letterheadEditor.show > .modal-content {
+    width: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+  }
+}

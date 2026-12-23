@@ -1,0 +1,86 @@
+/* Vsbil admin live-support inbox */
+body:has(#mainContainer) {
+  min-height:100dvh;
+  height:100dvh;
+  background:#f3f7fb;
+  color:#152a3d;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+#mainContainer {
+  min-height:0;
+  height:100dvh;
+  background:#f3f7fb;
+}
+#mainContainer > #sidebar {
+  width:320px;
+  min-width:280px;
+  padding:16px 12px;
+  background:#fff;
+  border-right:1px solid #e1e9f0;
+  box-shadow:8px 0 24px rgba(17,45,68,.045);
+}
+#mainContainer > #sidebar h3 {
+  margin:0 0 12px !important;
+  padding:12px 14px !important;
+  border-radius:12px;
+  color:#0a5f91;
+  background:#eaf5fb;
+  font-size:15px;
+  letter-spacing:-.01em;
+}
+#threadList { display:flex; flex-direction:column; gap:5px; }
+#threadList .preview {
+  padding:12px;
+  border:1px solid transparent;
+  border-radius:12px;
+  transition:background .18s ease,border-color .18s ease;
+}
+#threadList .preview:hover { background:#f2f8fc; border-color:#dcebf4; }
+#threadList .preview.unread { background:#e8f5fc; border-color:#cce7f5; }
+#chatPanel { min-width:0; background:#f7fafd; }
+#chatPanel > header {
+  min-height:64px;
+  padding:12px 18px;
+  background:linear-gradient(110deg,#075d8d,#087fbd);
+  color:#fff;
+  box-shadow:0 4px 14px rgba(8,55,84,.14);
+}
+#chatMessages { padding:20px clamp(12px,3vw,32px); }
+#chatMessages .message { border:1px solid #e3ebf2; border-radius:14px; box-shadow:0 5px 16px rgba(15,40,60,.055); }
+#chatForm {
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  padding:12px;
+  background:#fff;
+  border-top:1px solid #e1e9f0;
+}
+#chatForm textarea {
+  min-height:44px;
+  max-height:140px;
+  flex:1;
+  border:1px solid #d4e0e9;
+  border-radius:12px;
+  padding:10px 12px;
+  resize:vertical;
+  outline:none;
+}
+#chatForm textarea:focus { border-color:#168bc2; box-shadow:0 0 0 3px rgba(22,139,194,.12); }
+#chatForm button {
+  min-height:42px;
+  border:0;
+  border-radius:10px;
+  padding:9px 14px;
+  background:#087fbd;
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+#chatForm button:hover { filter:brightness(.95); }
+@media(max-width:720px) {
+  #mainContainer > #sidebar { width:100%; min-width:0; }
+  #chatPanel { width:100%; }
+  #chatForm { flex-wrap:wrap; }
+  #chatForm textarea { flex-basis:100%; order:0; }
+  #chatForm button { flex:1; }
+}

@@ -8,12 +8,14 @@
   <link rel="stylesheet" href="css/styles.css" type="text/css" media="all" />
   <link rel="stylesheet" href="css/counter.css" type="text/css" media="all" />
   <script src="preventzoom.js" type="text/javascript" charset="utf-8"></script>
+    <link rel="stylesheet" href="css/admin-modern.css" />
+  <link rel="stylesheet" href="css/admin-navigation.css">
 </head>
 <body>
     <header>
     <div class="brand">
       <button id="toggleSidebar" onclick="openMenu()">☰ <span class="counter" id="total-pending-requests-count"></span></button>
-      <img id="adminLogo" src="default-logo.png" alt="Admin Logo" />
+      <img id="adminLogo" src="assets/vsbil-logo.svg" alt="Admin Logo" />
       <h2 id="adminName">Vsbil</h2>
     </div>
     <div>
@@ -80,6 +82,7 @@
   <div id="toast"></div>
 
   <script type="module">
+    import './js/admin-guard.js';
   
     import { supabase } from './js/supabase.js';
 
@@ -103,7 +106,7 @@
     async function loadBrand() {
       const { data } = await supabase.from('admin_config').select('*').in('key', ['admin_logo', 'admin_name']);
       const config = Object.fromEntries(data.map(i => [i.key, i.value]));
-      document.getElementById('adminLogo').src = config.admin_logo || 'default-logo.png';
+      document.getElementById('adminLogo').src = config.admin_logo || 'assets/vsbil-logo.svg';
       document.getElementById('adminName').textContent = config.admin_name || 'Vsbil';
     }
 
@@ -174,6 +177,9 @@
   </script>
   <script src="js/chat/all-counter.js" type="module"></script>
   <script src="js/menu.js" type="text/javascript" charset="utf-8"></script>
+  <script type="module" src="js/admin-guard.js"></script>
+  <script type="module" src="js/admin-preview.js"></script>
+  <script src="js/admin-navigation.js" defer></script>
 </body>
 </html>
 

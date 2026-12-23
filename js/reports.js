@@ -65,36 +65,21 @@ class ReportsApp {
     
     async checkAuth() {
         try {
-            // Try auth service first
-            try {
-                const { authService } = await import('./auth-service.js');
-                const authResult = await authService.checkAuth();
-                
-                if (authResult.authenticated && authResult.user) {
-                    this.activeUser = authResult.user;
-                    this.uid = authResult.user.id;
-                    this.currentUser = authResult.user;
-                    
-                    localStorage.setItem('activeUser', JSON.stringify(authResult.user));
-                    return true;
-                }
-            } catch (authError) {
-                console.log('Auth service error:', authError);
-            }
-            
-            // Fallback to localStorage
-            this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
-            this.uid = this.params.get('uid') || this.activeUser?.id;
-            
-            if (!this.activeUser || !this.uid) {
+            const { authService } = await import('./auth-service.js');
+            const authResult = await authService.checkAuth();
+            if (!authResult?.authenticated || !authResult.user?.id) {
                 this.showLoginRedirect();
                 return false;
             }
-            
+
+            // Never trust a uid query parameter or cached localStorage profile as authentication.
+            this.activeUser = authResult.user;
+            this.currentUser = authResult.user;
+            this.uid = authResult.user.id;
+            localStorage.setItem('activeUser', JSON.stringify(authResult.user));
             return true;
-            
         } catch (error) {
-            console.error('Auth check error:', error);
+            console.error('Reports authentication check failed:', error);
             this.showLoginRedirect();
             return false;
         }
@@ -146,7 +131,7 @@ class ReportsApp {
     applyUserBranding(user) {
         try {
             // Set logo
-            const logoUrl = user.logo_url || 'default-logo.png';
+            const logoUrl = user.logo_url || 'assets/vsbil-logo.svg';
             const logos = document.querySelectorAll('.logo');
             logos.forEach(logo => {
                 if (logo) logo.src = logoUrl;
@@ -326,6 +311,33 @@ class ReportsApp {
             });
         }
         
+        // Date range and custom date filters
+        const dateRangeSelect = document.getElementById('dateRange');
+        const customDateRange = document.getElementById('customDateRange');
+        const customEndDate = document.getElementById('customEndDate');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const updateCustomVisibility = () => {
+            const custom = dateRangeSelect?.value === 'custom';
+            if (customDateRange) customDateRange.style.display = custom ? 'block' : 'none';
+            if (customEndDate) customEndDate.style.display = custom ? 'block' : 'none';
+        };
+        if (dateRangeSelect) {
+            updateCustomVisibility();
+            dateRangeSelect.addEventListener('change', () => {
+                this.filters.dateRange = dateRangeSelect.value;
+                updateCustomVisibility();
+                this.saveFilters();
+            });
+        }
+        [startDateInput, endDateInput].forEach(input => {
+            input?.addEventListener('change', () => {
+                this.filters.startDate = startDateInput?.value || null;
+                this.filters.endDate = endDateInput?.value || null;
+                this.saveFilters();
+            });
+        });
+
         // Real-time filter changes
         const reportTypeSelect = document.getElementById('reportType');
         if (reportTypeSelect) {
@@ -376,38 +388,142 @@ class ReportsApp {
                 totalRevenue: 0,
                 totalInvoices: 0,
                 avgInvoice: 0,
-                pendingInvoices: 0
+                totalItems: 0
             };
             this.reportsData.clients = {};
             this.reportsData.monthlyData = [];
         }
     }
     
-    calculateSummaryStats() {
-        const invoices = this.reportsData.invoices;
-        
-        let totalRevenue = 0;
-        let totalInvoices = invoices.length;
-        let pendingInvoices = 0;
-        
-        invoices.forEach(invoice => {
-            totalRevenue += invoice.total || 0;
-            // Assuming all invoices are "pending" since we don't have status field
-            pendingInvoices++;
-        });
-        
-        const avgInvoice = totalInvoices > 0 ? totalRevenue / totalInvoices : 0;
-        
-        this.reportsData.summary = {
-            totalRevenue,
-            totalInvoices,
-            avgInvoice,
-            pendingInvoices
+    getFilteredInvoices() {
+        const invoices = this.reportsData.invoices || [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const toIsoDate = date => {
+            const copy = new Date(date);
+            copy.setHours(0, 0, 0, 0);
+            return `${copy.getFullYear()}-${String(copy.getMonth() + 1).padStart(2, '0')}-${String(copy.getDate()).padStart(2, '0')}`;
         };
+
+        let start = null;
+        let end = toIsoDate(today);
+        const range = this.filters.dateRange || 'week';
+        if (range === 'today') {
+            start = toIsoDate(today);
+        } else if (range === 'week') {
+            const monday = new Date(today);
+            monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+            start = toIsoDate(monday);
+        } else if (range === 'month') {
+            start = toIsoDate(new Date(today.getFullYear(), today.getMonth(), 1));
+        } else if (range === 'quarter') {
+            start = toIsoDate(new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1));
+        } else if (range === 'year') {
+            start = toIsoDate(new Date(today.getFullYear(), 0, 1));
+        } else if (range === 'custom') {
+            start = this.filters.startDate || null;
+            end = this.filters.endDate || null;
+        } else {
+            return invoices;
+        }
+
+        if (range === 'custom' && (!start || !end)) return invoices;
+        return invoices.filter(invoice => {
+            const invoiceDate = String(invoice.date || invoice.created_at || '').slice(0, 10);
+            return invoiceDate && (!start || invoiceDate >= start) && (!end || invoiceDate <= end);
+        });
+    }
+
+    getPreviousPeriodInvoices() {
+        const parseLocalDate = value => {
+            if (!value) return null;
+            const raw = String(value).slice(0, 10);
+            const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const date = match
+                ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+                : new Date(value);
+            return Number.isNaN(date.getTime())
+                ? null
+                : new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        };
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const range = this.filters.dateRange || 'week';
+        let previousStart = null;
+        let previousEnd = null;
+
+        if (range === 'today') {
+            previousEnd = new Date(today);
+            previousStart = new Date(today);
+            previousStart.setDate(previousStart.getDate() - 1);
+        } else if (range === 'week') {
+            const currentStart = new Date(today);
+            currentStart.setDate(currentStart.getDate() - ((currentStart.getDay() + 6) % 7));
+            previousStart = new Date(currentStart);
+            previousStart.setDate(previousStart.getDate() - 7);
+            previousEnd = new Date(tomorrow);
+            previousEnd.setDate(previousEnd.getDate() - 7);
+        } else if (range === 'month') {
+            previousStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const daysInPreviousMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+            const comparisonDay = Math.min(today.getDate(), daysInPreviousMonth);
+            previousEnd = new Date(previousStart.getFullYear(), previousStart.getMonth(), comparisonDay + 1);
+        } else if (range === 'quarter') {
+            const currentQuarterStartMonth = Math.floor(today.getMonth() / 3) * 3;
+            const currentQuarterStart = new Date(today.getFullYear(), currentQuarterStartMonth, 1);
+            const elapsedDays = Math.round((tomorrow - currentQuarterStart) / 86400000);
+            previousStart = new Date(today.getFullYear(), currentQuarterStartMonth - 3, 1);
+            const previousQuarterEnd = new Date(today.getFullYear(), currentQuarterStartMonth, 1);
+            previousEnd = new Date(previousStart);
+            previousEnd.setDate(previousEnd.getDate() + elapsedDays);
+            if (previousEnd > previousQuarterEnd) previousEnd = previousQuarterEnd;
+        } else if (range === 'year') {
+            previousStart = new Date(today.getFullYear() - 1, 0, 1);
+            const elapsedDays = Math.round((tomorrow - new Date(today.getFullYear(), 0, 1)) / 86400000);
+            previousEnd = new Date(previousStart);
+            previousEnd.setDate(previousEnd.getDate() + elapsedDays);
+            const currentYearStart = new Date(today.getFullYear(), 0, 1);
+            if (previousEnd > currentYearStart) previousEnd = currentYearStart;
+        } else if (range === 'custom') {
+            const start = parseLocalDate(this.filters.startDate);
+            const customEnd = parseLocalDate(this.filters.endDate);
+            if (!start || !customEnd || customEnd < start) return [];
+            const durationDays = Math.max(1, Math.round((customEnd - start) / 86400000) + 1);
+            previousStart = new Date(start);
+            previousStart.setDate(previousStart.getDate() - durationDays);
+            previousEnd = new Date(start);
+        } else {
+            return [];
+        }
+
+        if (!previousStart || !previousEnd) return [];
+        return (this.reportsData.invoices || []).filter(invoice => {
+            const date = parseLocalDate(invoice.date || invoice.created_at);
+            return date && date >= previousStart && date < previousEnd;
+        });
+    }
+
+    calculateSummaryStats() {
+        const summarize = invoices => {
+            const totalInvoices = invoices.length;
+            const totalRevenue = invoices.reduce((sum, invoice) => sum + (Number(invoice.total) || 0), 0);
+            const totalItems = invoices.reduce((count, invoice) => count + (invoice.invoice_items?.length || 0), 0);
+            return {
+                totalRevenue,
+                totalInvoices,
+                avgInvoice: totalInvoices ? totalRevenue / totalInvoices : 0,
+                totalItems
+            };
+        };
+
+        this.reportsData.summary = summarize(this.getFilteredInvoices());
+        this.reportsData.previousSummary = summarize(this.getPreviousPeriodInvoices());
     }
     
     calculateClientData() {
-        const invoices = this.reportsData.invoices;
+        const invoices = this.getFilteredInvoices();
         const clients = {};
         
         invoices.forEach(invoice => {
@@ -477,7 +593,7 @@ class ReportsApp {
                             return new Date(year, month - 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
                         }),
                         datasets: [{
-                            label: 'Revenue ($)',
+                            label: 'Revenue (GHS)',
                             data: monthlyData.map(d => d.revenue),
                             borderColor: '#0086ca',
                             backgroundColor: 'rgba(0, 134, 202, 0.1)',
@@ -502,7 +618,7 @@ class ReportsApp {
                                 },
                                 ticks: {
                                     callback: function(value) {
-                                        return '$' + value.toLocaleString();
+                                        return 'GHS ' + value.toLocaleString();
                                     }
                                 }
                             },
@@ -584,19 +700,19 @@ class ReportsApp {
             // Total Revenue
             const revenueDisplay = document.getElementById('totalRevenueDisplay');
             if (revenueDisplay) {
-                revenueDisplay.textContent = `$${summary.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                revenueDisplay.textContent = `GHS ${summary.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
             
-            // Pending Invoices
+            // Invoice Items
             const pendingDisplay = document.getElementById('pendingCountDisplay');
             if (pendingDisplay) {
-                pendingDisplay.textContent = summary.pendingInvoices.toString();
+                pendingDisplay.textContent = (summary.totalItems || 0).toString();
             }
             
             // Average Invoice
             const avgInvoiceDisplay = document.getElementById('avgInvoiceDisplay');
             if (avgInvoiceDisplay) {
-                avgInvoiceDisplay.textContent = `$${summary.avgInvoice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                avgInvoiceDisplay.textContent = `GHS ${summary.avgInvoice.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
             
             // Total Invoices
@@ -615,26 +731,38 @@ class ReportsApp {
     
     updateTrendIndicators() {
         try {
-            // Simplified trend indicators
-            const trendElements = document.querySelectorAll('.summary-card-change');
-            
-            trendElements.forEach((element, index) => {
-                // Use random trends for demo purposes
-                const trends = [
-                    { text: '+12.5% from last period', positive: true },
-                    { text: '-3.2% from last week', positive: false },
-                    { text: '+8.1% change', positive: true },
-                    { text: '+5.3% from last period', positive: true }
-                ];
-                
-                const trend = trends[index] || { text: 'No data', positive: false };
-                
-                element.innerHTML = `<i class="fas fa-arrow-${trend.positive ? 'up' : 'down'}"></i> ${trend.text}`;
-                element.className = `summary-card-change ${trend.positive ? 'positive' : 'negative'}`;
+            const current = this.reportsData.summary || {};
+            const previous = this.reportsData.previousSummary || {};
+            const metrics = [
+                { value: Number(current.totalRevenue) || 0, previous: Number(previous.totalRevenue) || 0 },
+                { value: Number(current.totalItems) || 0, previous: Number(previous.totalItems) || 0 },
+                { value: Number(current.avgInvoice) || 0, previous: Number(previous.avgInvoice) || 0 },
+                { value: Number(current.totalInvoices) || 0, previous: Number(previous.totalInvoices) || 0 }
+            ];
+
+            document.querySelectorAll('.summary-card-change').forEach((element, index) => {
+                const metric = metrics[index];
+                if (!metric) return;
+                const { value, previous: prior } = metric;
+                element.className = 'summary-card-change';
+
+                if (prior === 0) {
+                    element.textContent = value > 0
+                        ? 'New in this period · no previous baseline'
+                        : '0% change vs previous period';
+                    if (value > 0) element.classList.add('positive');
+                    return;
+                }
+
+                const percent = ((value - prior) / prior) * 100;
+                const rounded = Math.abs(percent).toFixed(1);
+                const direction = percent > 0 ? '↑' : percent < 0 ? '↓' : '→';
+                element.textContent = `${direction} ${rounded}% vs previous period`;
+                if (percent > 0) element.classList.add('positive');
+                if (percent < 0) element.classList.add('negative');
             });
-            
         } catch (error) {
-            console.error('Error updating trend indicators:', error);
+            console.error('Error calculating report period comparisons:', error);
         }
     }
     
@@ -643,7 +771,7 @@ class ReportsApp {
             // Recent Invoices Table
             const invoicesBody = document.getElementById('recentInvoicesBody');
             if (invoicesBody) {
-                const recentInvoices = this.reportsData.invoices.slice(0, 10);
+                const recentInvoices = this.getFilteredInvoices().slice(0, 10);
                 
                 if (recentInvoices.length === 0) {
                     invoicesBody.innerHTML = `
@@ -659,10 +787,10 @@ class ReportsApp {
                             <td>${this.formatInvoiceNumber(invoice.id)}</td>
                             <td>${this.escapeHtml(invoice.customer_name || 'Unknown Client')}</td>
                             <td>${new Date(invoice.date || invoice.created_at).toISOString().split('T')[0]}</td>
-                            <td>$${(invoice.total || 0).toFixed(2)}</td>
+                            <td>GHS ${(invoice.total || 0).toFixed(2)}</td>
                             <td>
-                                <span class="status-badge status-pending">
-                                    ${this.getStatusText('pending')}
+                                <span class="status-badge status-recorded">
+                                    ${'Recorded'}
                                 </span>
                             </td>
                         </tr>
@@ -689,7 +817,7 @@ class ReportsApp {
                     clientsBody.innerHTML = clients.map(client => `
                         <tr>
                             <td>${this.escapeHtml(client.name)}</td>
-                            <td>$${client.totalSpent.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td>GHS ${client.totalSpent.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td>${client.invoiceCount}</td>
                             <td>${new Date(client.lastInvoice).toISOString().split('T')[0]}</td>
                         </tr>
@@ -720,11 +848,18 @@ class ReportsApp {
     
     updateReportContent() {
         try {
-            const reportType = this.filters.reportType;
-            
-            // You can customize what sections to show based on report type
-            // For now, all sections are visible for all report types
-            
+            const type = this.filters.reportType || 'overview';
+            const summary = document.querySelector('.report-summary');
+            const charts = document.querySelector('.charts-section');
+            const recentCard = document.getElementById('recentInvoicesTable')?.closest('.table-card');
+            const clientsCard = document.getElementById('topClientsTable')?.closest('.table-card');
+            const tables = document.querySelector('.data-tables');
+
+            if (summary) summary.style.display = 'grid';
+            if (charts) charts.style.display = type === 'invoices' || type === 'clients' ? 'none' : 'grid';
+            if (tables) tables.style.display = type === 'revenue' ? 'none' : 'grid';
+            if (recentCard) recentCard.style.display = type === 'clients' ? 'none' : 'block';
+            if (clientsCard) clientsCard.style.display = type === 'invoices' ? 'none' : 'block';
         } catch (error) {
             console.error('Error updating report content:', error);
         }
@@ -744,11 +879,12 @@ class ReportsApp {
             if (this.filters.dateRange === 'custom') {
                 const startDateInput = document.getElementById('startDate');
                 const endDateInput = document.getElementById('endDate');
-                
-                if (startDateInput.value && endDateInput.value) {
-                    this.filters.startDate = startDateInput.value;
-                    this.filters.endDate = endDateInput.value;
+                if (!startDateInput?.value || !endDateInput?.value || startDateInput.value > endDateInput.value) {
+                    this.showNotification('Choose a valid start and end date for the custom report.', 'error');
+                    return;
                 }
+                this.filters.startDate = startDateInput.value;
+                this.filters.endDate = endDateInput.value;
             }
             
             this.saveFilters();
@@ -831,29 +967,29 @@ class ReportsApp {
         }
     }
     
-    resetFilters() {
+    async resetFilters() {
         try {
             document.getElementById('dateRange').value = 'week';
             document.getElementById('reportType').value = 'overview';
             document.getElementById('chartPeriod').value = '12';
-            
+            const startDateInput = document.getElementById('startDate');
+            const endDateInput = document.getElementById('endDate');
+            if (startDateInput) startDateInput.value = '';
+            if (endDateInput) endDateInput.value = '';
+
             const customDateRange = document.getElementById('customDateRange');
             const customEndDate = document.getElementById('customEndDate');
             if (customDateRange) customDateRange.style.display = 'none';
             if (customEndDate) customEndDate.style.display = 'none';
-            
-            this.filters = {
-                dateRange: 'week',
-                reportType: 'overview',
-                startDate: null,
-                endDate: null,
-                chartPeriod: '12'
-            };
-            
+
+            this.filters = { dateRange: 'week', reportType: 'overview', startDate: null, endDate: null, chartPeriod: '12' };
             this.saveFilters();
-            
-            this.showNotification('Filters have been reset', 'info');
-            
+            await this.loadInitialData();
+            this.updateCharts();
+            this.updateSummaryCards();
+            this.updateDataTables();
+            this.updateReportContent();
+            this.showNotification('Filters reset and report refreshed', 'success');
         } catch (error) {
             console.error('Error resetting filters:', error);
             this.showNotification('Error resetting filters', 'error');
@@ -867,7 +1003,7 @@ class ReportsApp {
             
             switch(format) {
                 case 'pdf':
-                    message = 'PDF report is being prepared for download...';
+                    message = 'Opening print-ready report...';
                     icon = 'file-pdf';
                     break;
                 case 'excel':
@@ -887,13 +1023,14 @@ class ReportsApp {
             
             this.showNotification(message, 'info');
             
-            // Simulate file generation delay
-            setTimeout(() => {
-                // Create and download file
-                this.createExportFile(format);
-                
-                this.showNotification('Report exported successfully! Check your downloads.', 'success');
-            }, 2000);
+            // Start immediately from the user's click so browser downloads and the PDF print window are not blocked.
+            this.createExportFile(format);
+            this.showNotification(
+                format === 'pdf'
+                    ? 'Print-ready report opened. Choose Save as PDF in the print dialog.'
+                    : 'Report export started. Check your downloads.',
+                'success'
+            );
             
         } catch (error) {
             console.error('Error exporting report:', error);
@@ -913,7 +1050,7 @@ class ReportsApp {
                     email: this.currentUser.email
                 },
                 summary: this.reportsData.summary,
-                recentInvoices: this.reportsData.invoices.slice(0, 10),
+                recentInvoices: this.getFilteredInvoices().slice(0, 10),
                 topClients: Object.values(this.reportsData.clients)
                     .sort((a, b) => b.totalSpent - a.totalSpent)
                     .slice(0, 10)
@@ -924,18 +1061,25 @@ class ReportsApp {
             let mimeType = '';
             
             switch(format) {
-                case 'pdf':
-                    // For PDF, we would typically use a server-side generator
-                    // Here we'll create a simple HTML representation
-                    content = this.createPDFContent(exportData);
-                    filename = `vsbil-report-${Date.now()}.html`;
-                    mimeType = 'text/html';
-                    break;
+                case 'pdf': {
+                    // Open a print-ready report so the user can save it as a PDF.
+                    const printWindow = window.open('', '_blank');
+                    if (!printWindow) throw new Error('Allow pop-ups for Vsbil to export this report as PDF.');
+                    printWindow.document.open();
+                    printWindow.document.write(this.createPDFContent(exportData));
+                    printWindow.document.close();
+                    setTimeout(() => {
+                        try { printWindow.focus(); printWindow.print(); } catch (printError) {
+                            console.error('Print dialog could not be opened:', printError);
+                        }
+                    }, 350);
+                    return;
+                }
                     
                 case 'excel':
                 case 'csv':
                     content = this.createCSVContent(exportData);
-                    filename = `vsbil-report-${Date.now()}.${format}`;
+                    filename = `vsbil-report-${Date.now()}.${format === 'excel' ? 'xls' : 'csv'}`;
                     mimeType = format === 'excel' ? 'application/vnd.ms-excel' : 'text/csv';
                     break;
             }
@@ -988,7 +1132,7 @@ class ReportsApp {
                     <div class="summary-grid">
                         <div class="summary-card">
                             <h3>Total Revenue</h3>
-                            <p>$${data.summary.totalRevenue.toLocaleString()}</p>
+                            <p>GHS ${data.summary.totalRevenue.toLocaleString()}</p>
                         </div>
                         <div class="summary-card">
                             <h3>Total Invoices</h3>
@@ -996,11 +1140,11 @@ class ReportsApp {
                         </div>
                         <div class="summary-card">
                             <h3>Average Invoice</h3>
-                            <p>$${data.summary.avgInvoice.toFixed(2)}</p>
+                            <p>GHS ${data.summary.avgInvoice.toFixed(2)}</p>
                         </div>
                         <div class="summary-card">
-                            <h3>Pending Invoices</h3>
-                            <p>${data.summary.pendingInvoices}</p>
+                            <h3>Invoice Items</h3>
+                            <p>${data.summary.totalItems}</p>
                         </div>
                     </div>
                 </div>
@@ -1021,7 +1165,7 @@ class ReportsApp {
                                 <tr>
                                     <td>${this.escapeHtml(invoice.customer_name || 'Unknown')}</td>
                                     <td>${new Date(invoice.date || invoice.created_at).toLocaleDateString()}</td>
-                                    <td>$${(invoice.total || 0).toFixed(2)}</td>
+                                    <td>GHS ${(invoice.total || 0).toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -1044,7 +1188,7 @@ class ReportsApp {
                             ${data.topClients.map(client => `
                                 <tr>
                                     <td>${this.escapeHtml(client.name)}</td>
-                                    <td>$${client.totalSpent.toLocaleString()}</td>
+                                    <td>GHS ${client.totalSpent.toLocaleString()}</td>
                                     <td>${client.invoiceCount}</td>
                                 </tr>
                             `).join('')}
@@ -1074,7 +1218,7 @@ class ReportsApp {
         csv += `Total Revenue,${data.summary.totalRevenue}\n`;
         csv += `Total Invoices,${data.summary.totalInvoices}\n`;
         csv += `Average Invoice,${data.summary.avgInvoice}\n`;
-        csv += `Pending Invoices,${data.summary.pendingInvoices}\n\n`;
+        csv += `Invoice Items,${data.summary.totalItems}\n\n`;
         
         // Recent invoices
         if (data.recentInvoices.length > 0) {
