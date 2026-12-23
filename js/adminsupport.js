@@ -122,6 +122,79 @@ async function updateSupportBadge() {
   badge.setAttribute('data-count', data?.length || 0);
 }
 
+function escapeInboxText(value) {
+  return String(value ?? '');
+}
+
+async function markContactReplied(submissionId) {
+  const { error } = await supabase
+    .from('contact_submissions')
+    .update({ status: 'replied', replied_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq('id', submissionId);
+  if (error) {
+    showToast('Could not update this contact message: ' + error.message);
+    return;
+  }
+  showToast('Contact message marked as replied.');
+  await loadContactInbox();
+}
+
+async function loadContactInbox() {
+  const container = document.getElementById('contactInbox');
+  if (!container) return;
+  container.textContent = 'Loading contact messages…';
+  const { data, error } = await supabase
+    .from('contact_submissions')
+    .select('id,name,email,phone,subject,message,status,created_at,notification_sent_at,notification_error')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) {
+    container.textContent = 'Contact inbox could not be loaded. Confirm this admin account has contact-inbox access. ' + error.message;
+    return;
+  }
+  container.replaceChildren();
+  if (!data?.length) {
+    container.textContent = 'No contact messages have been submitted yet.';
+    return;
+  }
+  data.forEach(submission => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.cssText = 'padding:16px;margin:14px 0;border:1px solid #dbe5ec;border-radius:10px;background:#fff';
+    const heading = document.createElement('h4');
+    heading.textContent = submission.subject || 'Contact message';
+    const meta = document.createElement('p');
+    meta.textContent = (submission.name || 'Unknown sender') + ' · ' + (submission.email || 'No email') + (submission.phone ? ' · ' + submission.phone : '');
+    const date = document.createElement('p');
+    date.textContent = 'Received: ' + new Date(submission.created_at).toLocaleString() + ' · Status: ' + (submission.status || 'pending');
+    const message = document.createElement('p');
+    message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
+    message.textContent = submission.message || '';
+    const notification = document.createElement('p');
+    notification.textContent = submission.notification_sent_at
+      ? 'Email notification sent to the support inbox.'
+      : (submission.notification_error || 'Email notification not sent yet. Check Resend configuration.');
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px';
+    if (submission.email) {
+      const emailLink = document.createElement('a');
+      emailLink.href = 'mailto:' + submission.email + '?subject=' + encodeURIComponent('Re: ' + (submission.subject || 'Vsbil enquiry'));
+      emailLink.textContent = 'Reply by email';
+      emailLink.className = 'btn';
+      actions.appendChild(emailLink);
+    }
+    if (submission.status !== 'replied') {
+      const replied = document.createElement('button');
+      replied.type = 'button';
+      replied.textContent = 'Mark as replied';
+      replied.addEventListener('click', () => markContactReplied(submission.id));
+      actions.appendChild(replied);
+    }
+    card.append(heading, meta, date, message, notification, actions);
+    container.appendChild(card);
+  });
+}
+
 window.fetchSupportRequests = fetchSupportRequests;
 window.resolveRequest = resolveRequest;
 window.lookupUser = lookupUser;
@@ -139,6 +212,14 @@ supabase
   .subscribe();
 
 updateSupportBadge();
+document.getElementById('refreshContactInbox')?.addEventListener('click', loadContactInbox);
+loadContactInbox();
+supabase
+  .channel('admin-contact-inbox')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_submissions' }, () => loadContactInbox())
+  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'contact_submissions' }, () => loadContactInbox())
+  .subscribe();
+
 function toggleDarkMode() {
   document.body.classList.toggle('dark');
   localStorage.setItem('darkMode', document.body.classList.contains('dark') ? 'true' : 'false');
