@@ -1,4 +1,6 @@
 import { supabase } from './supabase.js';
+import { aiSupport } from './ai-support-client.js';
+import './admin-preview.js';
 
 const table = document.getElementById('userTable');
 const searchInput = document.getElementById('searchUser');
@@ -19,7 +21,7 @@ const filterButtons = {
 let allUsers = [];
 let currentFilter = 'all';
 
-searchInput.addEventListener('input', filterAndRender);
+searchInput?.addEventListener('input', filterAndRender);
 
 Object.entries(filterButtons).forEach(([key, btn]) => {
   btn?.addEventListener('click', () => {
@@ -145,13 +147,10 @@ function renderTable(users) {
   }
 }
 
-window.impersonateUser = async (uid) => {
-  const { data: user } = await supabase.from('users').select('*').eq('id', uid).single();
-  if (user) {
-    localStorage.setItem('activeUser', JSON.stringify(user));
-    alert(`Impersonating ${user.username}`);
-    window.location.href = `/user.html?uid=${user.id}`;
-  }
+window.impersonateUser = async uid => {
+  const status = await aiSupport.adminStatus().catch(() => null);
+  if (status?.is_admin !== true) return alert('Only a verified administrator can preview a user.');
+  window.openAdminUserPreview?.(uid);
 };
 
 window.viewLogs = (uid) => {
