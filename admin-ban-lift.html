@@ -76,6 +76,7 @@
         </table>
     </main>
     <script type="module">
+    import './js/admin-guard.js';
         const admin = JSON.parse(localStorage.getItem('adminUser'));
         if (!admin) location.href = 'adminlogin.html';
         
