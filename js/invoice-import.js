@@ -149,8 +149,7 @@ export function parsePdfTextLines(lines) {
     // Prefer the final quantity / unit-price / line-amount values in the
     // flattened row. Header-centre midpoint estimates can drift when a PDF
     // has a separate Unit column or right-aligned numeric cells.
-    const moneyPattern = String.raw`((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)`;
-    const trailingRow = raw.match(new RegExp("^(.+?)\\\\s+(\\\\d+(?:[.,]\\\\d+)?(?:\\\\s+[A-Za-z²³]+)?)\\\\s+" + moneyPattern + "\\\\s+" + moneyPattern + "$", "i"));
+    const trailingRow = raw.match(/^(.+?)\s+(\d+(?:[.,]\d+)?(?:\s+[A-Za-z²³]+)?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)\s+((?:GHS|GH₵|₵|USD|\$)?\s*[\d,]+(?:\.\d{1,2})?)$/i);
     if (trailingRow) {
       item = trailingRow[1].trim();
       quantity = trailingRow[2].trim();
