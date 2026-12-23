@@ -563,8 +563,36 @@ export function attachInvoiceImport(app) {
         return;
       }
       const updated = data.invoice || {};
-      if (!updated.customer_name || !Array.isArray(updated.items) || !updated.items.length) {
+      if (!updated.customer_name || !Array.isArray(updated.items)) {
         throw new Error("AI returned incomplete invoice details. Your current form has not been changed.");
+      }
+      // For add-item requests, tolerate providers that return only the new
+      // rows instead of the full invoice. Keep every existing row and append
+      // only genuinely new rows; other edit types remain full replacements.
+      const isAddRequest = /\b(add|include|insert|append|also put|new item|another item)\b/i.test(instructions);
+      if (isAddRequest) {
+        const signature = item => [
+          String(item.item || "").trim().toLowerCase().replace(/\s+/g, " "),
+          Number(item.qty || 0),
+          String(item.qty_unit || "").trim().toLowerCase(),
+          Number(item.price || 0),
+          Number(item.meter || 1)
+        ].join("|");
+        const existing = currentInvoice.items.slice();
+        const seen = new Set(existing.map(signature));
+        const additions = updated.items.filter(item => {
+          const key = signature(item);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        updated.items = [...existing, ...additions];
+        if (!additions.length) {
+          throw new Error("AI did not return a new item. Please include the item description, quantity and unit price in your instruction.");
+        }
+      }
+      if (!updated.items.length) {
+        throw new Error("AI returned no invoice items. Your current form has not been changed.");
       }
       invoiceBeforeLastAIEdit = currentInvoice;
       applyAIInvoiceToForm(updated);
