@@ -1,0 +1,20 @@
+/* Admin account access page */
+body:has(.auth-box) {
+  min-height:100dvh;
+  padding:24px;
+  background:radial-gradient(circle at 15% 10%,rgba(255,255,255,.22),transparent 30%),linear-gradient(135deg,#064f7b,#087fbd 58%,#0d91c5);
+  color:#14283d;
+}
+body:has(.auth-box) .auth-box {
+  max-width:500px;
+  padding:clamp(24px,5vw,42px);
+  border:1px solid rgba(255,255,255,.65);
+  border-radius:20px;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 28px 80px rgba(3,35,57,.24);
+}
+body:has(.auth-box) .auth-box h1,
+body:has(.auth-box) .auth-box h2 { color:#14344c; letter-spacing:-.03em; }
+body:has(.auth-box) .auth-box input,
+body:has(.auth-box) .auth-box select { width:100%; min-height:46px; border:1px solid #d6e2eb; border-radius:10px; padding:10px 12px; }
+body:has(.auth-box) .auth-box button { min-height:44px; border-radius:10px; font-weight:700; }
