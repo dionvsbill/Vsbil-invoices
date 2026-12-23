@@ -40,7 +40,12 @@ export const aiSupport = {
   },
 
   async requestHuman(conversationId) {
-    return invoke('request_human', { conversation_id: conversationId });
+    const result = await invoke('request_human', { conversation_id: conversationId });
+    const { error } = await supabase.functions.invoke('support-notification', {
+      body: { type: 'human_chat_requested', conversation_id: conversationId }
+    });
+    if (error) console.warn('Human handoff saved, but admin notification failed:', error);
+    return result;
   },
 
   async switchToAI(conversationId) {
