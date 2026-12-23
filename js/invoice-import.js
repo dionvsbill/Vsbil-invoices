@@ -631,8 +631,13 @@ export function attachInvoiceImport(app) {
       // For add-item requests, tolerate providers that return only the new
       // rows instead of the full invoice. Keep every existing row and append
       // only genuinely new rows; other edit types remain full replacements.
-      const isAddRequest = /\b(add|include|insert|append|also put|new item|another item)\b/i.test(instructions);
-      if (isAddRequest) {
+      const hasAddIntent = /\b(add|include|insert|append|also put|new item|another item)\b/i.test(instructions);
+      const hasOtherEditIntent = /\b(change|update|modify|rename|replace|correct|adjust|set|remove|delete|reduce|increase|change the|edit)\b/i.test(instructions);
+      // Preserve the existing rows only for add-only instructions. For mixed
+      // instructions, the AI's complete invoice is applied so edits and new
+      // rows can be committed together in one pass.
+      const isAddOnlyRequest = hasAddIntent && !hasOtherEditIntent;
+      if (isAddOnlyRequest) {
         const signature = item => [
           String(item.item || "").trim().toLowerCase().replace(/\s+/g, " "),
           Number(item.qty || 0),
