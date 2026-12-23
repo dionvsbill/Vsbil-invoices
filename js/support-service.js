@@ -47,136 +47,94 @@ class SupportService {
     // ====================
 
     async getKBCategories() {
-        try {
-            const { data, error } = await supabase
-                .from('knowledge_base_categories')
-                .select('*')
-                .eq('is_active', true)
-                .order('sort_order', { ascending: true });
-
-            if (error) throw error;
-
-            // Get article counts for each category
-            const categoriesWithCounts = await Promise.all(
-                data.map(async (category) => {
-                    const { count } = await supabase
-                        .from('knowledge_base_articles')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('category_id', category.id)
-                        .eq('status', 'published');
-
-                    return {
-                        ...category,
-                        article_count: count || 0
-                    };
-                })
-            );
-
-            return categoriesWithCounts;
-        } catch (error) {
-            console.error('Error fetching KB categories:', error);
-            throw error;
-        }
+        const { data: categories, error } = await supabase
+            .from('help_categories')
+            .select('*')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true });
+        if (error) throw error;
+        const { data: articles, error: articleError } = await supabase
+            .from('help_articles')
+            .select('category')
+            .eq('is_published', true);
+        if (articleError) throw articleError;
+        return (categories || []).map(category => ({
+            ...category,
+            article_count: (articles || []).filter(article =>
+                String(article.category || '').toLowerCase() === String(category.name || '').toLowerCase()
+            ).length
+        }));
     }
 
     async getKBArticles(categoryId = null, search = '', limit = 20) {
         try {
-            let query = supabase
-                .from('knowledge_base_articles')
-                .select(`
-                    *,
-                    category:knowledge_base_categories(name, icon),
-                    author:users(full_name)
-                `)
-                .eq('status', 'published')
-                .order('created_at', { ascending: false })
-                .limit(limit);
-
+            let categoryName = null;
             if (categoryId) {
-                query = query.eq('category_id', categoryId);
+                const { data: category, error: categoryError } = await supabase
+                    .from('help_categories')
+                    .select('name')
+                    .eq('id', categoryId)
+                    .maybeSingle();
+                if (categoryError) throw categoryError;
+                if (!category) return [];
+                categoryName = category.name;
             }
-
-            if (search) {
-                query = query.or(`title.ilike.%${search}%,content.ilike.%${search}%,excerpt.ilike.%${search}%`);
-            }
-
+            let query = supabase
+                .from('help_articles')
+                .select('*')
+                .eq('is_published', true)
+                .order('created_at', { ascending: false })
+                .limit(100);
+            if (categoryName) query = query.ilike('category', categoryName);
             const { data, error } = await query;
-
             if (error) throw error;
-            return data || [];
+            const term = String(search || '').trim().toLowerCase();
+            return (data || []).filter(article => !term ||
+                String(article.title || '').toLowerCase().includes(term) ||
+                String(article.content || '').toLowerCase().includes(term)
+            ).slice(0, limit);
         } catch (error) {
-            console.error('Error fetching KB articles:', error);
+            console.error('Error fetching Help Center articles:', error);
             throw error;
         }
     }
 
     async getKBArticle(articleId) {
-        try {
-            const { data, error } = await supabase
-                .from('knowledge_base_articles')
-                .select(`
-                    *,
-                    category:knowledge_base_categories(name),
-                    author:users(full_name)
-                `)
-                .eq('id', articleId)
-                .eq('status', 'published')
-                .single();
-
-            if (error) throw error;
-            return data;
-        } catch (error) {
-            console.error('Error fetching KB article:', error);
-            throw error;
-        }
+        const { data, error } = await supabase
+            .from('help_articles')
+            .select('*')
+            .eq('id', articleId)
+            .eq('is_published', true)
+            .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error('This Help Center article is no longer available.');
+        return data;
     }
 
     async incrementArticleViews(articleId) {
-        try {
-            const { error } = await supabase.rpc('increment_article_views', {
-                article_id: articleId
-            });
-
-            if (error) throw error;
-        } catch (error) {
-            console.error('Error incrementing article views:', error);
-            throw error;
+        const { error } = await supabase.from('help_article_views').insert({
+            article_id: articleId,
+            user_id: this.uid || null
+        });
+        if (error) {
+            console.warn('Could not record Help Center article view:', error);
         }
     }
 
     async rateKBArticle(articleId, helpful) {
-        try {
-            const { error } = await supabase.rpc(
-                helpful ? 'increment_helpful_votes' : 'increment_unhelpful_votes',
-                { article_id: articleId }
-            );
-
-            if (error) throw error;
-            return true;
-        } catch (error) {
-            console.error('Error rating article:', error);
-            throw error;
-        }
+        if (!this.uid) throw new Error('Please sign in to rate this article.');
+        const { error } = await supabase.from('help_article_feedback').upsert({
+            article_id: articleId,
+            user_id: this.uid,
+            helpful: !!helpful,
+            created_at: new Date().toISOString()
+        }, { onConflict: 'article_id,user_id' });
+        if (error) throw error;
+        return true;
     }
 
     async searchKnowledgeBase(query) {
-        try {
-            const { data, error } = await supabase
-                .from('knowledge_base_articles')
-                .select(`
-                    *,
-                    category:knowledge_base_categories(name)
-                `)
-                .textSearch('search_vector', query)
-                .eq('status', 'published')
-                .limit(20);
-
-            if (error) throw error;
-            return data || [];
-        } catch (error) {
-            console.error('Error searching knowledge base:', error);
-            throw error;
-        }
+        return this.getKBArticles(null, query, 20);
     }
 
     // ====================
@@ -186,100 +144,26 @@ class SupportService {
     async getFAQ() {
         try {
             const { data, error } = await supabase
-                .from('faq_articles')
-                .select('*')
+                .from('help_faqs')
+                .select('id,question,answer,category,sort_order')
                 .eq('is_active', true)
                 .order('sort_order', { ascending: true });
-
             if (error) throw error;
-
-            // If no FAQ in database, return default FAQ
-            if (!data || data.length === 0) {
-                return this.getDefaultFAQ();
-            }
-
-            return data;
+            return data?.length ? data : this.getDefaultFAQ();
         } catch (error) {
-            console.error('Error fetching FAQ:', error);
+            console.error('Error fetching Help Center FAQ:', error);
             return this.getDefaultFAQ();
         }
     }
 
     getDefaultFAQ() {
         return [
-            {
-                question: "How do I create my first invoice?",
-                answer: `Creating your first invoice is easy:
-                <ol>
-                    <li>Log in to your Vsbil account</li>
-                    <li>Click on "Create Invoice" in the dashboard</li>
-                    <li>Fill in client details (name, email, address)</li>
-                    <li>Add items or services with descriptions and prices</li>
-                    <li>Set payment terms and due date</li>
-                    <li>Preview and send the invoice</li>
-                </ol>
-                <p><strong>Tip:</strong> Save client information for faster invoicing next time.</p>`
-            },
-            {
-                question: "How do I add my company logo and branding?",
-                answer: `To customize your invoices with your branding:
-                <ul>
-                    <li>Go to Settings → Company Profile</li>
-                    <li>Upload your company logo (PNG, JPG, or SVG)</li>
-                    <li>Set your company colors and fonts</li>
-                    <li>Add your business address and contact information</li>
-                    <li>Save changes - all future invoices will use your branding</li>
-                </ul>
-                <p><strong>Note:</strong> Logo should be at least 200x200 pixels for best quality.</p>`
-            },
-            {
-                question: "How do subscription plans work?",
-                answer: `Vsbil offers several subscription plans:
-                <ul>
-                    <li><strong>Free:</strong> Up to 10 invoices/month, basic features</li>
-                    <li><strong>Pro ($9.99/month):</strong> Unlimited invoices, advanced reporting</li>
-                    <li><strong>Business ($24.99/month):</strong> Team collaboration, custom branding</li>
-                    <li><strong>Enterprise (Custom):</strong> API access, dedicated support</li>
-                </ul>
-                <p>All plans include automatic backups and secure data storage. You can upgrade, downgrade, or cancel anytime.</p>`
-            },
-            {
-                question: "How do I update my payment method?",
-                answer: `To update your payment information:
-                <ol>
-                    <li>Click on your profile picture → Billing</li>
-                    <li>Select "Payment Methods"</li>
-                    <li>Click "Add New Payment Method"</li>
-                    <li>Enter your card details or connect PayPal</li>
-                    <li>Set as default payment method if desired</li>
-                    <li>Remove old payment methods if needed</li>
-                </ol>
-                <p><strong>Security:</strong> We use encrypted payment processing and never store full card numbers.</p>`
-            },
-            {
-                question: "I can't log in to my account. What should I do?",
-                answer: `If you're having trouble logging in:
-                <ul>
-                    <li><strong>Reset Password:</strong> Click "Forgot Password" on login page</li>
-                    <li><strong>Check Email:</strong> Verify you're using the correct email address</li>
-                    <li><strong>Clear Cache:</strong> Clear browser cache and cookies</li>
-                    <li><strong>Try Another Browser:</strong> Sometimes browser extensions cause issues</li>
-                    <li><strong>Check Internet:</strong> Ensure you have stable internet connection</li>
-                </ul>
-                <p>If problems persist, contact support with your email address.</p>`
-            },
-            {
-                question: "My invoices aren't sending to clients. How do I fix this?",
-                answer: `If invoices aren't reaching your clients:
-                <ol>
-                    <li>Check the client's email address for typos</li>
-                    <li>Look in your "Sent" folder to confirm delivery</li>
-                    <li>Check your client's spam/junk folder</li>
-                    <li>Verify your email sending limits haven't been reached</li>
-                    <li>Try sending a test invoice to your own email</li>
-                </ol>
-                <p><strong>Pro Tip:</strong> Enable delivery receipts in Settings → Notifications.</p>`
-            }
+            { question: 'How do I create an invoice?', answer: 'Open New Invoice, choose Create Manually, enter the customer details, add your items, review the totals and save.' },
+            { question: 'Can I import an item list?', answer: 'Yes. Choose Import CSV or Import PDF, or paste a multi-line item list into the bulk-paste field in the manual invoice form. Review every row before saving.' },
+            { question: 'Why is my invoice not saving?', answer: 'Check that you are signed in, online, have entered a customer name and at least one item, and that all quantities and prices are valid. Read the error shown by the form.' },
+            { question: 'How do I add my business logo?', answer: 'Open your profile or branding settings, upload your logo and save. Preview an invoice to confirm the result.' },
+            { question: 'Where can I find reports?', answer: 'Open Reports from your dashboard navigation and choose the reporting period you want to review.' },
+            { question: 'How do I reach a human support person?', answer: 'Open Support, start a chat and request a human teammate, or create a support ticket you can follow.' }
         ];
     }
 
