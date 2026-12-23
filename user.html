@@ -738,18 +738,22 @@
         /* Modals */
         .modal {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
+            min-height: 100%;
+            height: 100dvh;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.62);
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            z-index: 2147483000;
+            isolation: isolate;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             opacity: 0;
             visibility: hidden;
-            transition: var(--transition);
+            transition: opacity 0.18s ease, visibility 0.18s ease;
         }
         
         .modal.show {
@@ -761,11 +765,30 @@
             background: white;
             border-radius: var(--radius-md);
             max-width: 800px;
-            width: 90%;
-            max-height: 90vh;
+            width: min(800px, 100%);
+            max-height: calc(100dvh - 32px);
             overflow-y: auto;
+            overscroll-behavior: contain;
+            position: relative;
+            z-index: 1;
             box-shadow: var(--shadow-lg);
             animation: modalSlideUp 0.3s ease;
+        }
+
+        #invoiceFormSection .modal-content {
+            max-width: 900px;
+            max-height: calc(100dvh - 24px);
+        }
+
+        #invoiceFormSection .modal-body {
+            overflow-x: auto;
+        }
+
+        @media (max-width: 640px) {
+            .modal { padding: 8px; align-items: flex-start; }
+            .modal-content { width: 100%; max-height: calc(100dvh - 16px); border-radius: 12px; }
+            #invoiceFormSection .modal-content { max-height: calc(100dvh - 16px); }
+            #invoiceFormSection .items-table { min-width: 620px; }
         }
         
         .modal-header {
