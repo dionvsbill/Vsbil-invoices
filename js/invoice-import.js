@@ -384,7 +384,7 @@ export function attachInvoiceImport(app) {
       if (aiComposer) aiComposer.classList.add("hidden");
       if (aiInstructions) aiInstructions.value = "";
       const provider = data.provider_used?.provider ? " via " + data.provider_used.provider : "";
-      const remaining = Number.isFinite(Number(data.remaining)) ? " · " + data.remaining + " free AI requests left today" : "";
+      const remaining = data.unlimited ? " · Unlimited superadmin access" : (Number.isFinite(data.remaining) ? " · " + data.remaining + " free AI requests left today" : "");
       app.showToast("AI prepared your invoice" + provider + ". Check every detail and total before saving." + remaining, "success");
       playAIStatusTone(true);
     } catch (error) {
