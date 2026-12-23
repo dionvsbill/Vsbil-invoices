@@ -140,7 +140,10 @@ class SharedInvoice {
     }
     
     async loadUser() {
-        if (!this.uid) return;
+        if (!this.uid) {
+            this.showError('User ID is missing from this shared invoice link.');
+            return;
+        }
         
         const { data: user, error: userError } = await supabase
             .from('users')
