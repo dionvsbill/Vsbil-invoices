@@ -134,6 +134,7 @@ export function parsePdfTextLines(lines) {
   const coordinatesIncreaseDownward = positionedLines.length > 1 &&
     positionedLines[0].y < positionedLines[positionedLines.length - 1].y;
   let inTable = Boolean(header);
+  let pendingDescription = "";
   for (const line of lines) {
     const raw = clean(line.text);
     if (!raw) continue;
@@ -145,13 +146,24 @@ export function parsePdfTextLines(lines) {
     }
 
     let item = "", quantity = "", price = "", amount = "";
-    if (line.columns) {
+    // Prefer the final quantity / unit-price / line-amount values in the
+    // flattened row. Header-centre midpoint estimates can drift when a PDF
+    // has a separate Unit column or right-aligned numeric cells.
+    const moneyPattern = String.raw`((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)`;
+    const trailingRow = raw.match(new RegExp("^(.+?)\\\\s+(\\\\d+(?:[.,]\\\\d+)?(?:\\\\s+[A-Za-z²³]+)?)\\\\s+" + moneyPattern + "\\\\s+" + moneyPattern + "$", "i"));
+    if (trailingRow) {
+      item = trailingRow[1].trim();
+      quantity = trailingRow[2].trim();
+      price = trailingRow[3].trim();
+      amount = trailingRow[4].trim();
+    }
+    if (!trailingRow && line.columns) {
       item = clean(line.columns.item);
       quantity = clean(line.columns.qty);
       price = clean(line.columns.price);
       amount = clean(line.columns.amount);
     }
-    if (bounds && Array.isArray(line.items)) {
+    if (!trailingRow && bounds && Array.isArray(line.items)) {
       const columns = { item: [], qty: [], price: [], amount: [] };
       for (const entry of line.items) {
         const value = clean(entry.str);
@@ -183,7 +195,17 @@ export function parsePdfTextLines(lines) {
         amount = missingQtyMatch[3].trim();
       }
     }
-    if (!item || !price || isSummary(item)) continue;
+    if (!item || !price) {
+      if (item && !quantity && !price && !isSummary(item)) {
+        pendingDescription = [pendingDescription, item].filter(Boolean).join(" ").trim();
+      }
+      continue;
+    }
+    if (pendingDescription) {
+      item = (pendingDescription + " " + item).trim();
+      pendingDescription = "";
+    }
+    if (isSummary(item)) { pendingDescription = ""; continue; }
     if (/^(?:invoice|date|customer|client|bill\\s*to|ship\\s*to|phone|email|address|description|item|quantity|qty|unit\\s*price|price|rate|amount)$/i.test(item)) continue;
     const unitPrice = parseMoney(price);
     if (!Number.isFinite(unitPrice)) continue;
