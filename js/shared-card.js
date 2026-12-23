@@ -3,7 +3,7 @@ import { supabase } from './supabase.js';
 const params = new URLSearchParams(location.search);
 const invoiceId = params.get('id');
 
-const activeUser = JSON.parse(localStorage.getItem('activeUser'));
+const activeUser = (() => { try { return JSON.parse(localStorage.getItem('activeUser') || 'null'); } catch (_) { return null; } })();
 const uid = params.get('uid') || activeUser?.id;
 
 // 🔧 Hex to RGB utility
@@ -107,7 +107,7 @@ class SharedInvoice {
         this.params = new URLSearchParams(location.search);
         this.invoiceId = this.params.get('id');
         this.uid = this.params.get('uid') || activeUser?.id;
-        this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
+        this.activeUser = activeUser;
         this.currentUser = null;
         this.invoice = null;
         this.showcaseItems = [];
@@ -212,8 +212,7 @@ class SharedInvoice {
         const { data: items, error: itemsError } = await supabase
             .from('invoice_items')
             .select('*')
-            .eq('invoice_id', this.invoiceId)
-            .order('created_at', { ascending: true });
+            .eq('invoice_id', this.invoiceId);
         if (itemsError) throw itemsError;
         this.invoice.items = items || [];
     }
