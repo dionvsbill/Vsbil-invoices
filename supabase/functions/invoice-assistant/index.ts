@@ -440,7 +440,6 @@ Deno.serve(async (req: Request) => {
     if (!adminDb) return json({ error: "AI usage controls are not configured. Please contact support." }, 503);
     const operation = body.mode === "review" ? "review" : body.mode === "edit" ? "edit" : "generate";
     const { data: quotaRows, error: quotaError } = await adminDb
-      .schema("vsbil_invoice_private")
       .rpc("consume_ai_request", {
         p_user_id: authData.user.id,
         p_operation: operation,
