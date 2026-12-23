@@ -449,57 +449,29 @@ class SharedInvoice {
                 </div>
                 
                 <div class="preview-table-section" style="margin-bottom: 2rem; position: relative;">
-                    <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 2; color: #172b3a; background: rgba(255,255,255,.96); opacity: 1;">
+                    <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 2; color: #172b3a !important; background: #ffffff !important; opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important;">
                         <thead>
-                            <tr style="background: var(--accent-color);">
-                                <th style="padding: 1rem; text-align: left;">Description</th>
-                                <th style="padding: 1rem; text-align: center;">Qty</th>
-                                ${hasMeter ? '<th style="padding: 1rem; text-align: center;">M²</th>' : ''}
-                                <th style="padding: 1rem; text-align: right;">Unit Price</th>
-                                <th style="padding: 1rem; text-align: right;">Amount</th>
+                            <tr style="background: #e8f1f7 !important; color: #172b3a !important; opacity: 1 !important;">
+                                <th style="padding: 1rem; text-align: left; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Description</th>
+                                <th style="padding: 1rem; text-align: center; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Qty</th>
+                                ${hasMeter ? '<th style="padding: 1rem; text-align: center; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">M²</th>' : ''}
+                                <th style="padding: 1rem; text-align: right; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Unit Price</th>
+                                <th style="padding: 1rem; text-align: right; background:#e8f1f7 !important; color:#172b3a !important; opacity:1 !important;">Amount</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${totals.items.map((item, index) => `
-                                <tr style="border-bottom: 1px solid var(--border-color);">
-                                    <td style="padding: 1rem;">${item.item || 'Item'}</td>
-                                    <td style="padding: 1rem; text-align: center;">${item.qty || 0}${item.qty_unit ? ' ' + item.qty_unit : ''}</td>
-                                    ${hasMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
-                                    <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
-                                    <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${totals.items[index].amount.toFixed(2)}</td>
+                                <tr style="border-bottom: 1px solid #d5dde5 !important; background:#fff !important; color:#172b3a !important; opacity:1 !important;">
+                                    <td style="padding: 1rem; color:#172b3a !important; background:#fff !important; opacity:1 !important;">${item.item || 'Item'}</td>
+                                    <td style="padding: 1rem; text-align: center; color:#172b3a !important; background:#fff !important; opacity:1 !important;">${item.qty || 0}${item.qty_unit ? ' ' + item.qty_unit : ''}</td>
+                                    ${hasMeter ? `<td style="padding: 1rem; text-align: center; color:#172b3a !important; background:#fff !important; opacity:1 !important;">${item.meter || 1}</td>` : ''}
+                                    <td style="padding: 1rem; text-align: right; color:#172b3a !important; background:#fff !important; opacity:1 !important;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 700; color:#172b3a !important; background:#fff !important; opacity:1 !important;">GHS ${totals.items[index].amount.toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
                     
-                    <!-- Watermark/Background Image with opacity -->
-                    <div style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        background-image: url('${logoUrl}');
-                        background-repeat: no-repeat;
-                        background-position: center center;
-                        background-size: 200px;
-                        opacity: 0.12;
-                        filter: blur(0.8px);
-                        z-index: 0;
-                        pointer-events: none;
-                    "></div>
-                    
-                    <!-- Optional: Add a semi-transparent overlay for better readability -->
-                    <div style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        background: rgba(255, 255, 255, 0.08);
-                        z-index: 0;
-                        pointer-events: none;
-                    "></div>
                 </div>
                 
                 <div class="preview-summary-section">
@@ -965,7 +937,7 @@ class SharedInvoice {
             });
 
             sandbox = document.createElement('div');
-            sandbox.style.cssText = 'position:fixed;left:0;top:0;width:840px;height:auto;max-height:none;overflow:visible;pointer-events:none;z-index:-1;background:#fff';
+            sandbox.style.cssText = 'position:fixed;left:-10000px;top:0;width:840px;height:auto;max-height:none;overflow:visible;pointer-events:none;z-index:2147483000;background:#fff;opacity:1;visibility:visible;contain:layout style';
             sandbox.appendChild(invoiceElement);
             document.body.appendChild(sandbox);
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
