@@ -187,6 +187,19 @@ export function parsePdfTextLines(lines) {
     if (/^(?:invoice|date|customer|client|bill\\s*to|ship\\s*to|phone|email|address|description|item|quantity|qty|unit\\s*price|price|rate|amount)$/i.test(item)) continue;
     const unitPrice = parseMoney(price);
     if (!Number.isFinite(unitPrice)) continue;
+    // OCR can mistake a measurement at the end of a description (for
+    // example "Nails 3 inches") for the quantity column. When that supposed
+    // quantity does not reconcile with the printed line amount, keep it with
+    // the description and infer the actual quantity from amount / unit price.
+    if (quantity && amount && /[A-Za-z²³]/.test(quantity)) {
+      const candidate = parseQuantity(quantity);
+      const lineAmount = parseMoney(amount);
+      const expected = candidate.qty * unitPrice;
+      if (lineAmount > 0 && Math.abs(expected - lineAmount) > Math.max(0.02, lineAmount * 0.002)) {
+        item = (item + " " + quantity).trim();
+        quantity = "";
+      }
+    }
     let qty = quantity ? parseQuantity(quantity) : null;
     if ((!qty || !Number.isFinite(qty.qty) || qty.qty <= 0) && amount && unitPrice > 0) {
       const lineAmount = parseMoney(amount);
