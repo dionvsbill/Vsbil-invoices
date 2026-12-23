@@ -384,7 +384,9 @@ export function attachInvoiceImport(app) {
       revealModal("invoiceFormSection");
       if (aiComposer) aiComposer.classList.add("hidden");
       if (aiInstructions) aiInstructions.value = "";
-      const provider = data.provider_used?.provider ? " via " + data.provider_used.provider : "";
+      const provider = data.provider_used?.provider
+        ? " via " + data.provider_used.provider + (data.provider_used.model ? " (" + data.provider_used.model + ")" : "")
+        : "";
       const remaining = data.unlimited ? " · Unlimited superadmin access" : (Number.isFinite(data.remaining) ? " · " + data.remaining + " free AI requests left today" : "");
       app.showToast("AI prepared your invoice" + provider + ". Check every detail and total before saving." + remaining, "success");
       playAIStatusTone(true);
@@ -540,7 +542,9 @@ export function attachInvoiceImport(app) {
       invoiceBeforeLastAIEdit = currentInvoice;
       applyAIInvoiceToForm(updated);
       if (undoEditButton) undoEditButton.hidden = false;
-      const provider = data.provider_used?.provider ? " via " + data.provider_used.provider : "";
+      const provider = data.provider_used?.provider
+        ? " via " + data.provider_used.provider + (data.provider_used.model ? " (" + data.provider_used.model + ")" : "")
+        : "";
       const remaining = Number.isFinite(Number(data.remaining)) ? " · " + data.remaining + " free AI requests left today" : "";
       if (editStatus) editStatus.textContent = "Updated" + provider + ". Review every field, then save the invoice.";
       app.showToast("AI updated the open invoice" + provider + ". Review before saving." + remaining, "success");
