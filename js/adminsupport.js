@@ -223,12 +223,14 @@ supabase
 function toggleDarkMode() {
   document.body.classList.toggle('dark');
   localStorage.setItem('darkMode', document.body.classList.contains('dark') ? 'true' : 'false');
-  document.getElementById('themeToggle').textContent = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) themeToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
 }
 
 if (localStorage.getItem('darkMode') === 'true') {
   document.body.classList.add('dark');
-  document.getElementById('themeToggle').textContent = '☀️ Light Mode';
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) themeToggle.textContent = '☀️ Light Mode';
 }
 
 const searchInput = document.getElementById('supportSearch');
