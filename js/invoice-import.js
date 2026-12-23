@@ -217,8 +217,9 @@ export function parsePdfTextLines(lines) {
       }
     }
     if (!item || !price) {
-      if (item && !quantity && !price && !isSummary(item)) {
-        pendingDescription = [pendingDescription, item].filter(Boolean).join(" ").trim();
+      const continuation = item || (!price && !/\\d+[.,]\\d{2}/.test(raw) ? raw : "");
+      if (continuation && !quantity && !price && !isSummary(continuation) && !/^(?:invoice|date|customer|client|item|description|qty|quantity|unit|price|amount)$/i.test(continuation)) {
+        pendingDescription = [pendingDescription, continuation].filter(Boolean).join(" ").trim();
       }
       continue;
     }
