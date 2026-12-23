@@ -2226,17 +2226,65 @@
             }
             
             async startTutorial(tutorialId) {
+                const tutorial = this.helpData.tutorials.find(item => String(item.id) === String(tutorialId));
+                if (!tutorial) {
+                    this.showNotification('This tutorial is not available yet.', 'error');
+                    return;
+                }
                 if (!this.isPremium) {
                     this.openPremiumModal();
                     return;
                 }
-                
-                this.showNotification('Starting interactive tutorial...', 'info');
-                
-                const tutorial = this.helpData.tutorials.find(t => t.id === tutorialId);
-                if (tutorial) {
-                    this.showNotification(`Starting: ${tutorial.title}`, 'success');
-                }
+
+                const steps = Array.isArray(tutorial.steps) ? tutorial.steps : [];
+                const progressKey = 'vsbil_tutorial_progress_' + tutorial.id;
+                const completed = JSON.parse(localStorage.getItem(progressKey) || '[]');
+                const modal = document.createElement('div');
+                modal.className = 'modal-overlay active';
+                modal.style.zIndex = '2147483000';
+                modal.innerHTML = `
+                    <div class="modal-content" style="max-width:760px;max-height:88vh;overflow:auto">
+                        <div class="modal-header">
+                            <h2>${this.escapeHtml(tutorial.title)}</h2>
+                            <button class="modal-close" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>${this.escapeHtml(tutorial.description || '')}</p>
+                            <div style="display:flex;justify-content:space-between;gap:12px;margin:16px 0;font-size:.9rem">
+                                <span>${steps.length} guided steps</span>
+                                <strong id="tutorialProgressCount">${completed.length} / ${steps.length} completed</strong>
+                            </div>
+                            <div style="height:8px;background:#e5e7eb;border-radius:20px;overflow:hidden"><div id="tutorialProgressBar" style="height:100%;width:${steps.length ? completed.length / steps.length * 100 : 0}%;background:var(--primary-color)"></div></div>
+                            <ol style="padding-left:24px;margin-top:20px">
+                                ${steps.map((step,index) => `
+                                    <li style="padding:10px 0">
+                                        <label style="display:flex;gap:10px;align-items:flex-start">
+                                            <input type="checkbox" data-tutorial-step="${index}" ${completed.includes(index) ? 'checked' : ''}>
+                                            <span>${this.escapeHtml(step)}</span>
+                                        </label>
+                                    </li>
+                                `).join('')}
+                            </ol>
+                            <button type="button" class="tutorial-btn primary" id="finishTutorialBtn" style="margin-top:14px">Finish tutorial</button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+                const close = () => modal.remove();
+                modal.querySelector('.modal-close').addEventListener('click', close);
+                modal.addEventListener('click', event => { if (event.target === modal) close(); });
+                const updateProgress = () => {
+                    const checked = [...modal.querySelectorAll('[data-tutorial-step]:checked')].map(input => Number(input.dataset.tutorialStep));
+                    localStorage.setItem(progressKey, JSON.stringify(checked));
+                    modal.querySelector('#tutorialProgressCount').textContent = checked.length + ' / ' + steps.length + ' completed';
+                    modal.querySelector('#tutorialProgressBar').style.width = (steps.length ? checked.length / steps.length * 100 : 0) + '%';
+                };
+                modal.querySelectorAll('[data-tutorial-step]').forEach(input => input.addEventListener('change', updateProgress));
+                modal.querySelector('#finishTutorialBtn').addEventListener('click', () => {
+                    updateProgress();
+                    const count = JSON.parse(localStorage.getItem(progressKey) || '[]').length;
+                    this.showNotification(count === steps.length ? 'Tutorial completed. Great work!' : 'Your tutorial progress has been saved on this device.', 'success');
+                    close();
+                });
             }
             
             toggleFAQ(faqId) {
@@ -2253,7 +2301,7 @@
             }
             
             contactEmail() {
-                window.location.href = `mailto:support@vsbil.com?subject=Help Request - User: ${this.uid}`;
+                window.location.href = './contact.html?subject=Technical%20Support';
             }
             
             async startLiveChat() {
@@ -2324,7 +2372,6 @@
                             <div>Reading time: ${this.currentArticle.read_time} minutes</div>
                             <hr>
                             ${this.formatArticleContent(this.currentArticle.content)}
-                            <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>
                 `;
@@ -2373,10 +2420,34 @@
                 }
             }
             
-            viewCategory(categoryId) {
-                const category = this.helpData.categories.find(c => c.id === categoryId);
-                if (category) {
-                    this.showNotification(`Viewing category: ${category.name}`, 'info');
+            async viewCategory(categoryId) {
+                const category = this.helpData.categories.find(item => String(item.id) === String(categoryId));
+                if (!category) return;
+                const container = document.getElementById('featuredArticlesGrid');
+                const heading = document.querySelector('#featured-articles .section-header h2');
+                if (heading) heading.textContent = category.name + ' Articles';
+                if (container) container.innerHTML = '<p>Loading articles…</p>';
+                try {
+                    const { data, error } = await supabase.from('help_articles').select('*').eq('is_published', true).ilike('category', category.name).order('created_at', { ascending: false }).limit(30);
+                    if (error) throw error;
+                    const articles = data || [];
+                    if (!articles.length) {
+                        if (container) container.innerHTML = '<p>No published articles are available in this category yet.</p>';
+                        return;
+                    }
+                    if (container) container.innerHTML = articles.map(article => `
+                        <article class="article-card" onclick="helpCenter.openArticle('${article.id}')">
+                            <div class="article-content">
+                                <div class="article-meta"><span class="article-category">${this.escapeHtml(article.category)}</span><span>${article.read_time || 1} min read</span></div>
+                                <h3>${this.escapeHtml(article.title)}</h3>
+                                <p>${this.escapeHtml((article.content || '').replace(/[#*\n]/g,' ').slice(0,150))}…</p>
+                                <a class="article-link" href="#" onclick="event.preventDefault();event.stopPropagation();helpCenter.openArticle('${article.id}')">Read Article <i class="fas fa-arrow-right"></i></a>
+                            </div>
+                        </article>`).join('');
+                    document.getElementById('featured-articles')?.scrollIntoView({ behavior: 'smooth' });
+                } catch (error) {
+                    console.error('Category article load failed:', error);
+                    if (container) container.innerHTML = '<p>Could not load this category. Please try again.</p>';
                 }
             }
             
@@ -2656,6 +2727,17 @@
         document.addEventListener('DOMContentLoaded', () => {
             helpCenter = new VsbilHelpCenter();
             window.helpCenter = helpCenter;
+            // Inline controls in this legacy page execute from HTML attributes;
+            // explicitly expose their module-scoped handlers on window.
+            window.goBack = goBack;
+            window.scrollToSection = scrollToSection;
+            window.performSearch = () => helpCenter?.performSearch();
+            window.openPremiumModal = () => helpCenter?.openPremiumModal();
+            window.openPremiumFeaturesModal = () => helpCenter?.openPremiumModal();
+            window.upgradeToPremium = () => helpCenter?.upgradeToPremium();
+            window.viewAllArticles = viewAllArticles;
+            window.viewAllTutorials = viewAllTutorials;
+            window.closeModal = closeModal;
             
             // Add CSS for animations
             const style = document.createElement('style');
