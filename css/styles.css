@@ -206,8 +206,7 @@ tr:hover th,
 #termsEditorSection,
 #editProfileSection,
 #colorForm,
-#letterheadEditor,
-#invoiceFormSection {
+#letterheadEditor {
   position: fixed;
   top: 0;
   left: 0;
@@ -367,3 +366,42 @@ tr:hover th,
   }
 }
 
+
+
+/* Invoice dialog must use the modal component's opaque panel, not the
+   legacy translucent full-screen editor treatment. */
+#invoiceFormSection.modal {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  padding: 16px !important;
+  background: rgba(0, 0, 0, 0.62) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#invoiceFormSection.modal .modal-content {
+  background: #fff !important;
+  color: #172b3a !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#invoiceFormSection.modal .modal-header,
+#invoiceFormSection.modal .modal-body,
+#invoiceFormSection.modal .modal-footer {
+  background: #fff !important;
+  color: #172b3a !important;
+}
+#invoiceFormSection.modal input,
+#invoiceFormSection.modal select,
+#invoiceFormSection.modal textarea {
+  background: #fff !important;
+  color: #172b3a !important;
+  border: 1px solid #cbd5e1 !important;
+  opacity: 1 !important;
+}
