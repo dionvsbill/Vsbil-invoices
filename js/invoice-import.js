@@ -1130,6 +1130,7 @@ export function attachInvoiceImport(app) {
     if (!file) return;
     try {
       if (file.size > 10 * 1024 * 1024) throw new Error("CSV files must be smaller than 10 MB.");
+      app.showToast("Reading CSV columns and matching invoice items…", "info");
       const rows = parseCSV(await file.text());
       populate(rows);
     } catch (error) {
@@ -1144,6 +1145,7 @@ export function attachInvoiceImport(app) {
     if (!file) return;
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error("PDF files must be smaller than 20 MB.");
+      app.showToast("Opening PDF and reading its item table. Large or scanned PDFs may take a moment…", "info");
       const rows = await parsePDF(file);
       populate(rows);
     } catch (error) {
