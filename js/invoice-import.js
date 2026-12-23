@@ -409,18 +409,36 @@ export function attachInvoiceImport(app) {
   // scrollable invoice/PDF design and saved invoice markup remain untouched.
   const editPanel = document.createElement("div");
   editPanel.id = "aiLiveEditPanel";
-  editPanel.style.cssText = "margin-top:14px;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:#f8fbfd";
+  editPanel.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,24,38,.62);backdrop-filter:blur(5px)";
+  editPanel.setAttribute("role", "dialog");
+  editPanel.setAttribute("aria-modal", "true");
+  editPanel.setAttribute("aria-labelledby", "aiLiveEditTitle");
   editPanel.innerHTML = `
-    <label for="aiLiveEditInstructions" style="display:block;font-weight:600;margin-bottom:7px;color:#17364a">Ask AI to edit this invoice</label>
-    <textarea id="aiLiveEditInstructions" rows="3" maxlength="4000" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;background:#fff;color:#172b3a" placeholder="Example: Change only the quantity of the second item to 4, keep all other details unchanged."></textarea>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px">
-      <button type="button" id="aiLiveEditButton" class="btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Apply AI changes</button>
-      <button type="button" id="aiUndoLastEditButton" class="btn-secondary" hidden><i class="fas fa-rotate-left"></i> Undo last AI change</button>
-      <span id="aiLiveEditStatus" aria-live="polite" style="font-size:12px;color:var(--text-light)">AI changes the open form only. Review and save when ready.</span>
+    <div style="width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;padding:22px;border-radius:18px;background:#fff;color:#17364a;box-shadow:0 24px 80px rgba(0,0,0,.28)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
+        <div><h3 id="aiLiveEditTitle" style="margin:0;font-size:19px">Edit invoice with AI</h3><p style="margin:5px 0 0;color:#64748b;font-size:13px">Describe only the changes you want. Your invoice will not be saved until you press Save Invoice.</p></div>
+        <button type="button" id="closeAiLiveEditModalBtn" class="btn-secondary" aria-label="Close AI editor">✕</button>
+      </div>
+      <label for="aiLiveEditInstructions" style="display:block;font-weight:600;margin-bottom:7px">Your edit instructions</label>
+      <textarea id="aiLiveEditInstructions" rows="4" maxlength="4000" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;resize:vertical;background:#fff;color:#172b3a" placeholder="Example: Change only the quantity of the second item to 4 and leave all other details unchanged."></textarea>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" id="aiLiveEditButton" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Apply AI changes</button>
+        <button type="button" id="aiUndoLastEditButton" class="btn-secondary" hidden><i class="fas fa-rotate-left"></i> Undo last AI change</button>
+      </div>
+      <p id="aiLiveEditStatus" aria-live="polite" style="font-size:12px;color:#64748b;margin:12px 0 0">Your existing invoice stays unchanged until you save.</p>
     </div>`;
-  if (reviewResult?.parentElement && !document.getElementById("aiLiveEditPanel")) {
-    reviewResult.parentElement.appendChild(editPanel);
-  }
+  document.body.appendChild(editPanel);
+  const openEditModalButton = document.getElementById("openAiLiveEditModalBtn");
+  const closeEditModalButton = document.getElementById("closeAiLiveEditModalBtn");
+  const closeEditModal = () => { editPanel.style.display = "none"; };
+  openEditModalButton?.addEventListener("click", () => {
+    unlockAIAudio();
+    editPanel.style.display = "flex";
+    editInstructions?.focus();
+  });
+  closeEditModalButton?.addEventListener("click", closeEditModal);
+  editPanel.addEventListener("click", event => { if (event.target === editPanel) closeEditModal(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && editPanel.style.display !== "none") closeEditModal(); });
   const editButton = document.getElementById("aiLiveEditButton");
   const undoEditButton = document.getElementById("aiUndoLastEditButton");
   const editInstructions = document.getElementById("aiLiveEditInstructions");
@@ -531,8 +549,10 @@ export function attachInvoiceImport(app) {
       }
       if (!data || data.error) throw new Error(data?.error || "AI could not edit this invoice.");
       if (!data.ready) {
-        if (editStatus) editStatus.textContent = data.question || "AI needs one more detail before editing.";
-        app.showToast(data.question || "AI needs one more detail.", "warning");
+        const question = data.question || "AI needs one more detail before editing.";
+        if (editStatus) editStatus.textContent = question;
+        app.showToast(question, "warning");
+        playAIStatusTone(false);
         return;
       }
       const updated = data.invoice || {};
@@ -555,6 +575,7 @@ export function attachInvoiceImport(app) {
       app.showToast(error.message || "AI could not edit the invoice.", "error");
       playAIStatusTone(false);
     } finally {
+      editPanel.style.display = "none";
       editButton.disabled = false;
       editButton.innerHTML = original;
     }
