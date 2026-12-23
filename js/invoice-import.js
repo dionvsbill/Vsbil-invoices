@@ -233,7 +233,7 @@ async function parseImageWithOCR(file) {
       groups.get(key).push({ str: text, x });
     }
     for (const [y, items] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
-      positioned.push({ y, items, text: lineText([...items]) });
+      positioned.push({ y, items, text: items.map(entry => entry.str).join(" ") });
     }
   }
   const fallbackLines = (result?.data?.lines || []).map(line => ({ text: line.text || '' }));
@@ -324,7 +324,7 @@ export async function parsePDF(file) {
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push({ str: value, x });
           }
-          for (const [y, items] of groups) ocrLines.push({ y, items, text: lineText([...items]) });
+          for (const [y, items] of groups) ocrLines.push({ y, items, text: items.map(entry => entry.str).join(" ") });
         } else {
           ocrLines.push(...(recognized?.data?.lines || []).map(line => ({ text: line.text || '' })));
         }
