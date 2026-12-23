@@ -930,6 +930,9 @@ class SharedInvoice {
                 maxHeight: 'none', overflow: 'visible', padding: '20px',
                 background: '#ffffff'
             });
+            invoiceElement.style.setProperty('opacity', '1', 'important');
+            invoiceElement.style.setProperty('filter', 'none', 'important');
+            invoiceElement.style.setProperty('mix-blend-mode', 'normal', 'important');
             invoiceElement.querySelectorAll('table, thead, tbody, tr, th, td').forEach(node => {
                 node.style.setProperty('opacity', '1', 'important');
                 node.style.setProperty('color', '#172b3a', 'important');
