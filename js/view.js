@@ -90,12 +90,45 @@ function showSignatureLoader(user, invoice) {
     setTimeout(() => {
         logo.style.opacity = '1';
         logo.style.transform = 'scale(1)';
-    }, 3200);
+    }, 350);
 }
 
 function hideLoader() {
     const loader = document.getElementById('pageLoader');
     if (loader) loader.style.display = 'none';
+}
+
+function calculateInvoiceDisplayTotals(invoice = {}) {
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    const showMeter = invoice.show_meter_square === true;
+    let subtotal = 0;
+    let totalMeter = 0;
+    const lineItems = items.map(item => {
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const price = Math.max(0, Number(item.price) || 0);
+        const meter = showMeter ? Math.max(0, Number(item.meter) || 1) : 1;
+        const amount = qty * price * meter;
+        subtotal += amount;
+        if (showMeter) totalMeter += meter;
+        return { ...item, qty, price, meter, amount };
+    });
+    const workmanship = Math.max(0, Number(invoice.workmanship) || 0);
+    const discount = Math.max(0, Number(invoice.discount) || 0);
+    const discountType = invoice.discount_type === 'fixed' ? 'fixed' : 'percentage';
+    const beforeDiscount = subtotal + workmanship;
+    const discountAmount = discountType === 'percentage'
+        ? beforeDiscount * (Math.min(discount, 100) / 100)
+        : Math.min(discount, beforeDiscount);
+    return {
+        items: lineItems,
+        subtotal,
+        totalMeter,
+        workmanship,
+        discount,
+        discountType,
+        discountAmount,
+        total: Math.max(0, beforeDiscount - discountAmount)
+    };
 }
 
 class InvoiceViewer {
@@ -117,38 +150,25 @@ class InvoiceViewer {
     }
     
     async initialize() {
-    // Store reference to this
-    const self = this;
-    
-    // Don't show signature loader yet - wait for data
-    await this.loadUser();
-    if (!this.currentUser) return;
-    
-    await this.loadInvoice();
-    
-    // NOW show signature loader with customer name
-    if (this.currentUser && this.invoice) {
-        showSignatureLoader(this.currentUser, this.invoice);
-    } else {
-        // Fallback if no invoice
-        showSignatureLoader(this.currentUser || {}, {});
+        try {
+            await this.loadUser();
+            if (!this.currentUser) return;
+            await this.loadInvoice();
+            if (!this.invoice) return;
+            showSignatureLoader(this.currentUser, this.invoice);
+            await this.loadShowcaseItems();
+            this.renderInvoice();
+            this.setupEventListeners();
+            if (this.showcaseItems.length > 0) {
+                setTimeout(() => this.initShowcaseCarousel(), 100);
+            }
+        } catch (error) {
+            console.error('Invoice view loading failed:', error);
+            this.renderFallback('We could not load this invoice right now. Please refresh and try again.');
+        } finally {
+            hideLoader();
+        }
     }
-    
-    await this.loadShowcaseItems();
-    this.renderInvoice();
-    this.setupEventListeners();
-    
-    // Initialize showcase carousel
-    if (this.showcaseItems.length > 0) {
-        setTimeout(() => {
-            this.initShowcaseCarousel();
-        }, 100);
-    }
-    
-    setTimeout(() => {
-        hideLoader();
-    }, 4200);
-}
     
     async loadUser() {
         if (!this.uid) {
@@ -231,11 +251,12 @@ class InvoiceViewer {
         // Store customer info for showcase access
         storeCustomerInfo(invoice);
         
-        const { data: items } = await supabase
+        const { data: items, error: itemsError } = await supabase
             .from('invoice_items')
             .select('*')
-            .eq('invoice_id', this.invoiceId);
-            
+            .eq('invoice_id', this.invoiceId)
+            .order('created_at', { ascending: true });
+        if (itemsError) throw itemsError;
         this.invoice.items = items || [];
     }
     
@@ -471,6 +492,7 @@ class InvoiceViewer {
     // ⬇️ EXACT TABLE STRUCTURE FROM OLD VERSION (shared-card.js) ⬇️
     buildTable(inv, showMeter = false) {
         const hasMeter = showMeter || inv.show_meter_square === true;
+        const totals = calculateInvoiceDisplayTotals(inv);
         const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
         
         const thead = `
@@ -483,59 +505,48 @@ class InvoiceViewer {
             </tr>
         `;
         
-        const rows = inv.items.map(i => `
+        const rows = totals.items.map(i => `
             <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 1rem;">${i.item || 'Item'}</td>
                 <td style="padding: 1rem; text-align: center;">${i.qty || 0}</td>
                 ${hasMeter ? `<td style="padding: 1rem; text-align: center;">${i.meter || ''}</td>` : ''}
                 <td style="padding: 1rem; text-align: right;">GHS ${i.price?.toFixed(2) || '0.00'}</td>
-                <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${i.amount?.toFixed(2) || '0.00'}</td>
+                <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${i.amount.toFixed(2)}</td>
             </tr>
         `).join('');
         
-        // Calculate discount amount based on discount type
-        let discountAmount = 0;
-        const discountType = inv.discount_type || 'percentage';
-        
-        if (inv.discount > 0) {
-            const totalBeforeDiscount = (inv.subtotal || 0) + (inv.workmanship || 0);
-            
-            if (discountType === 'percentage') {
-                discountAmount = totalBeforeDiscount * (inv.discount / 100);
-            } else {
-                discountAmount = Math.min(inv.discount, totalBeforeDiscount);
-            }
-        }
+        const discountAmount = totals.discountAmount;
+        const discountType = totals.discountType;
         
         // Determine number of columns for colspan
         const colSpan = hasMeter ? 4 : 3;
         
         const summaryRows = `
-            ${hasMeter && inv.total_meter > 0 ? `
+            ${hasMeter && totals.totalMeter > 0 ? `
                 <tr style="border-bottom: 1px solid var(--border-color);">
                     <td style="padding: 0.5rem 0;">Total Meter:</td>
-                    <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right; font-weight: 600;">${inv.total_meter?.toFixed(2) || '0.00'} m²</td>
+                    <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right; font-weight: 600;">${totals.totalMeter.toFixed(2)} m²</td>
                 </tr>
             ` : ''}
             <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 0.5rem 0;">Subtotal:</td>
-                <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right;">GHS ${(inv.subtotal || 0).toFixed(2)}</td>
+                <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right;">GHS ${totals.subtotal.toFixed(2)}</td>
             </tr>
-            ${inv.workmanship ? `
+            ${totals.workmanship > 0 ? `
                 <tr style="border-bottom: 1px solid var(--border-color);">
                     <td style="padding: 0.5rem 0;">Workmanship:</td>
-                    <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right;">GHS ${(inv.workmanship || 0).toFixed(2)}</td>
+                    <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right;">GHS ${totals.workmanship.toFixed(2)}</td>
                 </tr>
             ` : ''}
-            ${inv.discount > 0 ? `
+            ${totals.discount > 0 ? `
                 <tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 0.5rem 0;">Discount ${discountType === 'percentage' ? `(${inv.discount}%)` : ''}:</td>
+                    <td style="padding: 0.5rem 0;">Discount ${discountType === 'percentage' ? `(${totals.discount}%)` : ''}:</td>
                     <td colspan="${colSpan}" style="padding: 0.5rem 0; text-align: right;">- GHS ${discountAmount.toFixed(2)}</td>
                 </tr>
             ` : ''}
             <tr>
                 <td style="padding: 1rem 0; font-size: 1.25rem; font-weight: 700; color: var(--primary-color);">TOTAL:</td>
-                <td colspan="${colSpan}" style="padding: 1rem 0; font-size: 1.25rem; font-weight: 700; color: var(--primary-color); text-align: right;">GHS ${(inv.total || 0).toFixed(2)}</td>
+                <td colspan="${colSpan}" style="padding: 1rem 0; font-size: 1.25rem; font-weight: 700; color: var(--primary-color); text-align: right;">GHS ${totals.total.toFixed(2)}</td>
             </tr>
         `;
         
@@ -583,6 +594,7 @@ class InvoiceViewer {
     createInvoiceHTML() {
         const invoice = this.invoice;
         const user = this.currentUser;
+        const totals = calculateInvoiceDisplayTotals(invoice);
         const showMeter = invoice.show_meter_square === true;
         const userFullName = user?.full_name || user?.username || 'Vsbil';
         
@@ -596,7 +608,7 @@ class InvoiceViewer {
                         </div>
                         <div style="text-align: right;">
                             <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">
-                                GHS ${invoice.total?.toFixed(2) || '0.00'}
+                                GHS ${totals.total.toFixed(2)}
                             </div>
                             <p style="color: var(--text-light); margin: 0.25rem 0;">Total Amount</p>
                         </div>
