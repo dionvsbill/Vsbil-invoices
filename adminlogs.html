@@ -127,6 +127,7 @@
   <div id="toast"></div>
   
   <script type="module">
+    import './js/admin-guard.js';
     import { supabase } from './js/supabase.js';
     
     const admin = JSON.parse(localStorage.getItem('adminUser'));
