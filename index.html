@@ -735,52 +735,66 @@
             padding: 1rem;
         }
         
-        /* Modals */
+        /* App-wide modal layer and larger invoice editor */
         .modal {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
+            box-sizing: border-box;
             width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
+            height: 100vh;
+            height: 100dvh;
+            padding: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            background: rgba(15, 23, 42, 0.66);
+            z-index: 2147483647;
+            isolation: isolate;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             opacity: 0;
             visibility: hidden;
-            transition: var(--transition);
+            pointer-events: none;
+            transition: opacity 0.18s ease, visibility 0.18s ease;
         }
-        
+
         .modal.show {
             opacity: 1;
             visibility: visible;
+            pointer-events: auto;
         }
-        
+
         .modal-content {
-            background: white;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            width: min(960px, calc(100vw - 24px));
+            max-width: 960px;
+            max-height: calc(100dvh - 24px);
+            min-height: 0;
+            overflow: hidden;
+            background: #fff;
+            color: #172b3a;
             border-radius: var(--radius-md);
-            max-width: 800px;
-            width: 90%;
-            max-height: 90vh;
-            overflow-y: auto;
             box-shadow: var(--shadow-lg);
             animation: modalSlideUp 0.3s ease;
         }
-        
+
         .modal-header {
-            padding: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            flex: 0 0 auto;
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: #fff;
         }
-        
+
         .modal-title {
             font-size: 1.25rem;
             font-weight: 600;
         }
-        
+
         .modal-close {
             background: none;
             border: none;
@@ -791,19 +805,81 @@
             justify-content: center;
             padding: 0.25rem;
         }
-        
+
         .modal-body {
-            padding: 1.5rem;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
-        
+
         .modal-footer {
-            padding: 1.5rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            gap: 0.75rem;
-            justify-content: flex-end;
+            flex: 0 0 auto;
+            position: sticky;
+            bottom: 0;
+            z-index: 3;
+            background: #fff;
         }
-        
+
+        #invoiceFormSection {
+            align-items: center;
+            padding: 10px;
+        }
+
+        #invoiceFormSection .modal-content {
+            width: min(1200px, calc(100vw - 20px));
+            max-width: 1200px;
+            height: min(94dvh, 1000px);
+            max-height: calc(100dvh - 20px);
+            min-height: 0;
+        }
+
+        #invoiceFormSection .modal-body {
+            overflow-x: auto;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        #invoiceFormSection .invoice-form-container {
+            min-width: 0;
+            width: 100%;
+        }
+
+        #invoiceFormSection .items-table {
+            width: 100%;
+            min-width: 680px;
+        }
+
+        @media (max-width: 640px) {
+            .modal {
+                padding: 6px;
+                align-items: stretch;
+            }
+
+            .modal-content {
+                width: 100%;
+                max-width: none;
+                max-height: calc(100dvh - 12px);
+                border-radius: 12px;
+            }
+
+            #invoiceFormSection {
+                padding: 6px;
+            }
+
+            #invoiceFormSection .modal-content {
+                width: 100%;
+                max-width: none;
+                height: calc(100dvh - 12px);
+                max-height: calc(100dvh - 12px);
+            }
+
+            #invoiceFormSection .modal-body {
+                padding: 14px 12px;
+            }
+        }
+
         /* Form Styles */
         .form-group {
             margin-bottom: 1.5rem;
