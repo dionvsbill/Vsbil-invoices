@@ -945,7 +945,9 @@ class SharedInvoice {
             const contentHeight = Math.max(invoiceElement.scrollHeight, invoiceElement.getBoundingClientRect().height);
             if (!contentHeight) throw new Error('The invoice content is empty. Reopen the invoice and try again.');
             // Keep the raster canvas within browser limits, especially on iPhone.
-            const scale = Math.max(0.5, Math.min(2, 28000 / contentHeight));
+            const pixelBudget = 16000000;
+            const areaLimitedScale = Math.sqrt(pixelBudget / (840 * contentHeight));
+            const scale = Math.max(0.5, Math.min(1.5, 28000 / contentHeight, areaLimitedScale));
             const canvas = await html2canvas(invoiceElement, {
                 scale, useCORS: true, logging: false, backgroundColor: '#ffffff',
                 windowWidth: 1200, scrollX: 0, scrollY: 0,
@@ -1111,11 +1113,6 @@ style.textContent = `
             display: none !important;
         }
         
-        /* Ensure watermark stays in background for print */
-        .preview-table-section > div:last-child {
-            opacity: 0.05 !important;
-            filter: blur(0.5px) !important;
-        }
     }
     
     /* Ensure tables have proper styling for print */
