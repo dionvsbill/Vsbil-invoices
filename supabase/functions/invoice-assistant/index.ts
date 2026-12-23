@@ -179,15 +179,39 @@ async function callCloudflareImage(imageBase64: string, mimeType: string) {
     "Extract workmanship and discount separately. Detect whether discount is percentage or fixed. Ignore totals as item rows.",
     "For long pages or tiny text, focus on the visible table; do not omit rows. If the whole table is not legible, explain which area needs a clearer image.",
   ].join("\n");
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`;
+  const requestBody = { prompt, image: `data:${mimeType};base64,${imageBase64}`, max_tokens: 3000, temperature: 0 };
+  const requestHeaders = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  let res = await fetch(endpoint, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: requestHeaders,
     signal: AbortSignal.timeout(60000),
-    body: JSON.stringify({ prompt, image: `data:${mimeType};base64,${imageBase64}`, max_tokens: 3000, temperature: 0 }),
+    body: JSON.stringify(requestBody),
   });
   if (!res.ok) {
-    const detail = (await res.text()).slice(0, 500);
-    throw new Error(`Cloudflare Vision request failed (${res.status}): ${detail}`);
+    const detail = await res.text();
+    // Cloudflare requires an initial licence-agreement request for some Meta models.
+    // Only send it when Cloudflare's response explicitly indicates an agreement/terms gate.
+    if (/licen[cs]e|terms of use|must agree|agreement required|accept.*terms/i.test(detail)) {
+      const agreement = await fetch(endpoint, {
+        method: "POST",
+        headers: requestHeaders,
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ prompt: "agree" }),
+      });
+      if (!agreement.ok) {
+        const agreementDetail = (await agreement.text()).slice(0, 350);
+        throw new Error(`Cloudflare Vision licence acceptance failed (${agreement.status}): ${agreementDetail}`);
+      }
+      res = await fetch(endpoint, {
+        method: "POST",
+        headers: requestHeaders,
+        signal: AbortSignal.timeout(60000),
+        body: JSON.stringify(requestBody),
+      });
+    } else {
+      throw new Error(`Cloudflare Vision request failed (${res.status}): ${detail.slice(0, 500)}`);
+    }
   }
   const payload = await res.json();
   const raw = payload?.result?.response ?? payload?.result?.description ?? payload?.response ?? "";
