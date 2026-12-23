@@ -375,11 +375,13 @@ async function parseImageWithAI(file) {
 async function parseImageWithOCR(file) {
   // Multimodal recognition is better suited to handwritten pen entries.
   // Fall back to browser OCR when the secure AI service is unavailable.
+  let fallbackWarning = "";
   try {
     const aiRows = await parseImageWithAI(file);
     if (aiRows.length) return aiRows;
   } catch (aiError) {
     console.warn("AI handwriting recognition unavailable; trying local OCR.", aiError);
+    fallbackWarning = "Handwriting-aware AI reading was unavailable, so standard OCR was used. Please check every handwritten description, quantity and price carefully.";
   }
   const tesseract = await loadTesseract();
   const result = await tesseract.recognize(file, 'eng', {
@@ -416,6 +418,7 @@ async function parseImageWithOCR(file) {
   if (!rows.length) {
     throw new Error('The image was read, but no clear item table was found. Use a sharp, straight photo showing the table headings and the item rows (description, quantity and unit price).');
   }
+  if (fallbackWarning) rows.importWarning = fallbackWarning;
   return rows;
 }
 
@@ -686,8 +689,9 @@ export function attachInvoiceImport(app) {
     app.updateAmounts();
     concealModal("invoiceCreationChoice");
     revealModal("invoiceFormSection");
-    setImportStatus("success", items.length + " item rows imported from your " + source + ". Review every description, quantity and price before saving.");
-    app.showToast("Success: " + items.length + " item rows imported from your " + source + ". Review before saving.", "success");
+    const importWarning = items.importWarning || "";
+    setImportStatus(importWarning ? "working" : "success", importWarning || ("Success: " + items.length + " item rows imported from your " + source + ". Review every description, quantity and price before saving."));
+    app.showToast(importWarning || ("Success: " + items.length + " item rows imported from your " + source + ". Review before saving."), importWarning ? "info" : "success");
   };
 
   manual?.addEventListener("click", openManual);
