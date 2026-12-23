@@ -211,3 +211,26 @@ body:not(.auth).dark textarea { background:#101d2b; color:#e6edf5; border-color:
   body:not(.auth) #recentLogs,
   body:not(.auth) .banner-editor { padding:14px; }
 }
+
+
+/* Consistent brand-coloured headers for admin dialogs and overlays. */
+body:not(.auth) {
+  --modal-header-bg: var(--admin-primary, #087fbd);
+  --modal-header-color: #fff;
+}
+body:not(.auth) .modal-header,
+body:not(.auth) .modal-content > header,
+body:not(.auth) [role="dialog"] .modal-header {
+  background: var(--modal-header-bg) !important;
+  color: var(--modal-header-color) !important;
+  border-bottom: 0 !important;
+}
+body:not(.auth) .modal-header h1,
+body:not(.auth) .modal-header h2,
+body:not(.auth) .modal-header h3,
+body:not(.auth) .modal-header h4 {
+  color: inherit !important;
+}
+body:not(.auth) .modal-header button {
+  color: inherit !important;
+}
