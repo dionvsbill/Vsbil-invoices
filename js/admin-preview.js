@@ -15,6 +15,20 @@ try {
   console.warn('Admin preview controls unavailable:', error);
 }
 
+// Restore the administrator's cached profile after leaving a user preview.
+if (authorized) {
+  try {
+    const context = JSON.parse(localStorage.getItem('adminPreviewContext') || 'null');
+    if (context) {
+      if (context.originalActiveUser) localStorage.setItem('activeUser', context.originalActiveUser);
+      else localStorage.removeItem('activeUser');
+      localStorage.removeItem('adminPreviewContext');
+    }
+  } catch (_) {
+    localStorage.removeItem('adminPreviewContext');
+  }
+}
+
 window.openAdminUserPreview = async userId => {
   if (!authorized) {
     alert('A verified administrator session is required.');
