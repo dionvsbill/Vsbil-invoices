@@ -94,3 +94,26 @@ body:has(.admin-container) button { border-radius:9px; font-weight:650; }
   body:has(.admin-container) .main-content { padding:14px; }
   body:has(.admin-container) .dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Shared modal header treatment for AI support and legacy admin support panels. */
+body:has(.layout),
+body:has(.admin-container) {
+  --modal-header-bg: #087fbd;
+  --modal-header-color: #fff;
+}
+body:has(.layout) .modal-header,
+body:has(.admin-container) .modal-header,
+body:has(.admin-container) [role="dialog"] .modal-header {
+  background: var(--modal-header-bg) !important;
+  color: var(--modal-header-color) !important;
+  border-bottom: 0 !important;
+}
+body:has(.layout) .modal-header h1,
+body:has(.layout) .modal-header h2,
+body:has(.layout) .modal-header h3,
+body:has(.admin-container) .modal-header h1,
+body:has(.admin-container) .modal-header h2,
+body:has(.admin-container) .modal-header h3 {
+  color: inherit !important;
+}
