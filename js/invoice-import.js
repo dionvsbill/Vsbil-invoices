@@ -185,6 +185,11 @@ export function parsePdfTextLines(lines) {
     if (line === header) { seenHeader = true; continue; }
     if (header && !seenHeader) continue;
     if (inTable && isSummary(raw)) break;
+    const compactHeader = raw.toLowerCase().replace(/[^a-z]/g, "");
+    if (["item", "description", "product", "service", "qty", "quantity", "unit", "price", "amount", "itemqtyunit", "descriptionqtyunit", "priceamount", "unitpriceamount", "qtyunitpriceamount"].includes(compactHeader)) {
+      pendingDescription = "";
+      continue;
+    }
     if (header && Number.isFinite(line.y) && Number.isFinite(bounds?.headerY)) {
       if (coordinatesIncreaseDownward && line.y < bounds.headerY - 2) continue;
       if (!coordinatesIncreaseDownward && line.y > bounds.headerY + 2) continue;
