@@ -2,7 +2,7 @@ import { supabase } from './supabase.js';
 import { aiSupport } from './ai-support-client.js';
 
 const admin = JSON.parse(localStorage.getItem('adminUser'));
-if (!admin || (admin.role !== 'support' && admin.role !== 'superadmin')) {
+if (!admin || !['support', 'admin', 'superadmin'].includes(admin.role)) {
   alert('Access denied.');
   location.href = 'adminlogin.html';
 }
