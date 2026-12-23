@@ -165,6 +165,36 @@ async function callGeminiImage(imageBase64: string, mimeType: string) {
   return normalizeInvoice(parseJson(raw));
 }
 
+async function callCloudflareImage(imageBase64: string, mimeType: string) {
+  const key = Deno.env.get("CLOUDFLARE_API_TOKEN");
+  const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  if (!key || !accountId) throw new Error("Cloudflare Vision is not configured. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.");
+  const model = Deno.env.get("CLOUDFLARE_VISION_MODEL") || "@cf/meta/llama-3.2-11b-vision-instruct";
+  const prompt = [
+    "Read this invoice image and extract the invoice table and summary into strict JSON.",
+    "Return ONLY {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',show_meter_square:boolean,items:[{item:string,qty:number,qty_unit:string,meter:number,price:number}]}}.",
+    "Read handwriting and printed text. Detect table columns from headings; preserve row order and descriptions exactly.",
+    "Set show_meter_square=true only if the source has a distinct M²/m2/sqm column. Keep its values separate. If present but unreadable, set ready=false and identify the row. If absent, set false and meter=1.",
+    "Do not confuse line Amount with Unit Price. Do not invent unreadable values. If quantity × unit price does not match printed amount, flag it instead of changing the figures.",
+    "Extract workmanship and discount separately. Detect whether discount is percentage or fixed. Ignore totals as item rows.",
+    "For long pages or tiny text, focus on the visible table; do not omit rows. If the whole table is not legible, explain which area needs a clearer image.",
+  ].join("\\n");
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ prompt, image: `data:${mimeType};base64,${imageBase64}`, max_tokens: 3000, temperature: 0 }),
+  });
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 500);
+    throw new Error(`Cloudflare Vision request failed (${res.status}): ${detail}`);
+  }
+  const payload = await res.json();
+  const raw = payload?.result?.response ?? payload?.result?.description ?? payload?.response ?? "";
+  if (typeof raw !== "string" || !raw.trim()) throw new Error("Cloudflare Vision returned an empty response.");
+  return { ...normalizeInvoice(parseJson(raw)), provider_used: { provider: "Cloudflare Workers AI Vision", model } };
+}
+
 async function callOpenRouter(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) throw new Error("OpenRouter is not configured.");
@@ -514,22 +544,40 @@ Deno.serve(async (req: Request) => {
       if (!base64 || base64.length > 10_000_000 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
         return json({ error: "The image is empty or too large. Choose a smaller, clearer photo and try again." }, 400);
       }
+      let result: ReturnType<typeof normalizeInvoice> & { provider_used?: { provider: string; model: string } } | null = null;
+      const providerErrors: string[] = [];
       try {
-        const result = await callGeminiImage(base64, mimeType);
-        if (!result.invoice.items.length) {
-          return json({ error: result.question || "No invoice item rows could be read. Retake the photo with the full table in focus." }, 422);
-        }
-        const uncertainItemFields = /description for item|quantity for|unit price for|M² value for/i.test(result.question);
-        if (uncertainItemFields) {
-          return json({ error: result.question || "Some handwritten item values are unclear. Retake the photo closer to the table." }, 422);
-        }
-        // Customer details may be added in the invoice form after import;
-        // item descriptions, quantities and unit prices must be readable now.
-        return json({ ...result, ready: true, question: "", remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
+        result = await callGeminiImage(base64, mimeType);
       } catch (error) {
-        console.error("Gemini handwriting-aware invoice image extraction failed.", error);
-        return json({ error: error instanceof Error ? error.message : "Could not read the invoice photo. Try a clearer image." }, 503);
+        providerErrors.push(error instanceof Error ? error.message : "Gemini Vision failed.");
+        console.warn("Gemini Vision unavailable; trying Cloudflare Vision.", error);
       }
+      if (!result && Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) {
+        try {
+          result = await callCloudflareImage(base64, mimeType);
+        } catch (error) {
+          providerErrors.push(error instanceof Error ? error.message : "Cloudflare Vision failed.");
+          console.error("Cloudflare Vision fallback failed.", error);
+        }
+      }
+      if (!result) {
+        return json({
+          error: providerErrors.length
+            ? `All configured image-reading providers failed. ${providerErrors.join(" | ")}`
+            : "No image-reading provider is configured. Add GEMINI_API_KEY or Cloudflare Workers AI credentials.",
+          provider_status: "vision_unavailable",
+        }, 503);
+      }
+      if (!result.invoice.items.length) {
+        return json({ error: result.question || "No invoice item rows could be read. Retake the photo with the full table in focus." }, 422);
+      }
+      const uncertainItemFields = /description for item|quantity for|unit price for|M² value for/i.test(result.question);
+      if (uncertainItemFields) {
+        return json({ error: result.question || "Some handwritten item values are unclear. Retake the photo closer to the table." }, 422);
+      }
+      // Customer details may be added in the invoice form after import;
+      // item descriptions, quantities and unit prices must be readable now.
+      return json({ ...result, ready: true, question: "", remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
     }
     if (body.mode === "review") {
       const invoice = body.invoice && typeof body.invoice === "object" ? body.invoice as Record<string, unknown> : {};
