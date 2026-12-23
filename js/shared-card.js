@@ -448,7 +448,7 @@ class SharedInvoice {
                     </div>
                 </div>
                 
-                <div class="preview-table-section" style="margin-bottom: 2rem; position: relative;">
+                <div class="preview-table-section" style="margin-bottom: 2rem; position: relative; isolation:isolate; background:#fff !important; opacity:1 !important; filter:none !important;">
                     <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 2; color: #172b3a !important; background: #ffffff !important; opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important;">
                         <thead>
                             <tr style="background: #e8f1f7 !important; color: #172b3a !important; opacity: 1 !important;">
@@ -935,6 +935,13 @@ class SharedInvoice {
                 node.style.setProperty('color', '#172b3a', 'important');
                 node.style.setProperty('visibility', 'visible', 'important');
             });
+            const tableSection = invoiceElement.querySelector('.preview-table-section');
+            if (tableSection) {
+                tableSection.style.setProperty('background', '#ffffff', 'important');
+                tableSection.style.setProperty('opacity', '1', 'important');
+                tableSection.style.setProperty('filter', 'none', 'important');
+                tableSection.style.setProperty('mix-blend-mode', 'normal', 'important');
+            }
 
             sandbox = document.createElement('div');
             sandbox.style.cssText = 'position:fixed;left:-10000px;top:0;width:840px;height:auto;max-height:none;overflow:visible;pointer-events:none;z-index:2147483000;background:#fff;opacity:1;visibility:visible;contain:layout style';
