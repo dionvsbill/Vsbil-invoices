@@ -234,3 +234,48 @@ body:not(.auth) .modal-header h4 {
 body:not(.auth) .modal-header button {
   color: inherit !important;
 }
+
+
+/* Align modal dismiss controls at the far right of the coloured header. */
+body:not(.auth) .modal-header,
+body:not(.auth) .modal-content > header,
+body:not(.auth) [role="dialog"] .modal-header,
+body:has(.layout) .chat-modal-header,
+body:has(.admin-container) .modal-header {
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  min-height:54px;
+  padding-right:58px !important;
+}
+body:not(.auth) .modal-header .close,
+body:not(.auth) .modal-header .close-btn,
+body:not(.auth) .modal-header .modal-close,
+body:not(.auth) .modal-header .close-modal,
+body:not(.auth) .modal-header [aria-label="Close"],
+body:not(.auth) .modal-header [aria-label="close"],
+body:not(.auth) .modal-content > header button:last-child,
+body:not(.auth) [role="dialog"] .modal-header button:last-child,
+body:has(.layout) .chat-modal-header button:last-child,
+body:has(.layout) .chat-modal-header [aria-label="Close"] {
+  position:absolute !important;
+  top:50% !important;
+  right:12px !important;
+  left:auto !important;
+  bottom:auto !important;
+  z-index:5 !important;
+  transform:translateY(-50%) !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:36px;
+  height:36px;
+  min-width:36px;
+  margin:0 !important;
+  padding:0 !important;
+  border-radius:9px !important;
+  background:rgba(255,255,255,.14) !important;
+  color:inherit !important;
+  line-height:1 !important;
+}
