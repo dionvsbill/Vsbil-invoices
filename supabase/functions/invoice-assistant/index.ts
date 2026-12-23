@@ -529,17 +529,20 @@ Deno.serve(async (req: Request) => {
     } catch (geminiError) {
       console.warn("Gemini invoice generation unavailable; trying Groq.", geminiError);
       try {
-        const result = await callGroq(requestText, requestPrompt);\n        return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
+        const result = await callGroq(requestText, requestPrompt);
+        return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
       } catch (groqError) {
         console.warn("Groq invoice generation unavailable; trying OpenRouter.", groqError);
         try {
-          const result = await callOpenRouter(requestText, requestPrompt);\n          return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
+          const result = await callOpenRouter(requestText, requestPrompt);
+          return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
         } catch (openRouterError) {
           console.warn("OpenRouter unavailable.", openRouterError);
           const cloudflareConfigured = !!(Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID"));
           if (cloudflareConfigured) {
             try {
-              const result = await callCloudflare(requestText, requestPrompt);\n              return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
+              const result = await callCloudflare(requestText, requestPrompt);
+              return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
             } catch (cloudflareError) {
               console.warn("Cloudflare Workers AI unavailable.", cloudflareError);
             }
