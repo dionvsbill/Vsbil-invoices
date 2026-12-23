@@ -120,6 +120,45 @@ async function callGemini(instructions: string, prompt = systemPrompt) {
 }
 
 
+async function callGeminiImage(imageBase64: string, mimeType: string) {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new Error("Handwriting-aware image reading is not configured. Please try a clearer photo or contact support.");
+  const model = Deno.env.get("GEMINI_VISION_MODEL") || "gemini-2.5-flash";
+  const prompt = [
+    "Read this invoice or handwritten item list image and extract ONLY the item table.",
+    "You must read handwritten pen writing as carefully as possible, including cursive and mixed printed/handwritten rows.",
+    "Return JSON only in this shape: {ready:boolean,question:string,invoice:{customer_name:string,customer_address:string,invoice_date:string,workmanship:number,discount:number,discount_type:'percentage'|'fixed',items:[{item:string,qty:number,qty_unit:string,price:number}]}}.",
+    "Do not invent, estimate, autocorrect, or silently guess any unclear description, quantity, or unit price. If a value is uncertain, keep the readable rows and set ready=false with a short question identifying the unclear row and field.",
+    "Treat the amount/line-total column as a validation value, never as the unit price. If quantity × unit price conflicts with the printed amount, flag the row as uncertain instead of changing the numbers.",
+    "Preserve measurements and units in descriptions (for example 2x4, 4 inches, 20mm). Ignore totals, discount, tax and payment details as item rows. Currency values are numeric only.",
+    "If the image contains no invoice table, return ready=false, an explanatory question, and an empty items array."
+  ].join("\n");
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: prompt }] },
+        contents: [{ role: "user", parts: [
+          { text: "Extract the invoice items from this image. Return strict JSON." },
+          { inline_data: { mime_type: mimeType, data: imageBase64 } }
+        ] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 2200, responseMimeType: "application/json" }
+      })
+    }
+  );
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 350);
+    throw new Error(`Handwriting-aware image reading failed (${response.status}): ${detail}`);
+  }
+  const payload = await response.json();
+  const raw = payload?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
+  if (!raw) throw new Error("The image reader returned an empty result. Try a brighter, closer photo.");
+  return normalizeInvoice(parseJson(raw));
+}
+
 async function callOpenRouter(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) throw new Error("OpenRouter is not configured.");
@@ -440,7 +479,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     if (!adminDb) return json({ error: "AI usage controls are not configured. Please contact support." }, 503);
-    const operation = body.mode === "review" ? "review" : body.mode === "edit" ? "edit" : "generate";
+    const operation = body.mode === "review" ? "review" : body.mode === "edit" ? "edit" : body.mode === "image_ocr" ? "image_ocr" : "generate";
     const { data: quotaRows, error: quotaError } = await adminDb
       .rpc("consume_ai_request", {
         p_user_id: authData.user.id,
@@ -458,6 +497,27 @@ Deno.serve(async (req: Request) => {
         provider_status: "quota_exceeded",
         remaining: 0,
       }, 429);
+    }
+    if (body.mode === "image_ocr") {
+      const image = body.image && typeof body.image === "object" ? body.image as Record<string, unknown> : {};
+      const mimeType = String(image.mime_type || "");
+      const base64 = String(image.data || "");
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        return json({ error: "Please upload a JPG, PNG or WebP image." }, 400);
+      }
+      if (!base64 || base64.length > 10_000_000 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
+        return json({ error: "The image is empty or too large. Choose a smaller, clearer photo and try again." }, 400);
+      }
+      try {
+        const result = await callGeminiImage(base64, mimeType);
+        if (!result.invoice.items.length) {
+          return json({ error: result.question || "No invoice item rows could be read. Retake the photo with the full table in focus." }, 422);
+        }
+        return json({ ...result, remaining: quota?.remaining ?? null, unlimited: quota?.unlimited === true });
+      } catch (error) {
+        console.error("Gemini handwriting-aware invoice image extraction failed.", error);
+        return json({ error: error instanceof Error ? error.message : "Could not read the invoice photo. Try a clearer image." }, 503);
+      }
     }
     if (body.mode === "review") {
       const invoice = body.invoice && typeof body.invoice === "object" ? body.invoice as Record<string, unknown> : {};
