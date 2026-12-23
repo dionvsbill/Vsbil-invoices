@@ -4388,8 +4388,18 @@ ${location.email ? 'Email: ' + location.email : ''}
         if (!e) return;
         
         e.preventDefault();
+        if (this.invoiceSaveInProgress) return;
+        this.invoiceSaveInProgress = true;
+        const submitButton = document.querySelector('#invoiceFormSection button[type="submit"][form="invoiceForm"]');
+        const originalSubmitText = submitButton?.textContent || 'Save Invoice';
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Saving...';
+        }
         
         if (this.isOffline) {
+            this.invoiceSaveInProgress = false;
+            if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalSubmitText; }
             this.showToast('Cannot save invoice while offline', 'error');
             return;
         }
@@ -4508,7 +4518,15 @@ ${location.email ? 'Email: ' + location.email : ''}
             }
             
         } catch (error) {
-            this.showToast('Failed to save invoice. Please try again.', 'error');
+            console.error('Invoice save failed:', error);
+            const detail = error?.message || error?.details || error?.hint || 'Unknown database error';
+            this.showToast('Invoice could not be saved: ' + detail, 'error');
+        } finally {
+            this.invoiceSaveInProgress = false;
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = originalSubmitText;
+            }
         }
     }
     
