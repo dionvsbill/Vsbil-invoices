@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vsbil-invoice-v1.0.2-dashboard-modal-analytics';
+const CACHE_NAME = 'vsbil-invoice-v1.0.3-admin-recovery-20261223';
 const urlsToCache = [
     '/',
     '/index.html',
@@ -46,22 +46,24 @@ self.addEventListener('install', event => {
                 console.log('Opened cache');
                 return cache.addAll(urlsToCache);
             })
+            .then(() => self.skipWaiting())
     );
 });
 
 // Activate Service Worker
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
+        Promise.all([
+            caches.keys().then(cacheNames => Promise.all(
                 cacheNames.map(cacheName => {
                     if (cacheName !== CACHE_NAME) {
                         console.log('Deleting old cache:', cacheName);
                         return caches.delete(cacheName);
                     }
                 })
-            );
-        })
+            )),
+            self.clients.claim()
+        ])
     );
 });
 
