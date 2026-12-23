@@ -88,8 +88,10 @@ function normalizeInvoice(raw: Record<string, unknown>) {
 async function callGemini(instructions: string, prompt = systemPrompt) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new Error("Gemini is not configured.");
-  const configuredModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-  const models = [...new Set([configuredModel, "gemini-3.8-flash", "gemini-2.5-flash"])];
+  const configuredModel = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+  // The old gemini-2.5-flash default is returning 404 for this API account.
+  // Keep a supported current fallback instead of retrying the retired model.
+  const models = [...new Set([configuredModel, "gemini-3.5-flash-lite"])];
   let lastError = "Gemini model unavailable.";
   for (const model of models) {
     const res = await fetch(
@@ -125,7 +127,7 @@ async function callGemini(instructions: string, prompt = systemPrompt) {
 async function callGeminiImage(imageBase64: string, mimeType: string) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new Error("Handwriting-aware image reading is not configured. Please try a clearer photo or contact support.");
-  const model = Deno.env.get("GEMINI_VISION_MODEL") || "gemini-2.5-flash";
+  const model = Deno.env.get("GEMINI_VISION_MODEL") || "gemini-3.5-flash-lite";
   const prompt = [
     "Read this invoice or handwritten item list image and extract ONLY the item table.",
     "You must read handwritten pen writing as carefully as possible, including cursive and mixed printed/handwritten rows.",
