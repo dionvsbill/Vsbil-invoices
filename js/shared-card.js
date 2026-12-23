@@ -449,7 +449,7 @@ class SharedInvoice {
                 </div>
                 
                 <div class="preview-table-section" style="margin-bottom: 2rem; position: relative;">
-                    <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 1;">
+                    <table style="width: 100%; border-collapse: collapse; position: relative; z-index: 2; color: #172b3a; background: rgba(255,255,255,.96); opacity: 1;">
                         <thead>
                             <tr style="background: var(--accent-color);">
                                 <th style="padding: 1rem; text-align: left;">Description</th>
@@ -483,7 +483,7 @@ class SharedInvoice {
                         background-repeat: no-repeat;
                         background-position: center center;
                         background-size: 200px;
-                        opacity: 0.5;
+                        opacity: 0.12;
                         filter: blur(0.8px);
                         z-index: 0;
                         pointer-events: none;
@@ -496,7 +496,7 @@ class SharedInvoice {
                         left: 0;
                         right: 0;
                         bottom: 0;
-                        background: rgba(255, 255, 255, 0.4);
+                        background: rgba(255, 255, 255, 0.08);
                         z-index: 0;
                         pointer-events: none;
                     "></div>
@@ -946,39 +946,49 @@ class SharedInvoice {
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
             const jsPDF = window.jspdf?.jsPDF;
-            if (!jsPDF) throw new Error('jsPDF is not available');
+            if (!jsPDF) throw new Error('The PDF library did not load. Refresh the page and try again.');
             const source = document.getElementById('sharedInvoiceCard');
             if (!source) throw new Error('The invoice preview is not available.');
 
             const invoiceElement = source.cloneNode(true);
             invoiceElement.querySelector('.actions')?.remove();
             invoiceElement.querySelector('.showcase-container')?.remove();
-            invoiceElement.style.width = '800px';
-            invoiceElement.style.maxWidth = 'none';
-            invoiceElement.style.padding = '20px';
-            invoiceElement.style.background = '#fff';
+            Object.assign(invoiceElement.style, {
+                width: '800px', maxWidth: 'none', height: 'auto',
+                maxHeight: 'none', overflow: 'visible', padding: '20px',
+                background: '#ffffff'
+            });
+            invoiceElement.querySelectorAll('table, thead, tbody, tr, th, td').forEach(node => {
+                node.style.setProperty('opacity', '1', 'important');
+                node.style.setProperty('color', '#172b3a', 'important');
+                node.style.setProperty('visibility', 'visible', 'important');
+            });
 
             sandbox = document.createElement('div');
-            sandbox.style.cssText = 'position:fixed;left:-20000px;top:0;width:840px;background:#fff;z-index:-1;overflow:visible';
+            sandbox.style.cssText = 'position:fixed;left:0;top:0;width:840px;height:auto;max-height:none;overflow:visible;pointer-events:none;z-index:-1;background:#fff';
             sandbox.appendChild(invoiceElement);
             document.body.appendChild(sandbox);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
+            const contentHeight = Math.max(invoiceElement.scrollHeight, invoiceElement.getBoundingClientRect().height);
+            if (!contentHeight) throw new Error('The invoice content is empty. Reopen the invoice and try again.');
+            // Keep the raster canvas within browser limits, especially on iPhone.
+            const scale = Math.max(0.5, Math.min(2, 28000 / contentHeight));
             const canvas = await html2canvas(invoiceElement, {
-                scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff',
-                windowWidth: 1200, scrollX: 0, scrollY: 0
+                scale, useCORS: true, logging: false, backgroundColor: '#ffffff',
+                windowWidth: 1200, scrollX: 0, scrollY: 0,
+                width: 840, height: contentHeight
             });
-            if (!canvas.width || !canvas.height) throw new Error('The invoice could not be rendered into a PDF.');
+            if (!canvas.width || !canvas.height) throw new Error('The invoice could not be rendered. Please try again.');
 
-            const imageData = canvas.toDataURL('image/jpeg', 0.96);
+            const imageData = canvas.toDataURL('image/jpeg', 0.94);
             const pageWidth = 210;
-            let imageWidth = 190;
-            let imageHeight = (canvas.height * imageWidth) / canvas.width;
-            // One custom-height PDF page: no A4 slicing and no page breaks.
-            // Keep within jsPDF/PDF viewer practical page-size limits for unusually long invoices.
+            const imageWidth = 190;
+            const imageHeight = (canvas.height * imageWidth) / canvas.width;
+            // One continuous custom-height page, rather than splitting into A4 pages.
             const maxPageHeight = 5000;
             if (imageHeight + 20 > maxPageHeight) {
-                imageWidth = (maxPageHeight - 20) * canvas.width / canvas.height;
-                imageHeight = (canvas.height * imageWidth) / canvas.width;
+                throw new Error('This invoice is too long for a single PDF page. Please reduce the number of rows and try again.');
             }
             const pageHeight = Math.max(297, imageHeight + 20);
             const pdf = new jsPDF({
@@ -988,9 +998,18 @@ class SharedInvoice {
                 compress: true
             });
             pdf.addImage(imageData, 'JPEG', 10, 10, imageWidth, imageHeight, undefined, 'FAST');
-            const safeName = (this.invoice?.customer_name || 'Invoice').trim().replace(/\s+/g, '_');
-            pdf.save(`Invoice-${safeName}.pdf`);
-            this.showToast('Full-length scrollable PDF created successfully.', 'success');
+            const safeName = (this.invoice?.customer_name || 'Invoice').trim().replace(/[^a-z0-9_-]+/gi, '_');
+            const blob = pdf.output('blob');
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Invoice-${safeName}.pdf`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            this.showToast('Full-length PDF prepared. Open the downloaded file to check the complete invoice.', 'success');
         } catch (error) {
             console.error('Invoice PDF generation failed:', error);
             this.showToast(error.message || 'Failed to generate PDF.', 'error');
@@ -1131,7 +1150,24 @@ style.textContent = `
     table {
         width: 100%;
         border-collapse: collapse;
-        background: rgba(255,255,255,.5);
+        background: #fff !important;
+        color: #172b3a !important;
+        opacity: 1 !important;
+    }
+    .preview-table-section table th,
+    .preview-table-section table td {
+        color: #172b3a !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        text-shadow: none !important;
+    }
+    .preview-table-section table th {
+        background: #e8f1f7 !important;
+        font-weight: 700 !important;
+    }
+    .preview-table-section table tbody tr {
+        background: rgba(255,255,255,.94) !important;
+        border-bottom: 1px solid #d5dde5 !important;
     }
 `;
 document.head.appendChild(style);
