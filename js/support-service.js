@@ -799,7 +799,9 @@ class SupportService {
 
     async checkEmailService() {
         try {
-            const { data, error } = await supabase.rpc('check_email_service');
+            const { data, error } = await supabase.functions.invoke('contact-notification', {
+                body: { action: 'health' }
+            });
             return !error && data?.status === 'operational';
         } catch (error) {
             return false;
@@ -914,8 +916,7 @@ class SupportService {
             const { data: admins } = await supabase
                 .from('users')
                 .select('id')
-                .eq('user_role', 'admin')
-                .eq('is_active', true);
+                .eq('is_admin', true);
 
             if (!admins || admins.length === 0) return;
 
