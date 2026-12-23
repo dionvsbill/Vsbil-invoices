@@ -312,6 +312,7 @@ export function attachInvoiceImport(app) {
     if (aiFeedback) aiFeedback.textContent = "";
   });
   aiGenerateButton?.addEventListener("click", async () => {
+    unlockAIAudio();
     const instructions = aiInstructions?.value?.trim() || "";
     if (instructions.length < 8) {
       if (aiFeedback) aiFeedback.textContent = "Please describe the customer and the work or items to invoice.";
@@ -382,10 +383,15 @@ export function attachInvoiceImport(app) {
       revealModal("invoiceFormSection");
       if (aiComposer) aiComposer.classList.add("hidden");
       if (aiInstructions) aiInstructions.value = "";
-      app.showToast("AI prepared your invoice. Check every detail and total before saving.", "success");
+      const provider = data.provider_used?.provider ? " via " + data.provider_used.provider : "";
+      const remaining = Number.isFinite(Number(data.remaining)) ? " · " + data.remaining + " free AI requests left today" : "";
+      app.showToast("AI prepared your invoice" + provider + ". Check every detail and total before saving." + remaining, "success");
+      playAIStatusTone(true);
     } catch (error) {
       console.error("AI invoice creation failed:", error);
       if (aiFeedback) aiFeedback.textContent = error.message || "Could not prepare the invoice. Please try again.";
+      app.showToast(error.message || "Could not prepare the invoice. Please try again.", "error");
+      playAIStatusTone(false);
     } finally {
       aiGenerateButton.disabled = false;
       aiGenerateButton.innerHTML = originalLabel;
@@ -395,6 +401,138 @@ export function attachInvoiceImport(app) {
   const reviewResult = document.getElementById("aiInvoiceReviewResult");
   let latestReviewSuggestions = [];
   let latestReviewCalculation = null;
+
+  // AI edit controls are added to the existing invoice form so the original
+  // scrollable invoice/PDF design and saved invoice markup remain untouched.
+  const editPanel = document.createElement("div");
+  editPanel.id = "aiLiveEditPanel";
+  editPanel.style.cssText = "margin-top:14px;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:#f8fbfd";
+  editPanel.innerHTML = `
+    <label for="aiLiveEditInstructions" style="display:block;font-weight:600;margin-bottom:7px;color:#17364a">Ask AI to edit this invoice</label>
+    <textarea id="aiLiveEditInstructions" rows="3" maxlength="4000" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;background:#fff;color:#172b3a" placeholder="Example: Change only the quantity of the second item to 4, keep all other details unchanged."></textarea>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px">
+      <button type="button" id="aiLiveEditButton" class="btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Apply AI changes</button>
+      <span id="aiLiveEditStatus" aria-live="polite" style="font-size:12px;color:var(--text-light)">AI changes the open form only. Review and save when ready.</span>
+    </div>`;
+  if (reviewResult?.parentElement && !document.getElementById("aiLiveEditPanel")) {
+    reviewResult.parentElement.appendChild(editPanel);
+  }
+  const editButton = document.getElementById("aiLiveEditButton");
+  const editInstructions = document.getElementById("aiLiveEditInstructions");
+  const editStatus = document.getElementById("aiLiveEditStatus");
+
+  let aiAudioContext = null;
+  const unlockAIAudio = () => {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass && !aiAudioContext) aiAudioContext = new AudioContextClass();
+      if (aiAudioContext?.state === "suspended") aiAudioContext.resume();
+    } catch (_) {}
+  };
+  const playAIStatusTone = success => {
+    try {
+      if (!aiAudioContext) return;
+      const oscillator = aiAudioContext.createOscillator();
+      const gain = aiAudioContext.createGain();
+      const now = aiAudioContext.currentTime;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(success ? 880 : 260, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      oscillator.connect(gain);
+      gain.connect(aiAudioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.24);
+    } catch (_) {}
+  };
+  const applyAIInvoiceToForm = invoice => {
+    const setValue = (id, value) => {
+      const field = document.getElementById(id);
+      if (field && value !== undefined && value !== null) field.value = String(value);
+    };
+    setValue("customerName", invoice.customer_name);
+    setValue("customerAddress", invoice.customer_address || "");
+    setValue("invoiceDate", invoice.invoice_date || "");
+    setValue("workmanship", Number(invoice.workmanship || 0));
+    setValue("discount", Number(invoice.discount || 0));
+    setValue("discountType", invoice.discount_type === "fixed" ? "fixed" : "percentage");
+    const rows = document.getElementById("itemRows");
+    if (rows) rows.replaceChildren();
+    (Array.isArray(invoice.items) ? invoice.items : []).forEach(item => app.addItemRow({
+      item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price
+    }));
+    app.updateAmounts();
+  };
+  const getCurrentInvoiceFromForm = () => ({
+    customer_name: document.getElementById("customerName")?.value?.trim() || "",
+    customer_address: document.getElementById("customerAddress")?.value?.trim() || "",
+    invoice_date: document.getElementById("invoiceDate")?.value || "",
+    workmanship: Number(document.getElementById("workmanship")?.value || 0),
+    discount: Number(document.getElementById("discount")?.value || 0),
+    discount_type: document.getElementById("discountType")?.value === "fixed" ? "fixed" : "percentage",
+    items: app.collectInvoiceItems().map(item => ({
+      item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price
+    }))
+  });
+  editButton?.addEventListener("click", async () => {
+    unlockAIAudio();
+    const instructions = editInstructions?.value?.trim() || "";
+    if (instructions.length < 8) {
+      if (editStatus) editStatus.textContent = "Please describe the exact change you want.";
+      editInstructions?.focus();
+      return;
+    }
+    const currentInvoice = getCurrentInvoiceFromForm();
+    if (!currentInvoice.customer_name || !currentInvoice.items.length) {
+      app.showToast("Add a customer and at least one complete item before asking AI to edit.", "error");
+      playAIStatusTone(false);
+      return;
+    }
+    const original = editButton.innerHTML;
+    editButton.disabled = true;
+    editButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating invoice…';
+    if (editStatus) editStatus.textContent = "AI is applying only the changes you requested…";
+    try {
+      const client = window.supabase;
+      if (!client?.functions?.invoke) throw new Error("The secure invoice AI service is not ready. Refresh and try again.");
+      const { data, error } = await client.functions.invoke("invoice-assistant", {
+        body: { mode: "edit", instructions, invoice: currentInvoice }
+      });
+      if (error) {
+        let detail = data?.error || "";
+        const response = error.context instanceof Response ? error.context : null;
+        if (!detail && response) {
+          try { const payload = await response.clone().json(); detail = payload?.error || payload?.message || ""; } catch (_) {}
+        }
+        throw new Error(detail || error.message || "AI could not edit this invoice.");
+      }
+      if (!data || data.error) throw new Error(data?.error || "AI could not edit this invoice.");
+      if (!data.ready) {
+        if (editStatus) editStatus.textContent = data.question || "AI needs one more detail before editing.";
+        app.showToast(data.question || "AI needs one more detail.", "warning");
+        return;
+      }
+      const updated = data.invoice || {};
+      if (!updated.customer_name || !Array.isArray(updated.items) || !updated.items.length) {
+        throw new Error("AI returned incomplete invoice details. Your current form has not been changed.");
+      }
+      applyAIInvoiceToForm(updated);
+      const provider = data.provider_used?.provider ? " via " + data.provider_used.provider : "";
+      const remaining = Number.isFinite(Number(data.remaining)) ? " · " + data.remaining + " free AI requests left today" : "";
+      if (editStatus) editStatus.textContent = "Updated" + provider + ". Review every field, then save the invoice.";
+      app.showToast("AI updated the open invoice" + provider + ". Review before saving." + remaining, "success");
+      playAIStatusTone(true);
+    } catch (error) {
+      console.error("AI live invoice edit failed:", error);
+      if (editStatus) editStatus.textContent = error.message || "AI could not edit the invoice.";
+      app.showToast(error.message || "AI could not edit the invoice.", "error");
+      playAIStatusTone(false);
+    } finally {
+      editButton.disabled = false;
+      editButton.innerHTML = original;
+    }
+  });
 
   const renderReview = review => {
     latestReviewCalculation = review.calculation || null;
