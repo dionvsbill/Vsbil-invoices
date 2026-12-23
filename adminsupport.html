@@ -218,6 +218,31 @@
       <div id="supportTicketsInbox" aria-live="polite"><p>Loading support tickets…</p></div>
     </section>
 
+    <section id="humanChatQueuePanel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h3>💬 AI-to-Human Chat Queue</h3><p>Conversations waiting for a human support teammate.</p></div>
+        <button id="refreshHumanChatQueue" type="button">Refresh Chat Queue</button>
+      </div>
+      <div id="humanChatQueue" aria-live="polite"><p>Loading human chat queue…</p></div>
+    </section>
+
+    <div id="humanChatModal" role="dialog" aria-modal="true" aria-labelledby="humanChatTitle"
+      style="display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.65);padding:14px;overflow:auto;align-items:center;justify-content:center">
+      <div style="background:#fff;color:#172b3a;border-radius:14px;width:min(760px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <h3 id="humanChatTitle">Human Support Conversation</h3>
+          <button id="closeHumanChat" type="button">Close</button>
+        </div>
+        <div id="humanChatMessages" style="max-height:45vh;overflow:auto;padding:10px 0"></div>
+        <label for="humanChatReplyText">Reply to the customer</label>
+        <textarea id="humanChatReplyText" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0 12px"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button id="sendHumanChatReply" type="button">Send Reply</button>
+          <button id="resolveHumanChat" type="button" style="background:#166534">Resolve Conversation</button>
+        </div>
+      </div>
+    </div>
+
     <div id="adminTicketReplyModal" role="dialog" aria-modal="true" aria-labelledby="adminTicketReplyTitle"
       style="display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.65);padding:14px;overflow:auto;align-items:center;justify-content:center">
       <div style="background:#fff;color:#172b3a;border-radius:14px;width:min(760px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:20px">
