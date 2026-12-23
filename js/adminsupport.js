@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { aiSupport } from './ai-support-client.js';
 
 const admin = JSON.parse(localStorage.getItem('adminUser'));
 if (!admin || (admin.role !== 'support' && admin.role !== 'superadmin')) {
@@ -138,6 +139,128 @@ async function markContactReplied(submissionId) {
   showToast('Contact message marked as replied.');
   await loadContactInbox();
 }
+
+let activeHumanConversationId = null;
+
+async function loadHumanChatQueue() {
+  const container = document.getElementById('humanChatQueue');
+  if (!container) return;
+  container.textContent = 'Loading human chat queue…';
+  try {
+    const status = await aiSupport.adminStatus();
+    if (!status?.is_admin) {
+      container.textContent = 'This account is not enabled for human chat administration.';
+      return;
+    }
+    const conversations = await aiSupport.adminList();
+    container.replaceChildren();
+    if (!conversations.length) {
+      container.textContent = 'No conversations are currently waiting for a human teammate.';
+      return;
+    }
+    const ids = [...new Set(conversations.map(item => item.user_id).filter(Boolean))];
+    let profiles = [];
+    if (ids.length) {
+      const { data } = await supabase.from('users').select('auth_user_id,full_name,email').in('auth_user_id', ids);
+      profiles = data || [];
+    }
+    const profileMap = new Map(profiles.map(profile => [profile.auth_user_id, profile]));
+    conversations.forEach(conversation => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.style.cssText = 'padding:16px;margin:14px 0;border:1px solid #dbe5ec;border-radius:10px;background:#fff';
+      const profile = profileMap.get(conversation.user_id);
+      const heading = document.createElement('h4');
+      heading.textContent = conversation.subject || 'Support conversation';
+      const meta = document.createElement('p');
+      meta.textContent = (profile?.full_name || profile?.email || 'Customer') +
+        ' · ' + (conversation.is_premium ? 'Premium' : 'Standard') +
+        ' · ' + (conversation.status || 'waiting_admin') +
+        ' · Updated ' + new Date(conversation.last_message_at || conversation.created_at).toLocaleString();
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = 'Open and Reply';
+      open.addEventListener('click', () => openHumanConversation(conversation.id));
+      card.append(heading, meta, open);
+      container.appendChild(card);
+    });
+  } catch (error) {
+    console.error('Human chat queue failed:', error);
+    container.textContent = 'Could not load the human chat queue: ' + error.message;
+  }
+}
+
+async function openHumanConversation(conversationId) {
+  try {
+    const result = await aiSupport.adminMessages(conversationId);
+    activeHumanConversationId = conversationId;
+    const conversation = result.conversation;
+    document.getElementById('humanChatTitle').textContent = conversation.subject || 'Human Support Conversation';
+    const list = document.getElementById('humanChatMessages');
+    list.replaceChildren();
+    (result.messages || []).forEach(message => {
+      const item = document.createElement('div');
+      item.style.cssText = 'padding:12px;margin:8px 0;border-radius:9px;background:' +
+        (message.sender_type === 'admin' ? '#e8f5ed' : '#f1f5f9');
+      const author = document.createElement('strong');
+      author.textContent = message.sender_type === 'admin' ? 'Vsbil Support' :
+        message.sender_type === 'ai' ? 'Vsbil AI Assistant' :
+        message.sender_type === 'system' ? 'System' : 'Customer';
+      const body = document.createElement('p');
+      body.style.whiteSpace = 'pre-wrap';
+      body.textContent = message.body || '';
+      const date = document.createElement('small');
+      date.textContent = new Date(message.created_at).toLocaleString();
+      item.append(author, body, date);
+      list.appendChild(item);
+    });
+    const modal = document.getElementById('humanChatModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    list.scrollTop = list.scrollHeight;
+  } catch (error) {
+    showToast('Could not open conversation: ' + error.message);
+  }
+}
+
+async function sendHumanChatReply() {
+  if (!activeHumanConversationId) return;
+  const input = document.getElementById('humanChatReplyText');
+  const message = input.value.trim();
+  if (!message) {
+    showToast('Enter a reply before sending.');
+    return;
+  }
+  try {
+    await aiSupport.adminReply(activeHumanConversationId, message);
+    input.value = '';
+    showToast('Reply sent to the customer.');
+    await openHumanConversation(activeHumanConversationId);
+    await loadHumanChatQueue();
+  } catch (error) {
+    showToast('Could not send reply: ' + error.message);
+  }
+}
+
+async function resolveHumanConversation() {
+  if (!activeHumanConversationId) return;
+  try {
+    await aiSupport.adminResolve(activeHumanConversationId);
+    showToast('Conversation marked as resolved.');
+    document.getElementById('humanChatModal').style.display = 'none';
+    document.body.style.overflow = '';
+    activeHumanConversationId = null;
+    await loadHumanChatQueue();
+  } catch (error) {
+    showToast('Could not resolve conversation: ' + error.message);
+  }
+}
+
+const closeHumanConversation = () => {
+  document.getElementById('humanChatModal').style.display = 'none';
+  document.body.style.overflow = '';
+  activeHumanConversationId = null;
+};
 
 let activeSupportTicketId = null;
 
@@ -394,6 +517,13 @@ updateSupportBadge();
 document.getElementById('refreshContactInbox')?.addEventListener('click', loadContactInbox);
 loadContactInbox();
 document.getElementById('refreshSupportTickets')?.addEventListener('click', loadSupportTickets);
+document.getElementById('refreshHumanChatQueue')?.addEventListener('click', loadHumanChatQueue);
+document.getElementById('sendHumanChatReply')?.addEventListener('click', sendHumanChatReply);
+document.getElementById('resolveHumanChat')?.addEventListener('click', resolveHumanConversation);
+document.getElementById('closeHumanChat')?.addEventListener('click', closeHumanConversation);
+document.getElementById('humanChatModal')?.addEventListener('click', event => {
+  if (event.target.id === 'humanChatModal') closeHumanConversation();
+});
 document.getElementById('sendAdminTicketReply')?.addEventListener('click', sendAdminTicketReply);
 document.getElementById('resolveAdminTicket')?.addEventListener('click', () => resolveSupportTicket());
 const closeTicketModal = () => {
@@ -406,6 +536,12 @@ document.getElementById('adminTicketReplyModal')?.addEventListener('click', even
   if (event.target.id === 'adminTicketReplyModal') closeTicketModal();
 });
 loadSupportTickets();
+loadHumanChatQueue();
+supabase
+  .channel('admin-human-chat-queue')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'vsbil_support_messages' }, () => loadHumanChatQueue())
+  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'vsbil_support_conversations' }, () => loadHumanChatQueue())
+  .subscribe();
 supabase
   .channel('admin-support-tickets')
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_tickets' }, () => loadSupportTickets())
