@@ -1882,8 +1882,8 @@
                 <div class="resource-card">
                     <h3><i class="fas fa-users"></i> Community</h3>
                     <ul class="resource-list">
-                        <li><a href="#" id="facebookGroup"><i class="fab fa-facebook"></i> Facebook Group</a></li>
-                        <li><a href="#" id="slackCommunity"><i class="fab fa-slack"></i> Slack Community</a></li>
+                        <li><a href="#" id="facebookGroup"><i class="fab fa-facebook"></i> Request Facebook Group Invite</a></li>
+                        <li><a href="#" id="slackCommunity"><i class="fab fa-slack"></i> Request Slack Invite</a></li>
                         <li><a href="#" id="featureRequests"><i class="fas fa-lightbulb"></i> Feature Requests</a></li>
                         <li><a href="#" id="successStories"><i class="fas fa-star"></i> Success Stories</a></li>
                         <li><a href="#" id="partnerProgram"><i class="fas fa-hands-helping"></i> Partner Program</a></li>
@@ -3765,16 +3765,40 @@
                 }
             }
 
+            async submitResourceRequest(subject, category, description) {
+                try {
+                    const ticket = await supportService.createTicket({
+                        subject,
+                        category: category || 'general',
+                        priority: 'low',
+                        description
+                    });
+                    this.showToast('Request submitted as ticket #' + ticket.ticket_number + '.', 'success');
+                    await this.loadTickets('all');
+                } catch (error) {
+                    console.error('Support resource request failed:', error);
+                    this.showToast(error.message || 'Could not submit your request. Please try again.', 'error');
+                }
+            }
+
             showWebinarSchedule() {
-                this.showToast('No upcoming webinar sessions are published yet. Contact support to request a walkthrough.', 'info');
+                this.submitResourceRequest(
+                    'Request a Vsbil webinar or product walkthrough',
+                    'general',
+                    'I would like to know about upcoming Vsbil webinars or arrange a product walkthrough. Please contact me with available dates.'
+                );
             }
 
             showBlog() {
-                window.location.href = './help.html';
+                window.location.href = './blog.html';
             }
 
             showCertification() {
-                this.showToast('Certification resources are not currently published. The Help Center and Support team can guide you through the product.', 'info');
+                this.submitResourceRequest(
+                    'Request Vsbil certification information',
+                    'general',
+                    'Please let me know whether Vsbil certification or structured training is available and how I can enrol.'
+                );
             }
 
             downloadImportTemplates() {
@@ -3817,11 +3841,11 @@
             }
 
             openFacebookGroup() {
-                window.location.href = './contact.html?subject=Community%20Support';
+                window.location.href = './contact.html?subject=Facebook%20community%20invite';
             }
 
             joinSlackCommunity() {
-                window.location.href = './contact.html?subject=Community%20Support';
+                window.location.href = './contact.html?subject=Slack%20community%20invite';
             }
 
             submitFeatureRequest() {
