@@ -139,6 +139,166 @@ async function markContactReplied(submissionId) {
   await loadContactInbox();
 }
 
+let activeSupportTicketId = null;
+
+async function getAdminProfileId() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user?.id) {
+    const { data: profile } = await supabase.from('users').select('id').eq('auth_user_id', user.id).maybeSingle();
+    if (profile?.id) return profile.id;
+  }
+  return admin?.id || null;
+}
+
+async function loadSupportTickets() {
+  const container = document.getElementById('supportTicketsInbox');
+  if (!container) return;
+  container.textContent = 'Loading support tickets…';
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select('id,ticket_number,user_id,user_name,user_email,subject,message,description,status,priority,category,created_at,updated_at')
+    .order('created_at', { ascending: false })
+    .limit(75);
+  if (error) {
+    container.textContent = 'Support tickets could not be loaded. Check admin access. ' + error.message;
+    return;
+  }
+  container.replaceChildren();
+  if (!data?.length) {
+    container.textContent = 'There are no support tickets yet.';
+    return;
+  }
+  data.forEach(ticket => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.cssText = 'padding:16px;margin:14px 0;border:1px solid #dbe5ec;border-radius:10px;background:#fff';
+    const heading = document.createElement('h4');
+    heading.textContent = '#' + ticket.ticket_number + ' · ' + (ticket.subject || 'Support request');
+    const meta = document.createElement('p');
+    meta.textContent = (ticket.user_name || 'Vsbil User') + (ticket.user_email ? ' · ' + ticket.user_email : '') +
+      ' · ' + (ticket.status || 'open') + ' · ' + (ticket.priority || 'medium') + ' · ' + new Date(ticket.created_at).toLocaleString();
+    const message = document.createElement('p');
+    message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
+    message.textContent = ticket.description || ticket.message || '';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px';
+    const reply = document.createElement('button');
+    reply.type = 'button';
+    reply.textContent = 'Open conversation / Reply';
+    reply.addEventListener('click', () => openSupportTicket(ticket.id));
+    actions.appendChild(reply);
+    if (ticket.user_email) {
+      const email = document.createElement('a');
+      email.href = 'mailto:' + ticket.user_email + '?subject=' + encodeURIComponent('Re: ' + (ticket.subject || 'Vsbil support ticket'));
+      email.textContent = 'Reply by email';
+      email.className = 'btn';
+      actions.appendChild(email);
+    }
+    if (!['resolved','closed'].includes(String(ticket.status || '').toLowerCase())) {
+      const resolve = document.createElement('button');
+      resolve.type = 'button';
+      resolve.textContent = 'Mark Resolved';
+      resolve.addEventListener('click', () => resolveSupportTicket(ticket.id));
+      actions.appendChild(resolve);
+    }
+    card.append(heading, meta, message, actions);
+    container.appendChild(card);
+  });
+}
+
+async function openSupportTicket(ticketId) {
+  activeSupportTicketId = ticketId;
+  const { data: ticket, error: ticketError } = await supabase
+    .from('support_tickets')
+    .select('id,ticket_number,subject')
+    .eq('id', ticketId)
+    .maybeSingle();
+  if (ticketError || !ticket) {
+    showToast('Could not open this support ticket.');
+    return;
+  }
+  const { data: messages, error } = await supabase
+    .from('ticket_messages')
+    .select('id,user_id,sender_type,message,attachments,created_at,user:users(full_name)')
+    .eq('ticket_id', ticketId)
+    .order('created_at', { ascending: true });
+  if (error) {
+    showToast('Could not load the ticket conversation: ' + error.message);
+    return;
+  }
+  document.getElementById('adminTicketReplyTitle').textContent = 'Ticket #' + ticket.ticket_number + ' · ' + ticket.subject;
+  const list = document.getElementById('adminTicketMessages');
+  list.replaceChildren();
+  (messages || []).forEach(message => {
+    const item = document.createElement('div');
+    item.style.cssText = 'padding:12px;margin:8px 0;border-radius:9px;background:' + (message.sender_type === 'admin' ? '#e8f5ed' : '#f1f5f9');
+    const author = document.createElement('strong');
+    author.textContent = message.sender_type === 'admin' ? 'Vsbil Support' : (message.user?.full_name || 'Customer');
+    const body = document.createElement('p');
+    body.style.whiteSpace = 'pre-wrap';
+    body.textContent = message.message || '';
+    const date = document.createElement('small');
+    date.textContent = new Date(message.created_at).toLocaleString();
+    item.append(author, body, date);
+    list.appendChild(item);
+  });
+  const modal = document.getElementById('adminTicketReplyModal');
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+async function sendAdminTicketReply() {
+  if (!activeSupportTicketId) return;
+  const input = document.getElementById('adminTicketReplyText');
+  const message = input.value.trim();
+  if (!message) {
+    showToast('Enter a reply before sending.');
+    return;
+  }
+  const profileId = await getAdminProfileId();
+  if (!profileId) {
+    showToast('Could not identify the signed-in admin profile.');
+    return;
+  }
+  const { error } = await supabase.from('ticket_messages').insert({
+    ticket_id: activeSupportTicketId,
+    user_id: profileId,
+    sender_type: 'admin',
+    message
+  });
+  if (error) {
+    showToast('Reply failed: ' + error.message);
+    return;
+  }
+  await supabase.from('support_tickets').update({
+    status: 'admin_responding',
+    updated_at: new Date().toISOString(),
+    last_reply_at: new Date().toISOString()
+  }).eq('id', activeSupportTicketId);
+  input.value = '';
+  showToast('Reply sent.');
+  await openSupportTicket(activeSupportTicketId);
+  await loadSupportTickets();
+}
+
+async function resolveSupportTicket(ticketId = activeSupportTicketId) {
+  if (!ticketId) return;
+  const { error } = await supabase.from('support_tickets').update({
+    status: 'resolved',
+    resolved_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  }).eq('id', ticketId);
+  if (error) {
+    showToast('Could not resolve ticket: ' + error.message);
+    return;
+  }
+  showToast('Support ticket marked as resolved.');
+  document.getElementById('adminTicketReplyModal').style.display = 'none';
+  document.body.style.overflow = '';
+  activeSupportTicketId = null;
+  await loadSupportTickets();
+}
+
 async function loadContactInbox() {
   const container = document.getElementById('contactInbox');
   if (!container) return;
@@ -233,6 +393,24 @@ supabase
 updateSupportBadge();
 document.getElementById('refreshContactInbox')?.addEventListener('click', loadContactInbox);
 loadContactInbox();
+document.getElementById('refreshSupportTickets')?.addEventListener('click', loadSupportTickets);
+document.getElementById('sendAdminTicketReply')?.addEventListener('click', sendAdminTicketReply);
+document.getElementById('resolveAdminTicket')?.addEventListener('click', () => resolveSupportTicket());
+const closeTicketModal = () => {
+  document.getElementById('adminTicketReplyModal').style.display = 'none';
+  document.body.style.overflow = '';
+  activeSupportTicketId = null;
+};
+document.getElementById('closeAdminTicketReply')?.addEventListener('click', closeTicketModal);
+document.getElementById('adminTicketReplyModal')?.addEventListener('click', event => {
+  if (event.target.id === 'adminTicketReplyModal') closeTicketModal();
+});
+loadSupportTickets();
+supabase
+  .channel('admin-support-tickets')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_tickets' }, () => loadSupportTickets())
+  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'support_tickets' }, () => loadSupportTickets())
+  .subscribe();
 supabase
   .channel('admin-contact-inbox')
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_submissions' }, () => loadContactInbox())
