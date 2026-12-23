@@ -328,20 +328,19 @@ function setupRealtimeSubscriptions() {
         )
         .subscribe();
 
-    // Listen for support requests
+    // Listen to the live tables used by the current support and chat modules.
     supabase
-        .channel('admin-support-changes')
+        .channel('admin-support-ticket-changes')
         .on('postgres_changes',
-            { event: '*', schema: 'public', table: 'support_requests' },
+            { event: '*', schema: 'public', table: 'support_tickets' },
             () => loadCounters()
         )
         .subscribe();
 
-    // Listen for admin messages
     supabase
-        .channel('admin-messages-changes')
+        .channel('admin-user-chat-changes')
         .on('postgres_changes',
-            { event: '*', schema: 'public', table: 'admin_messages' },
+            { event: '*', schema: 'public', table: 'user_admin_chat' },
             () => loadCounters()
         )
         .subscribe();
