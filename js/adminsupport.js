@@ -107,7 +107,9 @@ async function lookupUser() {
 function showToast(message) {
   const toast = document.createElement('div');
   toast.className = 'toast';
-  toast.innerHTML = `<p>${message}</p>`;
+  const text = document.createElement('p');
+  text.textContent = message;
+  toast.appendChild(text);
   toastContainer.appendChild(toast);
 }
 
@@ -154,22 +156,31 @@ searchInput.addEventListener('input', async e => {
   if (!term) return;
 
   const [userRes, invoiceRes] = await Promise.all([
-    supabase.from('profiles').select('id, name').ilike('name', `%${term}%`),
-    supabase.from('invoices').select('id, customer_name').ilike('customer_name', `%${term}%`)
+    supabase.from('users').select('id, full_name, username').or(`full_name.ilike.%${term}%,username.ilike.%${term}%`).limit(10),
+    supabase.from('invoices').select('id, customer_name').ilike('customer_name', `%${term}%`).limit(10)
   ]);
 
-  const results = [...(userRes.data || []), ...(invoiceRes.data || [])];
+  if (userRes.error) console.error('User lookup failed:', userRes.error);
+  if (invoiceRes.error) console.error('Invoice lookup failed:', invoiceRes.error);
+  const results = [...(userRes.data || []).map(user => ({ ...user, resultType: 'user' })), ...(invoiceRes.data || []).map(invoice => ({ ...invoice, resultType: 'invoice' }))];
   const list = document.getElementById('supportResults');
   list.innerHTML = '';
 
+  if (!results.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'No matching users or invoices found.';
+    list.appendChild(empty);
+    return;
+  }
+
   results.forEach(entry => {
-    const name = entry.name || entry.customer_name;
-    const url = entry.customer_name
-      ? `/user.html?invoice=${entry.id}`
-      : `/user.html?uid=${entry.id}`;
+    const name = entry.full_name || entry.username || entry.customer_name || 'Unknown';
+    const url = entry.resultType === 'invoice'
+      ? `./user.html?invoice=${encodeURIComponent(entry.id)}`
+      : `./user.html?uid=${encodeURIComponent(entry.id)}`;
 
     const li = document.createElement('li');
-    li.textContent = name;
+    li.textContent = (entry.resultType === 'invoice' ? 'Invoice · ' : 'User · ') + name;
     li.className = 'result-link';
     li.addEventListener('click', () => window.location.href = url);
     list.appendChild(li);
