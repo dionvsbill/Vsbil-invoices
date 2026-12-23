@@ -71,19 +71,41 @@ export function parseCSV(text) {
   const headers = rows[0].map(normalizeHeader);
   const find = names => headers.findIndex(header => names.includes(header));
   const itemIndex = find(["item", "description", "itemdescription", "product", "productname", "name"]);
-  const qtyIndex = find(["qty", "quantity", "amount"]);
+  const qtyIndex = find(["qty", "quantity", "quantityordered"]);
   const unitIndex = find(["unit", "units", "quantityunit", "uom"]);
-  const priceIndex = find(["price", "unitprice", "rate", "cost"]);
-  const hasHeaders = itemIndex >= 0 || qtyIndex >= 0 || priceIndex >= 0;
+  const priceIndex = find(["unitprice", "price", "rate", "cost", "unitcost", "sellingprice"]);
+  const amountIndex = find(["amount", "lineamount", "linetotal", "extendedprice", "totalprice"]);
+  const hasHeaders = itemIndex >= 0 || qtyIndex >= 0 || priceIndex >= 0 || amountIndex >= 0;
+  if (hasHeaders && priceIndex < 0) {
+    throw new Error("The CSV needs a Unit Price or Price column. The Amount column is a line total, not a unit price.");
+  }
   const indexes = hasHeaders
-    ? { item: itemIndex >= 0 ? itemIndex : 0, qty: qtyIndex >= 0 ? qtyIndex : 1, unit: unitIndex, price: priceIndex >= 0 ? priceIndex : 2 }
-    : { item: 0, qty: 1, unit: -1, price: 2 };
+    ? { item: itemIndex >= 0 ? itemIndex : 0, qty: qtyIndex, unit: unitIndex, price: priceIndex, amount: amountIndex }
+    : { item: 0, qty: 1, unit: rows[0].length >= 4 ? 2 : -1, price: rows[0].length >= 4 ? 3 : 2, amount: rows[0].length >= 5 ? 4 : -1 };
   const dataRows = hasHeaders ? rows.slice(1) : rows;
-  return dataRows.map(values => {
+  const result = [];
+  for (const values of dataRows) {
     const item = String(values[indexes.item] || "").trim();
-    const quantity = parseQuantity(values[indexes.qty], indexes.unit >= 0 ? values[indexes.unit] : "");
-    return { item, ...quantity, price: parseMoney(values[indexes.price]) };
-  }).filter(item => item.item);
+    if (!item || /^(?:subtotal|total|discount|tax|vat|workmanship|balance due)$/i.test(item)) continue;
+    const priceText = values[indexes.price];
+    if (priceText === undefined || String(priceText).trim() === "") continue;
+    const price = parseMoney(priceText);
+    if (!Number.isFinite(price)) continue;
+    let quantity = indexes.qty >= 0 && String(values[indexes.qty] || "").trim()
+      ? parseQuantity(values[indexes.qty], indexes.unit >= 0 ? values[indexes.unit] : "")
+      : null;
+    if (!quantity && indexes.amount >= 0 && price > 0) {
+      const lineAmount = parseMoney(values[indexes.amount]);
+      const inferred = lineAmount / price;
+      if (lineAmount > 0 && inferred > 0 && inferred <= 1000000) {
+        quantity = { qty: Number(inferred.toFixed(3)), qty_unit: indexes.unit >= 0 ? String(values[indexes.unit] || "").trim() : "" };
+      }
+    }
+    if (!quantity || !Number.isFinite(quantity.qty) || quantity.qty <= 0) continue;
+    result.push({ item, ...quantity, price });
+  }
+  if (!result.length) throw new Error("No valid invoice items were found. Check that your CSV has Description, Quantity and Unit Price columns.");
+  return result;
 }
 
 function lineText(items) {
