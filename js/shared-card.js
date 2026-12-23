@@ -61,12 +61,45 @@ function showSignatureLoader(user) {
     setTimeout(() => {
         logo.style.opacity = '1';
         logo.style.transform = 'scale(1)';
-    }, 3200);
+    }, 350);
 }
 
 function hideLoader() {
     const loader = document.getElementById('pageLoader');
     if (loader) loader.style.display = 'none';
+}
+
+function calculateInvoiceDisplayTotals(invoice = {}) {
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    const showMeter = invoice.show_meter_square === true;
+    let subtotal = 0;
+    let totalMeter = 0;
+    const lineItems = items.map(item => {
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const price = Math.max(0, Number(item.price) || 0);
+        const meter = showMeter ? Math.max(0, Number(item.meter) || 1) : 1;
+        const amount = qty * price * meter;
+        subtotal += amount;
+        if (showMeter) totalMeter += meter;
+        return { ...item, qty, price, meter, amount };
+    });
+    const workmanship = Math.max(0, Number(invoice.workmanship) || 0);
+    const discount = Math.max(0, Number(invoice.discount) || 0);
+    const discountType = invoice.discount_type === 'fixed' ? 'fixed' : 'percentage';
+    const beforeDiscount = subtotal + workmanship;
+    const discountAmount = discountType === 'percentage'
+        ? beforeDiscount * (Math.min(discount, 100) / 100)
+        : Math.min(discount, beforeDiscount);
+    return {
+        items: lineItems,
+        subtotal,
+        totalMeter,
+        workmanship,
+        discount,
+        discountType,
+        discountAmount,
+        total: Math.max(0, beforeDiscount - discountAmount)
+    };
 }
 
 class SharedInvoice {
@@ -89,19 +122,21 @@ class SharedInvoice {
     }
     
     async initialize() {
-        // Show signature loader
-        showSignatureLoader(this.activeUser || {});
-        
-        await this.loadUser();
-        await this.loadInvoice();
-        await this.loadShowcaseItems();
-        this.renderInvoice();
-        this.setupEventListeners();
-        
-        // Hide loader after timeout
-        setTimeout(() => {
+        try {
+            showSignatureLoader(this.activeUser || {});
+            await this.loadUser();
+            if (!this.currentUser) return;
+            await this.loadInvoice();
+            if (!this.invoice) return;
+            await this.loadShowcaseItems();
+            this.renderInvoice();
+            this.setupEventListeners();
+        } catch (error) {
+            console.error('Shared invoice loading failed:', error);
+            this.showError('We could not load this invoice right now. Please refresh and try again.');
+        } finally {
             hideLoader();
-        }, 4200);
+        }
     }
     
     async loadUser() {
@@ -174,11 +209,12 @@ class SharedInvoice {
         
         this.invoice = invoice;
         
-        const { data: items } = await supabase
+        const { data: items, error: itemsError } = await supabase
             .from('invoice_items')
             .select('*')
-            .eq('invoice_id', this.invoiceId);
-            
+            .eq('invoice_id', this.invoiceId)
+            .order('created_at', { ascending: true });
+        if (itemsError) throw itemsError;
         this.invoice.items = items || [];
     }
     
@@ -374,19 +410,11 @@ class SharedInvoice {
         const hasMeter = showMeter || invoice.show_meter_square === true;
         const userFullName = this.activeUser?.full_name || user?.full_name || user?.username || 'Vsbil';
         
-        // Calculate discount amount based on discount type
-        let discountAmount = 0;
-        const discountType = invoice.discount_type || 'percentage';
-        
-        if (invoice.discount > 0) {
-            const totalBeforeDiscount = (invoice.subtotal || 0) + (invoice.workmanship || 0);
-            
-            if (discountType === 'percentage') {
-                discountAmount = totalBeforeDiscount * (invoice.discount / 100);
-            } else {
-                discountAmount = Math.min(invoice.discount, totalBeforeDiscount);
-            }
-        }
+        // Recalculate from saved line items so stale invoice summary columns
+        // cannot make shared totals disagree with the visible quantities/prices.
+        const totals = calculateInvoiceDisplayTotals(invoice);
+        const discountAmount = totals.discountAmount;
+        const discountType = totals.discountType;
         
         return `
             <div class="invoice-preview" style="max-width: 800px; margin: 0 auto;">
@@ -398,7 +426,7 @@ class SharedInvoice {
                         </div>
                         <div style="text-align: right;">
                             <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">
-                                GHS ${invoice.total?.toFixed(2) || '0.00'}
+                                GHS ${totals.total.toFixed(2)}
                             </div>
                             <p style="color: var(--text-light); margin: 0.25rem 0;">Total Amount</p>
                         </div>
@@ -430,13 +458,13 @@ class SharedInvoice {
                             </tr>
                         </thead>
                         <tbody>
-                            ${invoice.items.map(item => `
+                            ${totals.items.map((item, index) => `
                                 <tr style="border-bottom: 1px solid var(--border-color);">
                                     <td style="padding: 1rem;">${item.item || 'Item'}</td>
                                     <td style="padding: 1rem; text-align: center;">${item.qty || 0}${item.qty_unit ? ' ' + item.qty_unit : ''}</td>
                                     ${hasMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
                                     <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
-                                    <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${item.amount?.toFixed(2) || '0.00'}</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${totals.items[index].amount.toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -475,31 +503,31 @@ class SharedInvoice {
                 <div class="preview-summary-section">
                     <div style="display: flex; justify-content: flex-end;">
                         <div style="width: 300px; position: relative; z-index: 1;">
-                            ${hasMeter && invoice.total_meter > 0 ? `
+                            ${hasMeter && totals.totalMeter > 0 ? `
                                 <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
                                     <span>Total Meter:</span>
-                                    <span style="font-weight: 600;">${invoice.total_meter.toFixed(2)} m²</span>
+                                    <span style="font-weight: 600;">${totals.totalMeter.toFixed(2)} m²</span>
                                 </div>
                             ` : ''}
                             <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
                                 <span>Subtotal:</span>
-                                <span>GHS ${(invoice.subtotal || 0).toFixed(2)}</span>
+                                <span>GHS ${totals.subtotal.toFixed(2)}</span>
                             </div>
-                            ${invoice.workmanship ? `
+                            ${totals.workmanship > 0 ? `
                                 <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
                                     <span>Workmanship:</span>
-                                    <span>GHS ${(invoice.workmanship || 0).toFixed(2)}</span>
+                                    <span>GHS ${totals.workmanship.toFixed(2)}</span>
                                 </div>
                             ` : ''}
-                            ${invoice.discount > 0 ? `
+                            ${totals.discount > 0 ? `
                                 <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
-                                    <span>Discount ${discountType === 'percentage' ? `(${invoice.discount}%)` : ''}:</span>
+                                    <span>Discount ${discountType === 'percentage' ? `(${totals.discount}%)` : ''}:</span>
                                     <span>- GHS ${discountAmount.toFixed(2)}</span>
                                 </div>
                             ` : ''}
                             <div style="display: flex; justify-content: space-between; padding: 1rem 0; font-size: 1.25rem; font-weight: 700; color: var(--primary-color);">
                                 <span>TOTAL:</span>
-                                <span>GHS ${(invoice.total || 0).toFixed(2)}</span>
+                                <span>GHS ${totals.total.toFixed(2)}</span>
                             </div>
                         </div>
                     </div>
@@ -907,72 +935,69 @@ class SharedInvoice {
     async downloadPDF() {
         const actions = document.querySelector('.actions');
         const showcase = document.querySelector('.showcase-container');
-        
-        if (actions) actions.style.display = 'none';
-        if (showcase) showcase.style.display = 'none';
-        
-        setTimeout(async () => {
-            try {
-                const jsPDF = window.jspdf?.jsPDF;
-                if (!jsPDF) throw new Error("jsPDF is not available");
-                
-                const invoiceElement = document.getElementById('sharedInvoiceCard').cloneNode(true);
-                invoiceElement.querySelector('.actions')?.remove();
-                invoiceElement.querySelector('.showcase-container')?.remove();
-                invoiceElement.style.padding = '20px';
-                invoiceElement.style.background = 'white';
-                
-                const sandbox = document.createElement('div');
-                sandbox.style.position = 'absolute';
-                sandbox.style.left = '-9999px';
-                sandbox.style.width = '800px';
-                sandbox.appendChild(invoiceElement);
-                document.body.appendChild(sandbox);
-                
-                const canvas = await html2canvas(invoiceElement, {
-                    scale: 2,
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#ffffff'
-                });
-                
-                if (canvas.width === 0 || canvas.height === 0) {
-                    throw new Error("Canvas dimensions are invalid");
-                }
-                
-                const imgData = canvas.toDataURL('image/jpeg', 1.0);
-                const pdf = new jsPDF("p", "mm", "a4");
-                const imgWidth = 190;
-                const pageHeight = 297;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                
-                pdf.addImage(imgData, 'JPEG', 10, 10, imgWidth, imgHeight);
-                
-                // Add multiple pages if content is long
-                let heightLeft = imgHeight;
-                let position = 0;
-                
-                while (heightLeft >= pageHeight - 20) {
-                    position = heightLeft - pageHeight + 10;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', 10, -position, imgWidth, imgHeight);
-                    heightLeft -= pageHeight;
-                }
-                
-                const safeName = (this.invoice?.customer_name || "Invoice").trim().replace(/\s+/g, "_");
-                pdf.save(`Invoice-${safeName}.pdf`);
-                
-                document.body.removeChild(sandbox);
-            } catch (error) {
-                console.error("❌ PDF generation failed:", error);
-                this.showToast('Failed to generate PDF', 'error');
-            } finally {
-                if (actions) actions.style.display = 'flex';
-                if (showcase) showcase.style.display = 'block';
+        let sandbox = null;
+        try {
+            this.showToast('Preparing your full-length invoice PDF…', 'info');
+            if (actions) actions.style.display = 'none';
+            if (showcase) showcase.style.display = 'none';
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const jsPDF = window.jspdf?.jsPDF;
+            if (!jsPDF) throw new Error('jsPDF is not available');
+            const source = document.getElementById('sharedInvoiceCard');
+            if (!source) throw new Error('The invoice preview is not available.');
+
+            const invoiceElement = source.cloneNode(true);
+            invoiceElement.querySelector('.actions')?.remove();
+            invoiceElement.querySelector('.showcase-container')?.remove();
+            invoiceElement.style.width = '800px';
+            invoiceElement.style.maxWidth = 'none';
+            invoiceElement.style.padding = '20px';
+            invoiceElement.style.background = '#fff';
+
+            sandbox = document.createElement('div');
+            sandbox.style.cssText = 'position:fixed;left:-20000px;top:0;width:840px;background:#fff;z-index:-1;overflow:visible';
+            sandbox.appendChild(invoiceElement);
+            document.body.appendChild(sandbox);
+
+            const canvas = await html2canvas(invoiceElement, {
+                scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff',
+                windowWidth: 1200, scrollX: 0, scrollY: 0
+            });
+            if (!canvas.width || !canvas.height) throw new Error('The invoice could not be rendered into a PDF.');
+
+            const imageData = canvas.toDataURL('image/jpeg', 0.96);
+            const pageWidth = 210;
+            let imageWidth = 190;
+            let imageHeight = (canvas.height * imageWidth) / canvas.width;
+            // One custom-height PDF page: no A4 slicing and no page breaks.
+            // Keep within jsPDF/PDF viewer practical page-size limits for unusually long invoices.
+            const maxPageHeight = 5000;
+            if (imageHeight + 20 > maxPageHeight) {
+                imageWidth = (maxPageHeight - 20) * canvas.width / canvas.height;
+                imageHeight = (canvas.height * imageWidth) / canvas.width;
             }
-        }, 100);
+            const pageHeight = Math.max(297, imageHeight + 20);
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: [pageWidth, pageHeight],
+                compress: true
+            });
+            pdf.addImage(imageData, 'JPEG', 10, 10, imageWidth, imageHeight, undefined, 'FAST');
+            const safeName = (this.invoice?.customer_name || 'Invoice').trim().replace(/\s+/g, '_');
+            pdf.save(`Invoice-${safeName}.pdf`);
+            this.showToast('Full-length scrollable PDF created successfully.', 'success');
+        } catch (error) {
+            console.error('Invoice PDF generation failed:', error);
+            this.showToast(error.message || 'Failed to generate PDF.', 'error');
+        } finally {
+            sandbox?.remove();
+            if (actions) actions.style.display = 'flex';
+            if (showcase) showcase.style.display = 'block';
+        }
     }
-    
+
     showError(message) {
         const section = document.getElementById('sharedInvoiceSection');
         const card = document.getElementById('sharedInvoiceCard');
