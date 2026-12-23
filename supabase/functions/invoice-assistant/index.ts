@@ -514,8 +514,11 @@ Deno.serve(async (req: Request) => {
       requestPrompt = [
         "You are editing an existing Vsbil invoice in the live invoice editor.",
         "Apply only the changes explicitly requested by the user. Keep every other field and item unchanged.",
-        "Support precise edits such as changing one item description, quantity, unit price, customer address, discount, or adding/removing a named item.",
-        "Never invent a missing value. If an instruction is ambiguous or would risk changing the wrong item, set ready=false and ask one concise question.",
+        "Support precise edits such as changing one item description, quantity, unit price, customer address, discount, and adding or removing items.",
+        "When the user asks to ADD, INCLUDE, INSERT, APPEND, or add another item, append each requested new item to the existing items array. Do not replace, rewrite, rename, reorder, or omit any existing item.",
+        "For an add-item request, return every existing item exactly as supplied in CURRENT INVOICE JSON, followed by the new item rows. Do not return only the new rows.",
+        "If the new item description, quantity, or unit price is missing, keep all known existing items and set ready=false with one concise question asking only for the missing information. Never invent a missing value.",
+        "When changing or removing an existing item, identify it by its description and other supplied details; if more than one row could match, ask one concise question rather than guessing.",
         "Return the complete updated invoice object, not a patch, in the required JSON format.",
         "The invoice editor will calculate all totals locally. Do not calculate totals.",
         "Preserve show_meter_square and each item's meter value when present in the current invoice.",
