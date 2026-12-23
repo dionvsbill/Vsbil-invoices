@@ -2860,7 +2860,7 @@
                     container.innerHTML = categories.map(category => `
                         <div class="kb-category-card" data-category-id="${category.id}" data-category-name="${category.name}">
                             <div class="kb-category-icon">
-                                <i class="${category.icon || 'fas fa-folder'}"></i>
+                                <i class="${String(category.icon || 'folder').includes('fa-') ? category.icon : 'fas fa-' + (category.icon || 'folder')}"></i>
                             </div>
                             <h3>${category.name}</h3>
                             <p>${category.description || 'Browse articles in this category'}</p>
@@ -2905,10 +2905,10 @@
                     articlesList.innerHTML = articles.map(article => `
                         <div class="resource-card">
                             <h3><i class="fas fa-file-alt"></i> ${article.title}</h3>
-                            <p>${article.excerpt || article.content.substring(0, 150) + '...'}</p>
+                            <p>${article.excerpt || String(article.content || '').substring(0, 150) + '...'}</p>
                             <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 0.9rem; color: var(--text-light);">
-                                    <i class="far fa-eye"></i> ${article.views || 0} views
+                                    <i class="far fa-clock"></i> ${article.read_time || 1} min read
                                 </span>
                                 <button class="btn-secondary view-article-btn" data-article-id="${article.id}">
                                     <i class="fas fa-eye"></i> Read Article
@@ -2945,10 +2945,10 @@
                     document.getElementById('articleModalTitle').textContent = article.title;
                     document.getElementById('articleModalContent').innerHTML = `
                         <div style="margin-bottom: 1.5rem; color: var(--text-light); font-size: 0.9rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-                            <span><i class="far fa-folder"></i> ${article.category_name || 'Uncategorized'}</span>
-                            <span><i class="far fa-user"></i> ${article.author_name || 'System Admin'}</span>
+                            <span><i class="far fa-folder"></i> ${article.category || 'Uncategorized'}</span>
+                            <span><i class="far fa-user"></i> Vsbil Team</span>
                             <span><i class="far fa-calendar"></i> ${new Date(article.created_at).toLocaleDateString()}</span>
-                            <span><i class="far fa-eye"></i> ${(article.views || 0) + 1} views</span>
+                            <span><i class="far fa-clock"></i> ${article.read_time || 1} min read</span>
                         </div>
                         <div style="line-height: 1.8; font-size: 1.05rem;">
                             ${article.content}
@@ -3034,7 +3034,7 @@
                             <div class="ticket-meta">
                                 <span><i class="far fa-calendar"></i> ${new Date(ticket.created_at).toLocaleDateString()}</span>
                                 <span><i class="fas fa-comments"></i> ${ticket.message_count || 0} messages</span>
-                                ${ticket.assigned_admin ? `<span><i class="fas fa-user-tie"></i> ${ticket.assigned_admin_id(full_name) || 'Agent'}</span>` : ''}
+                                ${ticket.assigned_admin ? `<span><i class="fas fa-user-tie"></i> ${ticket.assigned_admin?.full_name || 'Agent'}</span>` : ''}
                             </div>
                         </div>
                     `).join('');
