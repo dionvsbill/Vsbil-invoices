@@ -584,6 +584,9 @@ class VsbilInvoiceApp {
                     this.setRGBVariables(value, key);
                 }
             });
+            // All user-facing modal headers follow the selected brand primary colour.
+            document.documentElement.style.setProperty('--modal-header-bg', colors.primary);
+            document.documentElement.style.setProperty('--modal-header-color', '#ffffff');
         } catch (error) {
             console.error('Error applying user branding:', error);
         }
