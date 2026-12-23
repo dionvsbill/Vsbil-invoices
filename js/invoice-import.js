@@ -166,11 +166,11 @@ export function parsePdfTextLines(lines) {
       price = columns.price.join(" ").trim();
       amount = columns.amount.join(" ").trim();
     }
-    const money = "((?:GHS|GH₵|₵|USD|\\\\$)?\\\\s*[\\\\d,]+(?:\\\\.\\\\d{1,2})?)";
+    const money = "((?:GHS|GH₵|₵|USD|\\$)?\\s*[\\d,]+(?:\\.\\d{1,2})?)";
     if (!item || !price) {
-      const tableMatch = raw.match(new RegExp("^(.+?)\\\\s+(\\\\d+(?:[.,]\\\\d+)?(?:\\\\s+[A-Za-z²³]+)?)\\\\s+" + money + "\\\\s+" + money + "$", "i"));
-      const simpleMatch = raw.match(new RegExp("^(.+?)\\\\s+(\\\\d+(?:[.,]\\\\d+)?(?:\\\\s*\\\\([^)]*\\\\)|\\\\s+[A-Za-z²³]+)?)\\\\s+" + money + "$", "i"));
-      const missingQtyMatch = raw.match(new RegExp("^(.+?)\\\\s+" + money + "\\\\s+" + money + "$", "i"));
+      const tableMatch = raw.match(new RegExp("^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s+[A-Za-z²³]+)?)\\s+" + money + "\\s+" + money + "$", "i"));
+      const simpleMatch = raw.match(new RegExp("^(.+?)\\s+(\\d+(?:[.,]\\d+)?(?:\\s*\\([^)]*\\)|\\s+[A-Za-z²³]+)?)\\s+" + money + "$", "i"));
+      const missingQtyMatch = raw.match(new RegExp("^(.+?)\\s+" + money + "\\s+" + money + "$", "i"));
       const match = tableMatch || simpleMatch;
       if (match) {
         item = match[1].trim();
