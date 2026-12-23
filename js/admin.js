@@ -42,11 +42,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         initializeUI();
 
         // Load data
-        await Promise.all([
-            loadUsers(),
+        // Load the user-management workspace first. A failure in counters/logs must
+        // never prevent the main user table from rendering.
+        const userLoad = loadUsers();
+        const secondaryLoads = await Promise.allSettled([
             loadRecentLogs?.(),
             loadCounters()
         ]);
+        await userLoad;
+        secondaryLoads.forEach((result, index) => {
+            if (result.status === 'rejected') {
+                console.error('Admin secondary panel failed to load:', index, result.reason);
+            }
+        });
 
         // Setup realtime subscriptions
         setupRealtimeSubscriptions();
