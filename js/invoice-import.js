@@ -124,13 +124,19 @@ export function parsePdfTextLines(lines) {
     }
   }
 
+  const positionedLines = lines.filter(line => Number.isFinite(line.y));
+  const coordinatesIncreaseDownward = positionedLines.length > 1 &&
+    positionedLines[0].y < positionedLines[positionedLines.length - 1].y;
   let inTable = Boolean(header);
   for (const line of lines) {
     const raw = clean(line.text);
     if (!raw) continue;
     if (line === header) continue;
     if (inTable && isSummary(raw)) break;
-    if (header && Number.isFinite(line.y) && Number.isFinite(bounds?.headerY) && line.y > bounds.headerY + 2) continue;
+    if (header && Number.isFinite(line.y) && Number.isFinite(bounds?.headerY)) {
+      if (coordinatesIncreaseDownward && line.y < bounds.headerY - 2) continue;
+      if (!coordinatesIncreaseDownward && line.y > bounds.headerY + 2) continue;
+    }
 
     let item = "", quantity = "", price = "";
     if (bounds && Array.isArray(line.items)) {
