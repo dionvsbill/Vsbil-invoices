@@ -595,11 +595,12 @@ class SharedInvoice {
         // FIXED: Properly construct the share URL
         const shareUrl = `${window.location.origin}${window.location.pathname.includes('/view.html') ? '' : '/view.html'}?id=${this.invoiceId}&uid=${this.uid}`;
         const invoice = this.invoice;
+        const totals = calculateInvoiceDisplayTotals(invoice);
         const footerName = this.activeUser?.full_name || this.currentUser?.full_name || this.currentUser?.username || 'Vsbil';
         const encodedMessage = encodeURIComponent(
             `Hello ${invoice.customer_name},\n\n` +
             `Check out this invoice from ${footerName}:\n\n` +
-            `Amount: GHS ${invoice.total.toFixed(2)}\n` +
+            `Amount: GHS ${totals.total.toFixed(2)}\n` +
             `Date: ${invoice.date}\n` +
             `Status: Pending\n\n` +
             `View invoice: ${shareUrl}`
