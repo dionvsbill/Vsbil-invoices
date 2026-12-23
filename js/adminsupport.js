@@ -145,7 +145,7 @@ async function loadContactInbox() {
   container.textContent = 'Loading contact messages…';
   const { data, error } = await supabase
     .from('contact_submissions')
-    .select('id,name,email,phone,subject,message,status,created_at,notification_sent_at,notification_error')
+    .select('id,name,email,phone,subject,message,attachments,status,created_at,notification_sent_at,notification_error')
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) {
@@ -174,6 +174,25 @@ async function loadContactInbox() {
     notification.textContent = submission.notification_sent_at
       ? 'Email notification sent to the support inbox.'
       : (submission.notification_error || 'Email notification not sent yet. Check Resend configuration.');
+    const attachmentList = document.createElement('div');
+    const attachments = Array.isArray(submission.attachments) ? submission.attachments : [];
+    for (const file of attachments) {
+      const filePath = file?.path;
+      let fileUrl = file?.url;
+      if (filePath) {
+        const { data: signed } = await supabase.storage.from('support-attachments').createSignedUrl(filePath, 60 * 60 * 24);
+        if (signed?.signedUrl) fileUrl = signed.signedUrl;
+      }
+      if (fileUrl) {
+        const fileLink = document.createElement('a');
+        fileLink.href = fileUrl;
+        fileLink.target = '_blank';
+        fileLink.rel = 'noopener noreferrer';
+        fileLink.textContent = 'Attachment: ' + (file.name || 'Open file');
+        fileLink.style.display = 'block';
+        attachmentList.appendChild(fileLink);
+      }
+    }
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px';
     if (submission.email) {
@@ -190,7 +209,7 @@ async function loadContactInbox() {
       replied.addEventListener('click', () => markContactReplied(submission.id));
       actions.appendChild(replied);
     }
-    card.append(heading, meta, date, message, notification, actions);
+    card.append(heading, meta, date, message, attachmentList, notification, actions);
     container.appendChild(card);
   });
 }
