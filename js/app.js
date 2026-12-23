@@ -2730,7 +2730,7 @@ class VsbilInvoiceApp {
 
     async deleteInvoice(invoiceId) {
         try {
-            if (!confirm('Are you sure you want to delete this invoice? This action cannot be undone.')) return;
+            if (!confirm('Move this invoice to Recently deleted? You can restore it later.')) return;
 
             // Soft-delete the invoice. Keep its item rows so the owner can restore
             // it after an accidental deletion without losing the original contents.
@@ -2776,7 +2776,7 @@ class VsbilInvoiceApp {
                 this.renderInvoices()
             ]);
             
-            this.showToast('Invoice deleted successfully', 'success');
+            this.showToast('Invoice moved to Recently deleted. You can restore it later.', 'success');
             
         } catch (error) {
             console.error('Error deleting invoice:', error);
