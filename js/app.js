@@ -343,6 +343,14 @@ class VsbilInvoiceApp {
                     return false;
                 }
                 this.isAdminPreview = true;
+                // Keep the target profile available to older view modules, but
+                // retain the admin's prior local profile for restoration on exit.
+                if (!localStorage.getItem('adminPreviewContext')) {
+                    localStorage.setItem('adminPreviewContext', JSON.stringify({
+                        originalActiveUser: localStorage.getItem('activeUser')
+                    }));
+                }
+                localStorage.setItem('activeUser', JSON.stringify(target));
                 this.activeUser = target;
                 this.uid = target.id;
                 document.body.classList.add('admin-preview-mode');
