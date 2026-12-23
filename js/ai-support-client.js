@@ -43,6 +43,10 @@ export const aiSupport = {
     return invoke('request_human', { conversation_id: conversationId });
   },
 
+  async switchToAI(conversationId) {
+    return invoke('switch_to_ai', { conversation_id: conversationId });
+  },
+
   subscribeToConversation(conversationId, callback) {
     return supabase
       .channel('vsbil-support-' + conversationId)
