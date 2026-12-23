@@ -328,6 +328,7 @@ export function attachInvoiceImport(app) {
     aiGenerateButton.disabled = true;
     aiGenerateButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing invoice…';
     if (aiFeedback) aiFeedback.textContent = "Reading your instructions and preparing the invoice details…";
+    app.showToast("AI is preparing your invoice…", "info");
 
     try {
       const client = window.supabase;
@@ -460,7 +461,11 @@ export function attachInvoiceImport(app) {
     setValue("workmanship", Number(invoice.workmanship || 0));
     setValue("discount", Number(invoice.discount || 0));
     setValue("discountType", invoice.discount_type === "fixed" ? "fixed" : "percentage");
-    if (invoice.show_meter_square !== undefined) setValue("msToggle", invoice.show_meter_square ? "yes" : "no");
+    if (invoice.show_meter_square !== undefined) {
+      setValue("msToggle", invoice.show_meter_square ? "yes" : "no");
+      app.meterPreference = invoice.show_meter_square === true;
+      app.toggleMeterSquare?.(app.meterPreference);
+    }
     const rows = document.getElementById("itemRows");
     if (rows) rows.replaceChildren();
     (Array.isArray(invoice.items) ? invoice.items : []).forEach(item => app.addItemRow({
@@ -507,6 +512,7 @@ export function attachInvoiceImport(app) {
     editButton.disabled = true;
     editButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating invoice…';
     if (editStatus) editStatus.textContent = "AI is applying only the changes you requested…";
+    app.showToast("AI is updating your open invoice…", "info");
     try {
       const client = window.supabase;
       if (!client?.functions?.invoke) throw new Error("The secure invoice AI service is not ready. Refresh and try again.");
