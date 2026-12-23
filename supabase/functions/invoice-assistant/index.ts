@@ -195,7 +195,7 @@ async function callGroq(instructions: string) {
           { role: "user", content: instructions },
         ],
         temperature: 0.1,
-        max_tokens: 1600,
+        ...(model.startsWith("openai/gpt-oss") ? { max_completion_tokens: 1600 } : { max_tokens: 1600 }),
       }),
     });
     if ([400, 404, 422].includes(res.status) && model !== models[models.length - 1]) {
