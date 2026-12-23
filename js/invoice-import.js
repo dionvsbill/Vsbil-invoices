@@ -20,6 +20,27 @@ function parseMoney(value) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
+export function parsePastedItems(text) {
+  const lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const result = [];
+  for (const line of lines) {
+    if (/^(item|description)\s+(qty|quantity)/i.test(line)) continue;
+    const columns = line.split(/\t+|\s{2,}/).map(value => value.trim()).filter(Boolean);
+    let description = "", quantity = "", price = "";
+    if (columns.length >= 3) {
+      description = columns.slice(0, -2).join(" ");
+      quantity = columns[columns.length - 2];
+      price = columns[columns.length - 1];
+    } else {
+      const match = line.match(/^(.+?)\s+(\d+(?:[.,]\d+)?\s*(?:\([^)]*\)|[A-Za-z]+)?)\s+(-|—|(?:GHS\s*)?[\d,]+(?:\.\d{1,2})?)$/i);
+      if (!match) continue;
+      [, description, quantity, price] = match;
+    }
+    if (!description || !quantity) continue;
+    result.push({ item: description, ...parseQuantity(quantity), price: parseMoney(price) });
+  }
+  return result;
+}
 function normalizeHeader(value) {
   return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 }
@@ -190,6 +211,8 @@ export function attachInvoiceImport(app) {
   const pdfButton = document.getElementById("importInvoicePdfBtn");
   const csvInput = document.getElementById("invoiceCsvFile");
   const pdfInput = document.getElementById("invoicePdfFile");
+  const pastedItems = document.getElementById("bulkInvoiceItems");
+  const populatePasted = document.getElementById("populatePastedInvoiceItems");
 
   const openManual = () => {
     app.resetInvoiceForm();
@@ -212,6 +235,20 @@ export function attachInvoiceImport(app) {
   };
 
   manual?.addEventListener("click", openManual);
+  populatePasted?.addEventListener("click", () => {
+    try {
+      const rows = parsePastedItems(pastedItems?.value || "");
+      if (!rows.length) throw new Error("No item rows detected. Use separate columns for description, quantity and price.");
+      const body = document.getElementById("itemRows");
+      if (!body) throw new Error("The invoice item table is not available.");
+      body.replaceChildren();
+      rows.forEach(item => app.addItemRow(item));
+      app.updateAmounts();
+      app.showToast(rows.length + " pasted items added. Review each unit price before saving.", "success");
+    } catch (error) {
+      app.showToast(error.message || "Could not read the pasted item list.", "error");
+    }
+  });
   aiButton?.addEventListener("click", () => {
     if (aiComposer) aiComposer.classList.remove("hidden");
     aiInstructions?.focus();
