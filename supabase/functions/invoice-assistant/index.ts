@@ -38,6 +38,7 @@ function parseJson(raw: string): Record<string, unknown> {
 function normalizeInvoice(raw: Record<string, unknown>) {
   const source = (raw.invoice && typeof raw.invoice === "object" ? raw.invoice : raw) as Record<string, unknown>;
   const rawItems = Array.isArray(source.items) ? source.items : [];
+  const showMeterSquare = source.show_meter_square === true;
   const items = rawItems.slice(0, 40).map((entry) => {
     const item = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
     const qty = Number(item.qty);
@@ -47,7 +48,7 @@ function normalizeInvoice(raw: Record<string, unknown>) {
       qty: Number.isFinite(qty) ? qty : 0,
       qty_unit: text(item.qty_unit, 32),
       price: Number.isFinite(price) ? price : -1,
-      meter: Number.isFinite(Number(item.meter)) && Number(item.meter) > 0 ? Number(item.meter) : 1,
+      meter: Number.isFinite(Number(item.meter)) && Number(item.meter) > 0 ? Number(item.meter) : (showMeterSquare ? 0 : 1),
     };
   });
 
@@ -59,6 +60,7 @@ function normalizeInvoice(raw: Record<string, unknown>) {
     if (!item.item) missing.push(`description for item ${index + 1}`);
     if (!(item.qty > 0)) missing.push(`quantity for ${item.item || `item ${index + 1}`}`);
     if (!(item.price >= 0)) missing.push(`unit price for ${item.item || `item ${index + 1}`}`);
+    if (showMeterSquare && !(item.meter > 0)) missing.push(`M² value for ${item.item || `item ${index + 1}`}`);
   });
 
   const workmanship = Number(source.workmanship ?? 0);
@@ -77,7 +79,7 @@ function normalizeInvoice(raw: Record<string, unknown>) {
       workmanship: Number.isFinite(workmanship) && workmanship >= 0 ? workmanship : 0,
       discount: Number.isFinite(discount) && discount >= 0 ? discount : 0,
       discount_type: discountType,
-      show_meter_square: source.show_meter_square === true,
+      show_meter_square: showMeterSquare,
       items: items.filter(item => item.item && item.qty > 0 && item.price >= 0),
     },
   };
@@ -517,7 +519,7 @@ Deno.serve(async (req: Request) => {
         if (!result.invoice.items.length) {
           return json({ error: result.question || "No invoice item rows could be read. Retake the photo with the full table in focus." }, 422);
         }
-        const uncertainItemFields = /description for item|quantity for|unit price for/i.test(result.question);
+        const uncertainItemFields = /description for item|quantity for|unit price for|M² value for/i.test(result.question);
         if (uncertainItemFields) {
           return json({ error: result.question || "Some handwritten item values are unclear. Retake the photo closer to the table." }, 422);
         }
