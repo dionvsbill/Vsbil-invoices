@@ -79,7 +79,9 @@ import { supabase } from './supabase.js';
     const rows=await aiSupport.getMessages(id);renderMessages(rows);
     const closed=!['open','waiting_admin'].includes(conversation.status);
     setReadOnly(closed);
-    showNote(closed?'Saved conversation · read only':conversation.status==='waiting_admin'?'A human teammate has been requested.':'Your messages are saved to your Vsbil account.');
+    human.textContent=conversation.status==='waiting_admin'?'Switch this chat back to AI':'Request a human support teammate';
+    human.disabled=closed;
+    showNote(closed?'Saved conversation · read only':conversation.status==='waiting_admin'?'A human teammate has been requested. You can switch this chat back to AI.':'Your messages are saved to your Vsbil account.');
     if(!closed)subscription=aiSupport.subscribeToConversation(id,addMessage);
   }
   async function refreshHistory(preferredId=null){
@@ -137,11 +139,17 @@ import { supabase } from './supabase.js';
   human.addEventListener('click',async()=>{
     if(!conversation||busy)return;busy=true;human.disabled=true;
     try{
-      const result=await aiSupport.requestHuman(conversation.id);
-      if(result.system_message)addMessage(result.system_message);
-      showNote('A human support teammate has been requested.');
+      if(conversation.status==='waiting_admin'){
+        const result=await aiSupport.switchToAI(conversation.id);
+        if(result.system_message)addMessage(result.system_message);
+        showNote('This conversation is back with the Vsbil AI assistant.');
+      }else{
+        const result=await aiSupport.requestHuman(conversation.id);
+        if(result.system_message)addMessage(result.system_message);
+        showNote('A human support teammate has been requested.');
+      }
       await refreshHistory(conversation.id);
-    }catch(error){showNote(error.message||'Could not request human support.');}
+    }catch(error){showNote(error.message||'Could not change the support mode.');}
     finally{busy=false;human.disabled=false;}
   });
 })();
