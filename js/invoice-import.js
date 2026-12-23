@@ -176,23 +176,45 @@ export async function parsePDF(file) {
 }
 
 export function attachInvoiceImport(app) {
+  const revealModal = id => {
+    const modal = document.getElementById(id);
+    if (!modal) throw new Error(`The ${id} window is missing. Refresh the page and try again.`);
+    // Move dialogs to the document root so transformed/overflow-hidden app
+    // containers cannot trap them underneath other page content.
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+    modal.classList.remove("hidden");
+    modal.classList.add("show");
+    modal.style.setProperty("display", "flex", "important");
+    modal.style.setProperty("position", "fixed", "important");
+    modal.style.setProperty("inset", "0", "important");
+    modal.style.setProperty("z-index", "2147483000", "important");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("role", "dialog");
+    document.body.style.overflow = "hidden";
+    modal.querySelector(".modal-content")?.scrollTo(0, 0);
+    return modal;
+  };
+
+  const concealModal = id => {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove("show");
+    modal.classList.add("hidden");
+    modal.style.removeProperty("display");
+    modal.style.removeProperty("position");
+    modal.style.removeProperty("inset");
+    modal.style.removeProperty("z-index");
+    modal.removeAttribute("aria-modal");
+    if (!document.querySelector(".modal.show:not(.hidden)")) document.body.style.overflow = "";
+  };
+
   const openChoice = event => {
     event?.preventDefault();
-    const modal = document.getElementById("invoiceCreationChoice");
-    if (!modal) {
-      app.showToast("The invoice creation window is missing. Please refresh the page.", "error");
-      return;
+    try {
+      revealModal("invoiceCreationChoice");
+    } catch (error) {
+      app.showToast(error.message || "Could not open invoice creation.", "error");
     }
-    // Do not depend on a later dashboard initialization callback to reveal the modal.
-    document.querySelectorAll(".modal.show").forEach(other => {
-      if (other !== modal) {
-        other.classList.remove("show");
-        other.classList.add("hidden");
-      }
-    });
-    modal.classList.remove("hidden");
-    requestAnimationFrame(() => modal.classList.add("show"));
-    document.body.style.overflow = "hidden";
   };
 
   // Attach at module startup so both dashboard entry points work even if
@@ -215,9 +237,17 @@ export function attachInvoiceImport(app) {
   const populatePasted = document.getElementById("populatePastedInvoiceItems");
 
   const openManual = () => {
-    app.resetInvoiceForm();
-    window.hideModal("invoiceCreationChoice");
-    window.showModal("invoiceFormSection");
+    try {
+      const form = document.getElementById("invoiceForm");
+      const rows = document.getElementById("itemRows");
+      if (!form || !rows) throw new Error("The invoice form is incomplete. Please refresh the page.");
+      app.resetInvoiceForm();
+      concealModal("invoiceCreationChoice");
+      revealModal("invoiceFormSection");
+      document.getElementById("customerName")?.focus({ preventScroll: true });
+    } catch (error) {
+      app.showToast(error.message || "Could not open the invoice form.", "error");
+    }
   };
   const openFile = input => {
     input?.click();
@@ -229,8 +259,8 @@ export function attachInvoiceImport(app) {
     if (body) body.innerHTML = "";
     items.forEach(item => app.addItemRow(item));
     app.updateAmounts();
-    window.hideModal("invoiceCreationChoice");
-    window.showModal("invoiceFormSection");
+    concealModal("invoiceCreationChoice");
+    revealModal("invoiceFormSection");
     app.showToast(`${items.length} item rows imported. Review quantities and prices before saving.`, "success");
   };
 
@@ -244,6 +274,7 @@ export function attachInvoiceImport(app) {
       body.replaceChildren();
       rows.forEach(item => app.addItemRow(item));
       app.updateAmounts();
+      revealModal("invoiceFormSection");
       app.showToast(rows.length + " pasted items added. Review each unit price before saving.", "success");
     } catch (error) {
       app.showToast(error.message || "Could not read the pasted item list.", "error");
