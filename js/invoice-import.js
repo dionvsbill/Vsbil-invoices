@@ -364,12 +364,15 @@ async function parseImageWithAI(file) {
   if (!data || data.error) throw new Error(data?.error || "The image reader returned no result.");
   const rows = Array.isArray(data.invoice?.items) ? data.invoice.items : [];
   if (!rows.length) throw new Error(data.question || "No invoice item rows were found in the photo.");
-  return rows.map(row => ({
+  const parsedRows = rows.map(row => ({
     item: String(row.item || "").trim(),
     qty: Number(row.qty || 0),
     qty_unit: String(row.qty_unit || "").trim(),
+    meter: Number(row.meter ?? 1),
     price: Number(row.price || 0)
   })).filter(row => row.item && row.qty > 0 && Number.isFinite(row.price) && row.price >= 0);
+  parsedRows.showMeterSquare = data.invoice.show_meter_square === true;
+  return parsedRows;
 }
 
 async function parseImageWithOCR(file) {
@@ -686,6 +689,12 @@ export function attachInvoiceImport(app) {
     const body = document.getElementById("itemRows");
     if (body) body.innerHTML = "";
     items.forEach(item => app.addItemRow(item));
+    if (typeof items.showMeterSquare === "boolean") {
+      const meterToggle = document.getElementById("msToggle");
+      if (meterToggle) meterToggle.value = items.showMeterSquare ? "yes" : "no";
+      app.meterPreference = items.showMeterSquare;
+      app.toggleMeterSquare?.(items.showMeterSquare);
+    }
     app.updateAmounts();
     concealModal("invoiceCreationChoice");
     revealModal("invoiceFormSection");
