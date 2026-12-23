@@ -1527,10 +1527,7 @@
                     <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="footer-logo" id="footerLogo">
                     <p>Professional Invoice Management System designed to streamline your business operations and enhance productivity.</p>
                     <div class="social-links">
-                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-twitter"></i></a>
-                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-facebook"></i></a>
-                        <a href="#" style="color: white; margin-right: 15px; font-size: 1.2rem;"><i class="fab fa-linkedin"></i></a>
-                        <a href="#" style="color: white; font-size: 1.2rem;"><i class="fab fa-youtube"></i></a>
+                        <a href="./contact.html?subject=Community%20Support" style="color:white;font-weight:700"><i class="fas fa-users"></i> Contact the Vsbil community team</a>
                     </div>
                 </div>
                 
@@ -1713,6 +1710,7 @@
                     const activeUser = localStorage.getItem('activeUser');
                     if (activeUser) {
                         this.currentUser = JSON.parse(activeUser);
+                        this.uid = this.uid || this.currentUser?.id || null;
                         document.getElementById('userName').textContent = 
                             this.currentUser.full_name || this.currentUser.username || 'User';
                         
@@ -1966,6 +1964,46 @@
                 `).join('');
             }
             
+            async renderAllArticles() {
+                const container = document.getElementById('allArticlesList');
+                if (!container) return;
+                container.innerHTML = '<p>Loading published articles…</p>';
+                try {
+                    const { data, error } = await supabase.from('help_articles').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(100);
+                    if (error) throw error;
+                    const articles = data || [];
+                    container.innerHTML = articles.length ? articles.map(article => `
+                        <article class="article-card" style="margin-bottom:14px;cursor:pointer" onclick="helpCenter.openArticle('${article.id}')">
+                            <div class="article-content"><div class="article-meta"><span class="article-category">${this.escapeHtml(article.category || 'Help')}</span><span>${Number(article.read_time || 1)} min read</span></div>
+                            <h3>${this.escapeHtml(article.title)}</h3><p>${this.escapeHtml((article.content || '').replace(/[#*\n]/g,' ').slice(0,160))}…</p>
+                            <a class="article-link" href="#" onclick="event.preventDefault();event.stopPropagation();helpCenter.openArticle('${article.id}')">Read article <i class="fas fa-arrow-right"></i></a></div>
+                        </article>`).join('') : '<p>No published articles are available yet.</p>';
+                } catch (error) {
+                    console.error('Could not load all help articles:', error);
+                    container.innerHTML = '<p>Could not load articles. Please try again.</p>';
+                }
+            }
+
+            async renderAllTutorials() {
+                const container = document.getElementById('allTutorialsList');
+                if (!container) return;
+                container.innerHTML = '<p>Loading published tutorials…</p>';
+                try {
+                    const { data, error } = await supabase.from('help_tutorials').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(100);
+                    if (error) throw error;
+                    const tutorials = data || [];
+                    container.innerHTML = tutorials.length ? tutorials.map(tutorial => `
+                        <article class="tutorial-card" style="margin-bottom:14px">
+                            <div class="tutorial-header"><div class="tutorial-badge">${this.escapeHtml(tutorial.difficulty || 'Guided')}</div><h3>${this.escapeHtml(tutorial.title)}</h3><p>${this.escapeHtml(tutorial.description || '')}</p></div>
+                            <div class="tutorial-content"><div class="tutorial-meta"><span>${Number(tutorial.duration || 0)} min</span><span>${Array.isArray(tutorial.steps) ? tutorial.steps.length : 0} steps</span></div>
+                            <div class="tutorial-actions"><button class="tutorial-btn primary" onclick="helpCenter.startTutorial('${tutorial.id}')">Start Tutorial</button><button class="tutorial-btn secondary" onclick="helpCenter.viewTutorialDetails('${tutorial.id}')">Details</button></div></div>
+                        </article>`).join('') : '<p>No published tutorials are available yet.</p>';
+                } catch (error) {
+                    console.error('Could not load all tutorials:', error);
+                    container.innerHTML = '<p>Could not load tutorials. Please try again.</p>';
+                }
+            }
+
             renderTutorials() {
                 const container = document.getElementById('tutorialsGrid');
                 if (!container) return;
