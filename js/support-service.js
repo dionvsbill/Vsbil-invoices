@@ -368,11 +368,14 @@ class SupportService {
             const ticket = {
                 ticket_number: ticketNumber,
                 user_id: this.uid,
+                user_name: this.activeUser?.full_name || this.activeUser?.username || 'Vsbil User',
+                user_email: this.activeUser?.email || null,
                 subject: ticketData.subject,
+                message: ticketData.description,
+                description: ticketData.description,
                 category: ticketData.category || 'general',
                 priority: ticketData.priority || 'medium',
-                status: 'open',
-                attachments: attachments
+                status: 'open'
             };
 
             const { data: createdTicket, error: ticketError } = await supabase
