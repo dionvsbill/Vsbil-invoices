@@ -3759,12 +3759,21 @@
             }
 
             async downloadUserGuide() {
-                try {
-                    const url = await supportService.getUserGuideUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('User guide download is temporarily unavailable.', 'error');
-                }
+                const html = [
+                    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vsbil User Guide</title>',
+                    '<style>body{font:16px/1.7 Arial,sans-serif;max-width:850px;margin:40px auto;padding:0 20px;color:#183044}h1,h2{color:#087bb5}li{margin:8px 0}</style><h1>Vsbil Invoice — User Guide</h1>',
+                    '<p>This guide explains the main user workflows in Vsbil Invoice.</p>',
+                    '<h2>Create an invoice</h2><ol><li>Open your dashboard and select New Invoice.</li><li>Choose Create Manually, Import CSV or Import PDF.</li><li>Enter the customer details and review every item row.</li><li>Check discounts, workmanship and the final total.</li><li>Select Save Invoice and confirm it appears in your invoice list.</li></ol>',
+                    '<h2>Bulk paste items</h2><ol><li>Open the manual invoice form.</li><li>Paste one item per line using description, quantity or unit, and price columns.</li><li>Select Add pasted items to table.</li><li>Review all generated rows and fill in missing prices.</li></ol>',
+                    '<h2>Get help</h2><p>Use the Help Center for articles and tutorials. Use Support to start an AI chat, request a human teammate or create a ticket you can track.</p>',
+                    '<p><a href="https://vsbil-preview.onrender.com/help.html">Open the Help Center</a> · <a href="https://vsbil-preview.onrender.com/support.html">Open Support</a></p></html>'
+                ].join('');
+                const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'vsbil-user-guide.html';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                this.showToast('User guide downloaded.', 'success');
             }
 
             async submitResourceRequest(subject, category, description) {
@@ -3804,7 +3813,11 @@
             }
 
             downloadImportTemplates() {
-                const csv = 'ITEM,QTY,PRICE\\n"20mm PVC Conduit (3m)","7 Lengths",""\\n"Saddles clips","25 Pieces",""';
+                const csv = [
+                    'ITEM,QTY,PRICE',
+                    '"20mm PVC Conduit (3m)","7 Lengths",""',
+                    '"Saddles clips","25 Pieces",""'
+                ].join(String.fromCharCode(10));
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
@@ -3825,21 +3838,35 @@
             }
 
             async downloadReportTemplates() {
-                try {
-                    const url = await supportService.getReportTemplateUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('Report templates download is temporarily unavailable.', 'error');
-                }
+                const csv = [
+                    'period_start,period_end,invoice_number,customer_name,subtotal,discount,workmanship,total,status,notes',
+                    '2026-01-01,2026-01-31,INV-001,Example Customer,1000,0,0,1000,issued,Replace with your report data'
+                ].join(String.fromCharCode(10));
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'vsbil-report-template.csv';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                this.showToast('Report CSV template downloaded.', 'success');
             }
 
             async downloadBrandingKit() {
-                try {
-                    const url = await supportService.getBrandingKitUrl();
-                    window.open(url, '_blank');
-                } catch (error) {
-                    this.showToast('Branding kit download is temporarily unavailable.', 'error');
-                }
+                const guide = [
+                    'VSBIL BRAND KIT',
+                    'Primary blue: #0086ca',
+                    'Accent orange: #ff6b35',
+                    'Dark text: #172b3a',
+                    'Logo file: assets/vsbil-logo.svg',
+                    'Use the logo with clear space around it. Keep contrast strong and avoid stretching the artwork.',
+                    'Contact: https://vsbil-preview.onrender.com/contact.html'
+                ].join(String.fromCharCode(10));
+                const url = URL.createObjectURL(new Blob([guide], { type: 'text/plain;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'vsbil-brand-kit.txt';
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                window.open('./assets/vsbil-logo.svg', '_blank');
+                this.showToast('Brand guide downloaded. The Vsbil logo is opening separately.', 'success');
             }
 
             openFacebookGroup() {
