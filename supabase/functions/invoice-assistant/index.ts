@@ -474,11 +474,7 @@ Deno.serve(async (req: Request) => {
               console.warn("Cloudflare Workers AI unavailable.", cloudflareError);
             }
           }
-          console.error("All configured invoice AI providers failed.", {
-            gemini: String(geminiError),
-            groq: String(groqError),
-            openrouter: String(openRouterError),
-          });
+          console.error("All configured invoice AI providers failed.");
           return json({
             error: "The AI invoice service could not reach an available provider. You can still create the invoice manually. Please try AI again in a moment.",
             provider_status: "unavailable",
