@@ -932,28 +932,16 @@ class SupportService {
 
     async notifyAdmins(type, data) {
         try {
-            const { data: admins } = await supabase
-                .from('users')
-                .select('id')
-                .eq('is_admin', true);
-
-            if (!admins || admins.length === 0) return;
-
-            // Create notifications for admins
-            const notifications = admins.map(admin => ({
-                user_id: admin.id,
-                type: type,
-                title: this.getNotificationTitle(type),
-                message: this.getNotificationMessage(type, data),
-                data: data,
-                is_read: false
-            }));
-
-            await supabase
-                .from('notifications')
-                .insert(notifications);
+            const { data: result, error } = await supabase.functions.invoke('support-notification', {
+                body: { type, data }
+            });
+            if (error) throw error;
+            return result;
         } catch (error) {
-            console.error('Error notifying admins:', error);
+            // The ticket itself is already saved; a notification failure should
+            // not make the user submit the ticket again.
+            console.warn('Support request saved; admin notification failed:', error);
+            return null;
         }
     }
 
