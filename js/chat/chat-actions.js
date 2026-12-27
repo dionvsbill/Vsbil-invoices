@@ -129,6 +129,7 @@ export function injectMessage(msg, reactionsMap = new Map(), adminId, chatMessag
     reactionsDiv.classList.remove('hidden');
     const heartButton = Array.from(reactionsDiv.querySelectorAll('button')).find(button => button.textContent === '❤️');
     heartButton?.click();
+    reactionsDiv.classList.add('hidden');
   };
   div.addEventListener('dblclick', event => {
     if (!event.target.closest('button')) doubleTapHeart();
