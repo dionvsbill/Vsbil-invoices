@@ -662,26 +662,27 @@ export function attachInvoiceImport(app) {
   const openFile = input => {
     input?.click();
   };
+  let importProgressTimer = null;
+  const importProgress = document.getElementById("invoiceImportProgress");
+  const importProgressTitle = document.getElementById("invoiceImportProgressTitle");
+  const importProgressMessage = document.getElementById("invoiceImportProgressMessage");
+  const importProgressActions = document.getElementById("invoiceImportProgressActions");
+  const closeImportProgress = () => {
+    if (!importProgress) return;
+    importProgress.classList.remove("open");
+    if (!document.querySelector(".modal.show:not(.hidden)")) document.body.style.overflow = "";
+  };
+  document.getElementById("invoiceImportProgressClose")?.addEventListener("click", closeImportProgress);
   const setImportStatus = (kind, message) => {
-    ["invoiceCreationChoice", "invoiceFormSection"].forEach(modalId => {
-      const modal = document.getElementById(modalId);
-      const host = modal?.querySelector(".modal-body") || modal?.querySelector(".modal-content");
-      if (!host) return;
-      let status = host.querySelector("[data-invoice-import-status]");
-      if (!status) {
-        status = document.createElement("div");
-        status.dataset.invoiceImportStatus = "true";
-        status.setAttribute("role", "status");
-        status.setAttribute("aria-live", "polite");
-        status.style.cssText = "display:none;margin:10px 0;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.45;font-weight:600";
-        host.insertBefore(status, host.firstChild);
-      }
-      status.textContent = message;
-      status.style.display = "block";
-      status.style.background = kind === "error" ? "#fef2f2" : kind === "success" ? "#ecfdf5" : "#eff6ff";
-      status.style.color = kind === "error" ? "#991b1b" : kind === "success" ? "#065f46" : "#1e40af";
-      status.style.border = "1px solid " + (kind === "error" ? "#fecaca" : kind === "success" ? "#a7f3d0" : "#bfdbfe");
-    });
+    if (!importProgress) return;
+    clearTimeout(importProgressTimer);
+    importProgress.dataset.state = kind;
+    importProgressTitle.textContent = kind === "working" ? "Reading your file" : kind === "success" ? "Import successful" : "Import needs attention";
+    importProgressMessage.textContent = message;
+    importProgressActions.hidden = kind !== "error";
+    importProgress.classList.add("open");
+    document.body.style.overflow = "hidden";
+    if (kind === "success") importProgressTimer = setTimeout(closeImportProgress, 1150);
   };
   const populate = (items, source = "File") => {
     if (!items.length) throw new Error("No invoice item rows were found in that file.");
@@ -719,11 +720,8 @@ export function attachInvoiceImport(app) {
       app.showToast(error.message || "Could not read the pasted item list.", "error");
     }
   });
-  aiButton?.addEventListener("click", () => {
-    if (aiComposer) aiComposer.classList.remove("hidden");
-    aiInstructions?.focus();
-    if (aiFeedback) aiFeedback.textContent = "Tell the AI who the invoice is for and list each item with its quantity and unit price. It will ask if any important details are missing.";
-  });
+  // Conversational AI is opened by js/ai-invoice-chat.js in its dedicated modal.
+  aiComposer?.classList.add("hidden");
   aiCancelButton?.addEventListener("click", () => {
     aiComposer?.classList.add("hidden");
     if (aiFeedback) aiFeedback.textContent = "";
@@ -817,6 +815,39 @@ export function attachInvoiceImport(app) {
       aiGenerateButton.innerHTML = originalLabel;
     }
   });
+
+  window.addEventListener("vsbil:ai-invoice-ready", event => {
+    const invoice = event.detail || {};
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    if (!invoice.customer_name || !items.length) {
+      app.showToast("The AI invoice details are incomplete. Continue the chat and provide the missing information.", "error");
+      return;
+    }
+    app.resetInvoiceForm();
+    const setValue = (id, value) => {
+      const field = document.getElementById(id);
+      if (field && value !== undefined && value !== null) field.value = String(value);
+    };
+    setValue("customerName", invoice.customer_name);
+    setValue("customerAddress", invoice.customer_address || "");
+    setValue("invoiceDate", invoice.invoice_date || "");
+    setValue("workmanship", Number(invoice.workmanship || 0));
+    setValue("discount", Number(invoice.discount || 0));
+    setValue("discountType", invoice.discount_type === "fixed" ? "fixed" : "percentage");
+    const rows = document.getElementById("itemRows");
+    if (rows) rows.replaceChildren();
+    items.forEach(item => app.addItemRow({ item: item.item, qty: item.qty, qty_unit: item.qty_unit || "", price: item.price, meter: item.meter }));
+    const meterToggle = document.getElementById("msToggle");
+    if (meterToggle) meterToggle.value = invoice.show_meter_square === true ? "yes" : "no";
+    app.meterPreference = invoice.show_meter_square === true;
+    app.toggleMeterSquare?.(app.meterPreference);
+    app.updateAmounts();
+    concealModal("invoiceCreationChoice");
+    revealModal("invoiceFormSection");
+    app.showToast("AI invoice prepared. Review every item and the calculated totals before saving.", "success");
+    playAIStatusTone(true);
+  });
+
   const reviewButton = document.getElementById("aiReviewInvoiceBtn");
   const reviewResult = document.getElementById("aiInvoiceReviewResult");
   let latestReviewSuggestions = [];
