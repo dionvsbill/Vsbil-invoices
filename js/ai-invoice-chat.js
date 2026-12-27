@@ -168,8 +168,8 @@ if (modal && supabase) {
     setStatus("Vsbil AI is reviewing your conversation…");
     try {
       await save();
-      const transcript = active.messages.map(message => (message.role === "user" ? "USER: " : "ASSISTANT: ") + message.content).join("\n");
-      const instructions = "You are helping prepare an invoice through a multi-turn conversation. Use the full conversation history below. Treat later user messages as corrections or additions to earlier details. Ask a concise question if customer, item description, quantity, or unit price is missing or ambiguous. Never invent prices or quantities. Only return a ready invoice when the required details are complete. Conversation:\n" + transcript;
+      const transcript = active.messages.slice(-14).map(message => (message.role === "user" ? "USER: " : "ASSISTANT: ") + message.content).join("\n").slice(-3650);
+      const instructions = "Use this invoice conversation history. Later user messages correct or add to earlier details. Ask one concise question if a required customer, description, quantity or unit price is missing. Never invent values. Conversation:\n" + transcript;
       const { data, error } = await supabase.functions.invoke("invoice-assistant", { body: { instructions } });
       if (error) {
         let detail = data?.error || error.message || "The AI service is unavailable.";
