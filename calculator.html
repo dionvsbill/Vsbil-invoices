@@ -987,6 +987,17 @@ header .tagline{font-size:.9rem}
                                 <div class="toggle-btn" data-config="both">Drawers Both</div>
                             </div>
                         </div>
+                        <div class="config-grid">
+                            <div class="config-group">
+                                <label>Number of drawers</label>
+                                <input type="number" id="drawer-count" value="3" min="0" max="12" step="1">
+                            </div>
+                            <div class="config-group">
+                                <label>Drawer bottom positions (from floor, comma separated)</label>
+                                <input type="text" id="drawer-positions" placeholder="e.g. 0, 210, 420">
+                            </div>
+                        </div>
+                        <small style="color:#64748b">Positions use the selected unit. Leave blank to use the selected top/bottom layout.</small>
                     </div>
                 </div>
                 
@@ -1010,6 +1021,16 @@ header .tagline{font-size:.9rem}
                         </div>
                     </div>
                     
+                    <div class="config-group">
+                        <label>Wood appearance</label>
+                        <select id="wood-finish">
+                            <option value="walnut" selected>Walnut</option>
+                            <option value="oak">Natural oak</option>
+                            <option value="teak">Teak</option>
+                            <option value="mahogany">Mahogany</option>
+                            <option value="pine">Pine</option>
+                        </select>
+                    </div>
                     <div class="config-group">
                         <label>Back Panel</label>
                         <select id="back-panel-type">
@@ -1193,7 +1214,10 @@ header .tagline{font-size:.9rem}
             doorConfig: 'double',
             drawerConfig: 'bottom',
             backPanelType: 'full',
-            materialType: 'plywood'
+            materialType: 'plywood',
+            woodFinish: 'walnut',
+            drawerCount: 3,
+            drawerPositions: []
         };
         
         let parts = [];
@@ -1270,6 +1294,9 @@ header .tagline{font-size:.9rem}
         const doorStyleSelect = document.getElementById('door-style');
         const doorConfigButtons = document.querySelectorAll('#door-config .toggle-btn');
         const drawerConfigButtons = document.querySelectorAll('#drawer-config .toggle-btn');
+        const drawerCountInput = document.getElementById('drawer-count');
+        const drawerPositionsInput = document.getElementById('drawer-positions');
+        const woodFinishSelect = document.getElementById('wood-finish');
         const backPanelTypeSelect = document.getElementById('back-panel-type');
         const materialOptions = document.querySelectorAll('.material-option');
         
@@ -1468,6 +1495,9 @@ header .tagline{font-size:.9rem}
             adjustableShelvesCheckbox.addEventListener('change', updateWardrobeConfig);
             
             // Door and drawer configs
+            drawerCountInput?.addEventListener('input', updateWardrobeConfig);
+            drawerPositionsInput?.addEventListener('input', updateWardrobeConfig);
+            woodFinishSelect?.addEventListener('change', updateWardrobeConfig);
             doorStyleSelect.addEventListener('change', updateWardrobeConfig);
             
             doorConfigButtons.forEach(btn => {
@@ -1567,6 +1597,11 @@ header .tagline{font-size:.9rem}
             wardrobeConfig.adjustableShelves = adjustableShelvesCheckbox.checked;
             wardrobeConfig.doorStyle = doorStyleSelect.value;
             wardrobeConfig.backPanelType = backPanelTypeSelect.value;
+            wardrobeConfig.drawerCount = Math.max(0, Math.min(12, parseInt(drawerCountInput?.value) || 0));
+            wardrobeConfig.woodFinish = woodFinishSelect?.value || 'walnut';
+            wardrobeConfig.drawerPositions = drawerPositionsInput?.value.trim()
+                ? drawerPositionsInput.value.split(',').map(v => Math.round(parseFloat(v.trim()) * unitConversion[currentUnit])).filter(v => Number.isFinite(v) && v >= 0 && v < wardrobeConfig.height)
+                : [];
             
             // Parse divider positions
             if (dividerPositionsInput.value.trim()) {
@@ -1936,37 +1971,15 @@ header .tagline{font-size:.9rem}
         }
 
         function generateDrawerFronts() {
-            const width = wardrobeConfig.width;
-            const drawerConfig = wardrobeConfig.drawerConfig;
-            const drawerCount = 3; // Default 3 drawers
-            
-            let drawerHeight = 200; // Default drawer height
-            let startPosition = 0;
-            
-            // Adjust based on configuration
-            if (drawerConfig === 'top') {
-                startPosition = wardrobeConfig.height - (drawerHeight * drawerCount);
-            } else if (drawerConfig === 'both') {
-                // We'll generate drawers at both top and bottom
-                startPosition = 0;
+            const width=wardrobeConfig.width,drawerCount=Math.max(0,Math.min(12,Number(wardrobeConfig.drawerCount)||3)),drawerHeight=200;
+            let positions=Array.isArray(wardrobeConfig.drawerPositions)?wardrobeConfig.drawerPositions.slice(0,drawerCount):[];
+            if(positions.length!==drawerCount){
+                const mode=wardrobeConfig.drawerConfig||'bottom';
+                if(mode==='top')positions=Array.from({length:drawerCount},(_,i)=>Math.max(0,wardrobeConfig.height-drawerHeight*(drawerCount-i)));
+                else if(mode==='both'&&drawerCount>1)positions=Array.from({length:drawerCount},(_,i)=>Math.round(i*(wardrobeConfig.height-drawerHeight)/(drawerCount-1)));
+                else positions=Array.from({length:drawerCount},(_,i)=>i*drawerHeight);
             }
-            
-            for (let i = 0; i < drawerCount; i++) {
-                const drawerPosition = startPosition + (i * drawerHeight);
-                
-                parts.push({
-                    id: `drawer-front-${i}`,
-                    name: `Drawer Front ${i + 1}`,
-                    type: 'drawer_front',
-                    width: width - 40, // Slightly smaller than opening
-                    height: drawerHeight - 10, // Slightly smaller than opening
-                    thickness: 18, // Standard drawer front thickness
-                    quantity: 1,
-                    color: '#e74c3c',
-                    position: drawerPosition,
-                    style: 'overlay'
-                });
-            }
+            positions.forEach((position,i)=>parts.push({id:`drawer-front-${i}`,name:`Drawer Front ${i+1}`,type:'drawer_front',width:width-40,height:drawerHeight-10,thickness:18,quantity:1,color:'#e74c3c',position,style:'overlay'}));
         }
         
         function generateDrawerBoxes() {
@@ -1974,7 +1987,7 @@ header .tagline{font-size:.9rem}
             const cabinetT = wardrobeConfig.materialThickness;
             const depth = Math.max(100, wardrobeConfig.depth - 50);
             const drawerWidth = Math.max(100, wardrobeConfig.width - (2 * cabinetT) - 50);
-            const drawerCount = 3;
+            const drawerCount = Math.max(0, Math.min(12, Number(wardrobeConfig.drawerCount) || 3));
             const drawerHeight = 180;
             for (let i = 0; i < drawerCount; i++) {
                 parts.push({
@@ -2240,6 +2253,7 @@ header .tagline{font-size:.9rem}
                 generate3DDrawers();
             }
             
+            window.vsCabinetRuntime = { wardrobeGroup, camera, renderer, controls };
             // Hide loading
             setTimeout(() => {
                 vizLoading.classList.remove('active');
@@ -2351,54 +2365,33 @@ header .tagline{font-size:.9rem}
         }
         
         function generate3DDrawers() {
-            const width = wardrobeConfig.width;
-            const height = wardrobeConfig.height;
-            const depth = wardrobeConfig.depth;
-            const drawerConfig = wardrobeConfig.drawerConfig;
-            const thickness = wardrobeConfig.materialThickness;
-            
-            const drawerCount = 3;
-            const drawerHeight = 200;
-            let startY = 0;
-            
-            if (drawerConfig === 'bottom') {
-                startY = drawerHeight * drawerCount / 2;
-            } else if (drawerConfig === 'top') {
-                startY = height - (drawerHeight * drawerCount / 2);
-            } else if (drawerConfig === 'both') {
-                startY = height / 2;
+            const width=wardrobeConfig.width,height=wardrobeConfig.height,depth=wardrobeConfig.depth;
+            const drawerCount=Math.max(0,Math.min(12,Number(wardrobeConfig.drawerCount)||3)),drawerHeight=200,frontT=18;
+            let positions=Array.isArray(wardrobeConfig.drawerPositions)?wardrobeConfig.drawerPositions.slice(0,drawerCount):[];
+            if(positions.length!==drawerCount){
+                const mode=wardrobeConfig.drawerConfig||'bottom';
+                if(mode==='top')positions=Array.from({length:drawerCount},(_,i)=>Math.max(0,height-drawerHeight*(drawerCount-i)));
+                else if(mode==='both'&&drawerCount>1)positions=Array.from({length:drawerCount},(_,i)=>Math.round(i*(height-drawerHeight)/(drawerCount-1)));
+                else positions=Array.from({length:drawerCount},(_,i)=>i*drawerHeight);
             }
-            
-            const drawerFrontMaterial = new THREE.MeshLambertMaterial({ 
-                color: 0xe74c3c,
-                transparent: true,
-                opacity: 0.9
-            });
-            
-            for (let i = 0; i < drawerCount; i++) {
-                const drawerY = startY + (i * drawerHeight) - (drawerConfig === 'both' ? (drawerCount * drawerHeight / 2) : 0);
-                const drawerWidth = width - 40;
-                const drawerFrontHeight = drawerHeight - 10;
-                const drawerFrontThickness = 18;
-                
-                const drawerFrontGeometry = new THREE.BoxGeometry(drawerWidth, drawerFrontHeight, drawerFrontThickness);
-                const drawerFront = new THREE.Mesh(drawerFrontGeometry, drawerFrontMaterial);
-                drawerFront.position.set(0, drawerY, depth/2 - drawerFrontThickness/2);
-                drawerFront.userData = { 
-                    type: 'drawer_front', 
-                    partId: `drawer-front-${i}`,
-                    basePosition: drawerFront.position.clone(),
-                    explosionDirection: new THREE.Vector3(0, Math.sin(i) * 0.3, 1),
-                    explosionAmount: 80
-                };
-                wardrobeGroup.add(drawerFront);
-                
-                // Add drawer handle
-                const handleGeometry = new THREE.BoxGeometry(100, 5, 10);
-                const handleMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
-                const handle = new THREE.Mesh(handleGeometry, handleMaterial);
-                handle.position.set(0, 0, drawerFrontThickness/2 + 5);
-                drawerFront.add(handle);
+            const frontMaterial=new THREE.MeshLambertMaterial({color:0xd0a875});
+            const boxMaterial=new THREE.MeshLambertMaterial({color:0xa77d52});
+            for(let i=0;i<drawerCount;i++){
+                const bottom=positions[i],centerY=bottom+drawerHeight/2,drawerWidth=width-40,drawerDepth=Math.max(100,depth-70);
+                const tray=new THREE.Group();tray.userData={type:'drawer_tray',partId:`drawer-tray-${i}`,isOpen:false};
+                const floor=new THREE.Mesh(new THREE.BoxGeometry(drawerWidth-36,12,drawerDepth),boxMaterial);
+                floor.position.set(0,0,-drawerDepth/2+frontT/2);tray.add(floor);
+                const sideGeo=new THREE.BoxGeometry(12,drawerHeight-24,drawerDepth);
+                [-1,1].forEach(sign=>{const side=new THREE.Mesh(sideGeo,boxMaterial);side.position.set(sign*(drawerWidth/2-18),0,-drawerDepth/2+frontT/2);tray.add(side);});
+                const back=new THREE.Mesh(new THREE.BoxGeometry(drawerWidth-36,drawerHeight-24,12),boxMaterial);
+                back.position.set(0,0,-drawerDepth+frontT/2);tray.add(back);
+                tray.position.set(0,centerY,depth/2-frontT/2);tray.userData.basePosition=tray.position.clone();tray.userData.drawerDepth=drawerDepth;wardrobeGroup.add(tray);
+                const front=new THREE.Mesh(new THREE.BoxGeometry(drawerWidth,drawerHeight-10,frontT),frontMaterial);
+                front.position.set(0,centerY,depth/2-frontT/2);
+                front.userData={type:'drawer_front',partId:`drawer-front-${i}`,basePosition:front.position.clone(),isOpen:false,drawerDepth};
+                wardrobeGroup.add(front);
+                const handle=new THREE.Mesh(new THREE.BoxGeometry(100,5,10),new THREE.MeshLambertMaterial({color:0x333333}));
+                handle.position.set(0,0,frontT/2+5);front.add(handle);
             }
         }
         
@@ -3245,6 +3238,9 @@ header .tagline{font-size:.9rem}
                         wardrobeHeightInput.value = wardrobeConfig.height;
                         wardrobeDepthInput.value = wardrobeConfig.depth;
                         materialThicknessSelect.value = wardrobeConfig.materialThickness;
+                        if (drawerCountInput) drawerCountInput.value = wardrobeConfig.drawerCount ?? 3;
+                        if (drawerPositionsInput) drawerPositionsInput.value = (wardrobeConfig.drawerPositions || []).map(v => v / unitConversion[currentUnit]).join(', ');
+                        if (woodFinishSelect) woodFinishSelect.value = wardrobeConfig.woodFinish || 'walnut';
                         shelfCountInput.value = wardrobeConfig.shelfCount;
                         dividerCountInput.value = wardrobeConfig.dividerCount;
                         adjustableShelvesCheckbox.checked = wardrobeConfig.adjustableShelves;
