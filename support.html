@@ -2266,7 +2266,7 @@
     <script type="module">
         // Import the support service
         import { supportService } from './js/support-service.js';
-        import { aiSupport } from './js/ai-support-client.js';
+        import { aiSupport, openInvoiceFromSupport } from './js/ai-support-client.js';
         import { supabase } from './js/supabase.js';
         
         class SupportPage {
@@ -3412,38 +3412,70 @@
             }
 
             async performSearch() {
-                const query = document.getElementById('searchInput').value.trim().toLowerCase();
-                
+                const rawQuery = document.getElementById('searchInput').value.trim();
+                const query = rawQuery.toLowerCase();
                 if (!query) {
                     this.showToast('Please enter a search term.', 'warning');
                     return;
                 }
-                
-                // Search through FAQ
+
+                document.getElementById('faqAiFallback')?.remove();
                 const faqItems = document.querySelectorAll('.faq-item');
                 let found = false;
-                
                 faqItems.forEach((item, index) => {
-                    const question = item.querySelector('.faq-question h3').textContent.toLowerCase();
-                    const answer = item.querySelector('.faq-answer-content').textContent.toLowerCase();
-                    
+                    const question = item.querySelector('.faq-question h3')?.textContent.toLowerCase() || '';
+                    const answer = item.querySelector('.faq-answer-content')?.textContent.toLowerCase() || '';
                     if (question.includes(query) || answer.includes(query)) {
                         found = true;
-                        
-                        // Open the FAQ item
                         this.toggleFAQ(index);
-                        
-                        // Scroll to the item
-                        item.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center'
-                        });
+                        item.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
-                
-                if (!found) {
-                    this.showToast(`No results found for "${query}". Try our knowledge base or live chat.`, 'info');
-                }
+
+                if (found) return;
+
+                const fallback = document.createElement('section');
+                fallback.id = 'faqAiFallback';
+                fallback.style.cssText = 'margin:18px 0;padding:18px;border:1px solid var(--border-color,#dbe4ec);border-radius:14px;background:var(--card-bg,#fff)';
+                const heading = document.createElement('h3');
+                heading.textContent = 'No saved FAQ matches that question';
+                heading.style.margin = '0 0 8px';
+                const question = document.createElement('p');
+                question.textContent = rawQuery;
+                question.style.cssText = 'margin:0 0 14px;color:var(--text-light,#64748b)';
+                const explain = document.createElement('p');
+                explain.textContent = 'Vsbil AI can prepare a temporary answer from the published Help Center content. It will not be added to the public FAQ.';
+                explain.style.cssText = 'margin:0 0 12px;font-size:13px';
+                const askButton = document.createElement('button');
+                askButton.type = 'button';
+                askButton.className = 'btn-primary';
+                askButton.textContent = 'Ask Vsbil AI';
+                const result = document.createElement('div');
+                result.setAttribute('aria-live', 'polite');
+                result.style.cssText = 'margin-top:12px;white-space:pre-wrap;line-height:1.6';
+                askButton.addEventListener('click', async () => {
+                    askButton.disabled = true;
+                    askButton.textContent = 'Generating answer…';
+                    result.textContent = 'Checking the Help Center and preparing a temporary answer…';
+                    try {
+                        const answer = await aiSupport.askFAQ(rawQuery);
+                        result.textContent = answer.answer || 'No answer was returned. Please use Live Support.';
+                        const note = document.createElement('small');
+                        note.style.cssText = 'display:block;margin-top:10px;color:var(--text-light,#64748b)';
+                        note.textContent = 'Temporary AI answer · not saved to the public FAQ' +
+                            (answer.unlimited ? ' · Unlimited admin access' :
+                            (Number.isFinite(answer.remaining) ? ' · ' + answer.remaining + ' AI requests left today' : ''));
+                        result.append(note);
+                        askButton.textContent = 'Answer generated';
+                    } catch (error) {
+                        result.textContent = error.message || 'The AI FAQ helper is unavailable. Please try Live Support.';
+                        askButton.textContent = 'Try again';
+                        askButton.disabled = false;
+                    }
+                });
+                fallback.append(heading, question, explain, askButton, result);
+                document.getElementById('faqContainer').after(fallback);
+                fallback.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
 
             async searchKnowledgeBase() {
@@ -3644,11 +3676,20 @@
                     if (result.assistant_message) {
                         this.addChatMessage(result.assistant_message.sender_type, result.assistant_message.body, result.assistant_message.created_at, null, result.assistant_message.id);
                     }
+                    if (result.action?.type === 'create_invoice') {
+                        this.showToast('Opening the AI invoice creator with your request…', 'success');
+                        openInvoiceFromSupport(result.action.instructions);
+                        return;
+                    }
                     if (result.handoff) {
+                        this.setChatMode('human');
                         this.showToast('Your conversation has been placed in the human support queue.', 'info');
                     }
                     if (result.human_queue) {
+                        this.setChatMode('human');
                         this.showToast('A human support teammate is handling this conversation. You can continue sending messages here.', 'info');
+                    } else if (Number.isFinite(result.remaining)) {
+                        this.showToast(result.remaining + ' AI requests left today.', 'info');
                     }
                 } catch (error) {
                     this.hideTypingIndicator();
