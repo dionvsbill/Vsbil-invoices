@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Secure Login — Vsbil</title>
-  <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+  <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
   <style>
     :root {
       --primary: #0086ca;
@@ -703,7 +703,7 @@
       <div class="card-header">
         <div class="logo-wrapper">
           <div class="logo-outer">
-            <img src="default-logo.png" alt="Vsbil Logo" class="logo-img" id="siteLogo">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="logo-img" id="siteLogo">
           </div>
         </div>
         <h1 class="header-title">Secure Access</h1>
@@ -912,6 +912,7 @@
 
   <script type="module">
   import { authService } from './js/auth-service.js';
+  import { aiSupport } from './js/ai-support-client.js';
 
   // DOM Elements
   const modernTab = document.getElementById('modernTab');
@@ -1128,14 +1129,31 @@
         
         showMessage('modern', 'Login successful! Redirecting...', 'success');
         
-        setTimeout(() => {
+        setTimeout(async () => {
           if (result.requiresPasswordChange) {
-            // Redirect to set-password with user ID
             window.location.href = `./set-password.html?uid=${result.user.id}`;
-          } else {
-            redirectUser(result.user);
+            return;
           }
-        }, 1500);
+          const requested = new URLSearchParams(window.location.search).get('redirect');
+          if (requested === 'admin.html') {
+            try {
+              const status = await aiSupport.adminStatus();
+              if (status && status.is_admin === true) {
+                window.location.href = './admin.html';
+                return;
+              }
+              showMessage('modern', 'This account does not have administrator access.');
+              setLoading('modern', false);
+              return;
+            } catch (error) {
+              console.error('Admin access verification failed:', error);
+              showMessage('modern', 'Could not verify administrator access. Please try again.');
+              setLoading('modern', false);
+              return;
+            }
+          }
+          redirectUser(result.user);
+        }, 700);
         
       } else {
         showMessage('modern', result.error);
@@ -1148,57 +1166,16 @@
     }
   });
 
-  // Legacy form submission - FIXED VERSION
-  legacyForm.addEventListener('submit', async (e) => {
+  // Legacy accounts must be upgraded before private data access.
+  legacyForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    
     const identifier = legacyIdentifier.value.trim();
-    const password = legacyPassword.value.trim();
-    
-    if (!identifier || !password) {
-      showMessage('legacy', 'Please enter both username/phone and password');
-      legacyForm.classList.add('shake');
-      setTimeout(() => legacyForm.classList.remove('shake'), 500);
+    if (!identifier) {
+      showMessage('legacy', 'Please enter your old username or phone number.');
       return;
     }
-
-    setLoading('legacy', true);
-    
-    try {
-      const result = await authService.loginLegacy(identifier, password);
-      
-      if (result.success) {
-        // Store legacy user data
-        if (result.user) {
-          localStorage.setItem('activeUser', JSON.stringify(result.user));
-          
-          // Store user ID for set-password page
-          localStorage.setItem('setPasswordUserId', result.user.id);
-          
-          // Also store in sessionStorage for immediate access
-          sessionStorage.setItem('currentUser', JSON.stringify(result.user));
-        }
-        
-        showMessage('legacy', 'Legacy login successful! Redirecting...', 'success');
-        
-        setTimeout(() => {
-          if (result.requiresPasswordChange) {
-            // Redirect to set-password with user ID
-            window.location.href = `./set-password.html?uid=${result.user.id}`;
-          } else {
-            redirectUser(result.user);
-          }
-        }, 1500);
-        
-      } else {
-        showMessage('legacy', result.error, 'error', result.requiresSupport ? 'Account Issue' : null);
-        setLoading('legacy', false);
-      }
-    } catch (error) {
-      console.error('Legacy login error:', error);
-      showMessage('legacy', 'An unexpected error occurred. Please try again.', 'error', 'System Error');
-      setLoading('legacy', false);
-    }
+    localStorage.setItem('vsbil-legacy-migration-identifier', identifier);
+    window.location.href = './migrate-account.html';
   });
 
   // Social login
@@ -1266,5 +1243,6 @@
     }
   });
 </script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>

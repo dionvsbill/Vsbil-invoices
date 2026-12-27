@@ -1,3 +1,4 @@
+import './admin-guard.js';
 import { supabase } from './supabase.js';
 
 const table = document.getElementById('banLiftRequestsTable');

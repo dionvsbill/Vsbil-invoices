@@ -1,3 +1,4 @@
+import './admin-guard.js';
 import { supabase } from './supabase.js';
 
 const admin = JSON.parse(localStorage.getItem('adminUser'));

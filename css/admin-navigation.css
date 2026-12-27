@@ -1,0 +1,9 @@
+#vsbilAdminNav{position:sticky;top:0;z-index:12000;background:linear-gradient(110deg,#075d8d,#087fbd 65%,#159bd0);color:#fff;box-shadow:0 6px 20px rgba(8,55,84,.17);font:600 13px Inter,system-ui,sans-serif}
+#vsbilAdminNav .vsbil-admin-nav-brand{display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
+#vsbilAdminNav .vsbil-admin-nav-brand strong{font-size:15px;letter-spacing:.02em}
+#vsbilAdminNav button{border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:9px;padding:8px 12px;font-size:18px}
+#vsbilAdminNav .vsbil-admin-nav-links{display:flex;align-items:center;gap:5px;padding:0 14px 12px;overflow-x:auto}
+#vsbilAdminNav a{white-space:nowrap;text-decoration:none;color:#fff;padding:9px 11px;border-radius:9px;background:#ffffff13}
+#vsbilAdminNav a:hover,#vsbilAdminNav a[aria-current=page]{background:#ffffff2e}
+#vsbilAdminNav .vsbil-admin-nav-brand button{display:none}
+@media(max-width:800px){#vsbilAdminNav .vsbil-admin-nav-brand button{display:block}#vsbilAdminNav .vsbil-admin-nav-links{display:none;flex-wrap:wrap;white-space:normal}#vsbilAdminNav .vsbil-admin-nav-links.is-open{display:flex}}

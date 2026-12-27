@@ -120,17 +120,30 @@ export function injectMessage(msg, reactionsMap = new Map(), adminId, chatMessag
   div.appendChild(actions);
   div.appendChild(reactionsDiv);
   
-  div.addEventListener('click', () => {
-    toggleExclusive('reactions', reactionsDiv);
-    reactionsDiv.classList.toggle('hidden');
+  let lastReactionAt = 0;
+  const doubleTapHeart = () => {
+    const now = Date.now();
+    if (now - lastReactionAt < 450) return;
+    lastReactionAt = now;
     actions.classList.add('hidden');
-  });
-  
-  div.addEventListener('dblclick', () => {
-    toggleExclusive('actions', actions);
-    actions.classList.toggle('hidden');
+    reactionsDiv.classList.remove('hidden');
+    const heartButton = Array.from(reactionsDiv.querySelectorAll('button')).find(button => button.textContent === '❤️');
+    heartButton?.click();
     reactionsDiv.classList.add('hidden');
+  };
+  div.addEventListener('dblclick', event => {
+    if (!event.target.closest('button')) doubleTapHeart();
   });
+  let lastTouchTap = 0;
+  div.addEventListener('touchend', event => {
+    if (event.target.closest('button')) return;
+    const now = Date.now();
+    if (now - lastTouchTap < 320) {
+      event.preventDefault();
+      doubleTapHeart();
+    }
+    lastTouchTap = now;
+  }, { passive: false });
   
   chatMessages.appendChild(div);
 }

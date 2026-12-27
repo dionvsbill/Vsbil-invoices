@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#0086ca">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="/default-logo.png">
+    <link rel="apple-touch-icon" href="/assets/vsbil-logo.svg">
     <title>Admin Dashboard — Vsbil</title>
-    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon" />
+    <link rel="icon" type="image/x-icon" href="assets/vsbil-logo.svg" id="dynamicFavicon" />
     
     <style>
         /* ===== RESET & VARIABLES ===== */
@@ -903,7 +903,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            z-index: 2147483000;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             animation: fadeIn 0.3s ease;
         }
 
@@ -1133,15 +1135,17 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="css/admin-modern.css" />
+  <link rel="stylesheet" href="css/admin-navigation.css">
 </head>
 
 <body>
     <header>
         <div class="brand">
-            <button id="toggleSidebar" onclick="openMenu()">
+            <button id="toggleSidebar" type="button" aria-label="Toggle admin menu">
                 ☰ <span class="counter" id="total-pending-requests-count"></span>
             </button>
-            <img id="adminLogo" src="default-logo.png" alt="Admin Logo" onerror="this.src='default-logo.png'" />
+            <img id="adminLogo" src="assets/vsbil-logo.svg" alt="Admin Logo" onerror="this.src='assets/vsbil-logo.svg'" />
             <h2 id="adminName">Vsbil</h2>
         </div>
         <div class="header-actions">
@@ -1367,15 +1371,6 @@
     <script type="module" src="js/chat/all-counter.js"></script>
     
     <script>
-        // Menu functions
-        window.openMenu = () => {
-            document.getElementById('sidebar').classList.add('open');
-        };
-
-        window.closeMenu = () => {
-            document.getElementById('sidebar').classList.remove('open');
-        };
-
         // Set filter function
         window.setFilter = (filter) => {
             const filterMap = {
@@ -1410,15 +1405,6 @@
             updateBulkActions();
         };
 
-        // Mark all notifications as read
-        window.markAllNotificationsRead = () => {
-            document.querySelectorAll('.notification-item.unread').forEach(item => {
-                item.classList.remove('unread');
-                item.classList.add('read');
-            });
-            document.getElementById('indexUnreadBadge').textContent = '0';
-        };
-
         // Session storage for last visited
         sessionStorage.setItem('lastVisited', window.location.href);
 
@@ -1430,6 +1416,8 @@
         }
     </script>
     <script src="js/menu.js"></script>
+    <script src="./js/cookie-consent.js" defer></script>
+  <script type="module" src="js/admin-preview.js"></script>
+  <script src="js/admin-navigation.js" defer></script>
 </body>
-
 </html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vsbil AI Support Inbox</title>
+  <link rel="icon" href="assets/vsbil-logo.svg">
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#17212b;background:#f3f6fa}
+    *{box-sizing:border-box}body{margin:0}.top{background:#102b46;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .top a{color:#fff}.layout{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:18px;padding:18px;min-height:calc(100vh - 68px)}
+    .panel{background:#fff;border:1px solid #dce4ec;border-radius:14px;overflow:hidden}.list{overflow:auto}.item{display:block;width:100%;text-align:left;padding:16px;border:0;border-bottom:1px solid #edf1f5;background:#fff;cursor:pointer}.item.active{background:#eaf4fb}.item strong{display:block;margin-bottom:5px}.muted{color:#667788;font-size:13px}.badge{display:inline-block;margin-top:8px;padding:3px 8px;border-radius:20px;background:#fff1d8;color:#8b5200;font-size:12px}
+    .conversation{display:flex;flex-direction:column;min-height:72vh}.head{padding:16px;border-bottom:1px solid #edf1f5}.messages{padding:18px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:300px}.bubble{max-width:min(760px,90%);padding:12px 14px;border-radius:12px;background:#edf2f7;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-start}.bubble.ai,.bubble.system{align-self:flex-start;background:#e8f4fb}.bubble.admin{align-self:flex-end;background:#dff4e7}.meta{font-size:11px;color:#667788;margin-top:5px}
+    .composer{display:flex;gap:10px;padding:14px;border-top:1px solid #edf1f5}.composer textarea{flex:1;min-height:70px;resize:vertical;border:1px solid #cbd6e1;border-radius:10px;padding:10px;font:inherit}.btn{border:0;border-radius:9px;padding:10px 15px;background:#087db6;color:#fff;font-weight:600;cursor:pointer}.btn.secondary{background:#526476}.btn:disabled{opacity:.5;cursor:not-allowed}.empty{padding:28px;color:#667788;text-align:center}.status{padding:12px 18px;color:#8b5200;background:#fff8e8;border-bottom:1px solid #f2dfb8}
+    @media(max-width:760px){.layout{grid-template-columns:1fr;padding:10px}.list{max-height:34vh}.conversation{min-height:58vh}.top{padding:14px}.composer{flex-direction:column}}
+  </style>
+  <link rel="stylesheet" href="css/admin-extra-modern.css" />
+  <link rel="stylesheet" href="css/admin-navigation.css">
+</head>
+<body>
+  <header class="top"><strong>Vsbil · AI-first Support Inbox</strong><a href="admin-support.html">Back to Support Admin</a></header>
+  <main class="layout">
+    <section class="panel list" id="conversationList"><div class="empty">Checking admin access…</div></section>
+    <section class="panel conversation">
+      <div class="head"><strong id="conversationTitle">Select a conversation</strong><div class="muted" id="conversationMeta">Human handoff requests appear here.</div></div>
+      <div class="status" id="statusBanner">AI handles first-line support. Conversations appear here when a person is requested or AI escalates.</div>
+      <div class="messages" id="messages"><div class="empty">Choose a conversation from the left.</div></div>
+      <form class="composer" id="replyForm"><textarea id="replyInput" placeholder="Write a reply…" disabled></textarea><button class="btn" id="sendReply" disabled>Send reply</button><button class="btn secondary" id="resolve" type="button" disabled>Resolve</button></form>
+    </section>
+  </main>
+  <script type="module">
+    import './js/admin-guard.js';
+    import { supabase } from './js/supabase.js';
+    import { aiSupport } from './js/ai-support-client.js';
+    const list=document.getElementById('conversationList'), messages=document.getElementById('messages');
+    const title=document.getElementById('conversationTitle'), meta=document.getElementById('conversationMeta');
+    const replyInput=document.getElementById('replyInput'), sendReply=document.getElementById('sendReply'), resolveBtn=document.getElementById('resolve');
+    let currentId=null, channel=null, conversations=[];
+    const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+    function showError(error){list.innerHTML='';const note=el('div','empty',error?.message||String(error));list.append(note);const activate=el('button','btn','Activate first admin account');activate.type='button';activate.style.margin='0 18px 18px';activate.addEventListener('click',async()=>{activate.disabled=true;activate.textContent='Activating…';try{await aiSupport.bootstrapAdmin();await loadList();}catch(e){note.textContent=e.message||'Admin activation failed. Check INITIAL_ADMIN_EMAIL and your signed-in account.';activate.disabled=false;activate.textContent='Try admin activation again';}});list.append(activate);}
+    async function loadList(){
+      const result=await aiSupport.adminList(); conversations=result.conversations||[]; list.innerHTML='';
+      if(!conversations.length){list.append(el('div','empty','No conversations are waiting for a human response.'));return;}
+      conversations.forEach(c=>{
+        const b=el('button','item');b.type='button';if(c.id===currentId)b.classList.add('active');
+        b.append(el('strong','',c.subject||'Support request'));
+        b.append(el('div','muted','Customer ID: '+c.user_id));
+        b.append(el('div','muted','Last activity: '+new Date(c.last_message_at).toLocaleString()));
+        b.append(el('span','badge',c.is_premium?'Premium · '+(c.status==='waiting_admin'?'Waiting for support':'Human support'):(c.status==='waiting_admin'?'Waiting for support':'Human support')));
+        b.addEventListener('click',()=>openConversation(c.id));list.append(b);
+      });
+    }
+    async function openConversation(id){
+      currentId=id;const c=conversations.find(x=>x.id===id);title.textContent=c?.subject||'Support conversation';
+      meta.textContent='Customer ID: '+(c?.user_id||id)+' · '+(c?.status||'open');
+      replyInput.disabled=false;sendReply.disabled=false;resolveBtn.disabled=false;
+      const result=await aiSupport.adminMessages(id);renderMessages(result.messages||[]);
+      if(channel)aiSupport.unsubscribe(channel);
+      channel=supabase.channel('vsbil-admin-support-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'vsbil_support_messages',filter:'conversation_id=eq.'+id},payload=>{
+        const m=payload.new;if(!messages.querySelector('[data-id="'+CSS.escape(m.id)+'"]'))appendMessage(m);
+      }).subscribe();
+      await loadList();
+    }
+    function appendMessage(m){
+      const node=el('div','bubble '+m.sender_type,m.body);node.dataset.id=m.id;
+      const time=el('div','meta',m.sender_type+' · '+new Date(m.created_at).toLocaleString());node.append(time);messages.append(node);messages.scrollTop=messages.scrollHeight;
+    }
+    function renderMessages(rows){messages.innerHTML='';rows.forEach(appendMessage);if(!rows.length)messages.append(el('div','empty','No messages yet.'));}
+    document.getElementById('replyForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(!currentId)return;const text=replyInput.value.trim();if(!text)return;
+      sendReply.disabled=true;
+      try{const r=await aiSupport.adminReply(currentId,text);replyInput.value='';if(r.message)appendMessage(r.message);}
+      catch(error){alert(error.message||'Reply failed.');}finally{sendReply.disabled=false;}
+    });
+    resolveBtn.addEventListener('click',async()=>{
+      if(!currentId)return;if(!confirm('Mark this conversation as resolved?'))return;
+      try{await aiSupport.adminResolve(currentId);currentId=null;title.textContent='Select a conversation';meta.textContent='Human handoff requests appear here.';replyInput.disabled=true;sendReply.disabled=true;resolveBtn.disabled=true;messages.innerHTML='';if(channel)aiSupport.unsubscribe(channel);channel=null;await loadList();}
+      catch(error){alert(error.message||'Could not resolve conversation.');}
+    });
+    async function boot(){
+      const {data:{user},error}=await supabase.auth.getUser();
+      if(error||!user){showError(new Error('Sign in with the Vsbil administrator account first.'));return;}
+      try{await loadList();}catch(error){showError(error);}
+    }
+    boot().catch(showError);
+  </script>
+    <script src="./js/cookie-consent.js" defer></script>
+  <script type="module" src="js/admin-guard.js"></script>
+  <script type="module" src="js/admin-preview.js"></script>
+  <script src="js/admin-navigation.js" defer></script>
+</body>
+</html>

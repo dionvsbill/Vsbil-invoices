@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us - Vsbil Invoice Management</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     <style>
         :root {
             --primary-color: #0086ca;
@@ -51,7 +51,9 @@
             width: 70px;
             height: 70px;
             border-radius: 50%;
-            object-fit: cover;
+            object-fit: contain;
+            padding: 6px;
+            background: #0f172a;
             margin-bottom: 1rem;
             border: 3px solid var(--primary-color);
         }
@@ -386,6 +388,7 @@
             to { opacity: 1; transform: translateY(0); }
         }
     </style>
+<link rel="stylesheet" href="css/public-page-modern.css">
 </head>
 <body>
     <header class="header">
@@ -393,7 +396,7 @@
             <a href="./user.html" class="back-button">
                 <i class="fas fa-arrow-left"></i> Back to App
             </a>
-            <img src="default-logo.png" alt="Vsbil Logo" class="logo">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" class="logo">
             <h1>Contact Us</h1>
             <p>We're here to help! Get in touch with our team for any questions or support.</p>
         </div>
@@ -414,7 +417,7 @@
                         <div class="contact-details">
                             <h3>Customer Support</h3>
                             <p><strong>Email:</strong> <a href="mailto:support@vsbil.com">support@vsbil.com</a></p>
-                            <p><strong>Phone:</strong> <a href="tel:+233241234567">+233 24 123 4567</a></p>
+                            <p><strong>Phone:</strong> <a href="tel:+233591857827">+233 59 185 7827</a></p>
                             <p><strong>Response Time:</strong> Within 24 hours</p>
                         </div>
                     </div>
@@ -426,7 +429,7 @@
                         <div class="contact-details">
                             <h3>Sales Inquiries</h3>
                             <p><strong>Email:</strong> <a href="mailto:sales@vsbil.com">sales@vsbil.com</a></p>
-                            <p><strong>Phone:</strong> <a href="tel:+233241234568">+233 24 123 4568</a></p>
+                            <p><strong>Phone:</strong> <a href="tel:+233264341778">+233 26 434 1778</a></p>
                             <p><strong>For:</strong> Pricing, plans, and demos</p>
                         </div>
                     </div>
@@ -438,7 +441,7 @@
                         <div class="contact-details">
                             <h3>Technical Support</h3>
                             <p><strong>Email:</strong> <a href="mailto:tech@vsbil.com">tech@vsbil.com</a></p>
-                            <p><strong>Phone:</strong> <a href="tel:+233241234569">+233 24 123 4569</a></p>
+                            <p><strong>Phone:</strong> <a href="tel:+233591857827">+233 59 185 7827</a></p>
                             <p><strong>For:</strong> Technical issues and bugs</p>
                         </div>
                     </div>
@@ -494,6 +497,7 @@
                                 <option value="feature">Feature Request</option>
                                 <option value="bug">Report a Bug</option>
                                 <option value="partnership">Partnership Opportunity</option>
+                                <option value="premium">Premium Upgrade</option>
                             </select>
                         </div>
                         
@@ -518,49 +522,15 @@
             </div>
 
             <div class="map-section">
-                <h2 class="section-title"><i class="fas fa-map-marker-alt"></i> Our Location</h2>
-                
-                <div class="contact-method" style="background: transparent; padding: 0 0 1rem 0;">
-                    <div class="contact-icon" style="background: var(--accent-color);">
-                        <i class="fas fa-building"></i>
-                    </div>
-                    <div class="contact-details">
-                        <h3>Vsbil Headquarters</h3>
-                        <p><strong>Address:</strong> 123 Business Street, East Legon, Accra, Ghana</p>
-                        <p><strong>Postal Code:</strong> GA-123-4567</p>
-                        <p><strong>Landmark:</strong> Near Accra Mall, Opposite Standard Chartered Bank</p>
-                    </div>
-                </div>
-                
-                <div class="map-container">
-                    <div class="map-placeholder">
-                        <i class="fas fa-map" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
-                        <h3>Interactive Map</h3>
-                        <p>Map loading... In a production environment, this would show Google Maps.</p>
-                        <p style="margin-top: 1rem; font-size: 0.9rem;">
-                            <i class="fas fa-info-circle"></i>
-                            Actual map integration requires Google Maps API key
-                        </p>
-                    </div>
-                </div>
-                
-                <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
-                    <a href="https://maps.google.com/?q=123+Business+Street,+Accra,+Ghana" target="_blank" 
-                       style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--primary-color); color: white; text-decoration: none; border-radius: 30px;">
-                        <i class="fas fa-directions"></i> Get Directions
-                    </a>
-                    <button onclick="copyAddress()" 
-                       style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--secondary-color); border: 2px solid var(--border-color); color: var(--text-color); border-radius: 30px; cursor: pointer;">
-                        <i class="fas fa-copy"></i> Copy Address
-                    </button>
-                </div>
+                <h2 class="section-title"><i class="fas fa-headset"></i> Online Support</h2>
+                <p>Vsbil accepts support requests through the secure contact form on this page. No walk-in office address or interactive map is currently published.</p>
             </div>
         </div>
     </main>
 
     <footer class="footer">
         <div class="container">
-            <img src="default-logo.png" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
+            <img src="assets/vsbil-logo.svg" alt="Vsbil Logo" style="width: 50px; height: 50px; border-radius: 50%; margin-bottom: 1rem;">
             <p>Professional Invoice Management System</p>
             
             <div class="footer-links">
@@ -574,15 +544,28 @@
             <div class="copyright">
                 <p>&copy; 2024 Vsbil Invoice Management System. All rights reserved.</p>
                 <p style="margin-top: 0.5rem; font-size: 0.8rem;">
-                    <i class="fas fa-phone"></i> +233 24 123 4567 • 
+                    <i class="fas fa-phone"></i> <a href="tel:+233591857827" style="color:inherit">+233 59 185 7827</a> • <a href="tel:+233264341778" style="color:inherit">+233 26 434 1778</a> • 
                     <i class="fas fa-envelope"></i> info@vsbil.com
                 </p>
             </div>
         </div>
     </footer>
 
-    <script>
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+
         document.addEventListener('DOMContentLoaded', function() {
+            const requestedSubject = (new URLSearchParams(window.location.search).get('subject') || '').toLowerCase();
+            const subjectMap = {
+                'feature request': 'feature',
+                'partnership': 'partnership',
+                'community support': 'support',
+                'technical support': 'support',
+                'billing issue': 'billing'
+            };
+            const subjectSelect = document.getElementById('subject');
+            if (subjectSelect && subjectMap[requestedSubject]) subjectSelect.value = subjectMap[requestedSubject];
+
             const customLogo = localStorage.getItem('customLogo');
             const favicon = document.getElementById('dynamicFavicon');
             
@@ -601,6 +584,24 @@
             const contactForm = document.getElementById('contactForm');
             const alertDiv = document.getElementById('alert');
             const submitBtn = document.getElementById('submitBtn');
+
+            // Support links can prefill the contact form without bypassing its secure submission flow.
+            const contactParams = new URLSearchParams(window.location.search);
+            const requestedSubject = (contactParams.get('subject') || '').toLowerCase();
+            const subjectField = document.getElementById('subject');
+            const emailField = document.getElementById('email');
+            const messageField = document.getElementById('message');
+            if (emailField && contactParams.get('email') && !emailField.value) emailField.value = contactParams.get('email');
+            if (subjectField && requestedSubject) {
+                const mappedSubject = requestedSubject.includes('premium') ? 'premium'
+                    : requestedSubject.includes('price') || requestedSubject.includes('plan') ? 'sales'
+                    : requestedSubject.includes('feature') ? 'feature'
+                    : requestedSubject.includes('bug') || requestedSubject.includes('support') || requestedSubject.includes('technical') ? 'support'
+                    : requestedSubject.includes('partnership') ? 'partnership'
+                    : 'general';
+                subjectField.value = mappedSubject;
+                if (messageField && !messageField.value) messageField.value = 'Please contact me regarding: ' + contactParams.get('subject') + '.';
+            }
             
             contactForm.addEventListener('submit', async function(e) {
                 e.preventDefault();
@@ -632,12 +633,48 @@
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
                 
                 try {
-                    // In a real application, you would send this to your backend
-                    // For demo purposes, we'll simulate an API call
-                    await simulateApiCall(formData);
-                    
-                    // Show success
-                    showAlert('Thank you! Your message has been sent. We\'ll respond within 24 hours.', 'success');
+                    // Save the contact request to the live Vsbil support inbox.
+                    let userId = null;
+                    try {
+                        const { data: { user } } = await supabase.auth.getUser();
+                        if (user) {
+                            const { data: profile } = await supabase
+                                .from('users')
+                                .select('id')
+                                .eq('auth_user_id', user.id)
+                                .maybeSingle();
+                            userId = profile?.id || null;
+                        }
+                    } catch (authLookupError) {
+                        // Public visitors can submit without signing in.
+                    }
+
+                    const { data: savedSubmission, error: submitError } = await supabase
+                        .from('contact_submissions')
+                        .insert([{
+                            user_id: userId,
+                            name: formData.name,
+                            email: formData.email,
+                            phone: formData.phone || null,
+                            subject: formData.subject,
+                            message: formData.message,
+                            newsletter_opt_in: formData.newsletter
+                        }])
+                        .select('id')
+                        .single();
+                    if (submitError) throw submitError;
+
+                    // Send an email notification through the protected Resend Edge Function.
+                    // The database record is retained even when Resend has not been configured.
+                    const { data: notification, error: notificationError } = await supabase.functions.invoke('contact-notification', {
+                        body: { submission_id: savedSubmission.id }
+                    });
+                    if (notificationError || notification?.sent !== true) {
+                        console.warn('Contact saved, but notification email was not sent:', notificationError || notification);
+                        showAlert('Your message has been saved. Email notification is not configured yet, but your submission is safely stored for the support team.', 'warning');
+                    } else {
+                        showAlert('Thank you! Your message has been sent to Vsbil support. We\'ll respond within 24 hours.', 'success');
+                    }
                     
                     // Reset form
                     contactForm.reset();
@@ -668,43 +705,10 @@
                 }, 5000);
             }
             
-            function simulateApiCall(data) {
-                return new Promise((resolve) => {
-                    // Simulate network delay
-                    setTimeout(() => {
-                        console.log('Contact form submitted:', data);
-                        
-                        // In a real app, you would:
-                        // 1. Send data to your backend API
-                        // 2. Store in database
-                        // 3. Send email notification
-                        // 4. Create support ticket
-                        
-                        resolve({ success: true });
-                    }, 1500);
-                });
-            }
-            
             // Copy address to clipboard
-            window.copyAddress = function() {
-                const address = "123 Business Street, East Legon, Accra, Ghana, GA-123-4567";
-                navigator.clipboard.writeText(address).then(() => {
-                    const originalText = event.target.innerHTML;
-                    event.target.innerHTML = '<i class="fas fa-check"></i> Copied!';
-                    event.target.style.background = 'var(--success-color)';
-                    event.target.style.color = 'white';
-                    
-                    setTimeout(() => {
-                        event.target.innerHTML = originalText;
-                        event.target.style.background = 'var(--secondary-color)';
-                        event.target.style.color = 'var(--text-color)';
-                    }, 2000);
-                }).catch(err => {
-                    console.error('Failed to copy: ', err);
-                    alert('Failed to copy address. Please copy manually.');
-                });
-            };
+;
         });
     </script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>

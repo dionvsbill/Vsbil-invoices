@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Professional Portfolio Showcase - Vsbil</title>
-    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" type="image/x-icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -1033,7 +1033,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 2000;
+            z-index: 2147483000;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             opacity: 0;
             visibility: hidden;
             transition: opacity 0.3s ease, visibility 0.3s ease;
@@ -2131,7 +2133,7 @@
                     <i class="fas fa-arrow-left"></i>
                 </button>
                 <div class="user-brand">
-                    <img id="userLogo" class="user-logo" src="default-logo.png" alt="User Logo">
+                    <img id="userLogo" class="user-logo" src="assets/vsbil-logo.svg" alt="User Logo">
                     <h1 class="user-name" id="userName">Portfolio</h1>
                 </div>
             </div>
@@ -2147,7 +2149,7 @@
         <div class="profile-hero" id="profileSection">
             <div class="profile-content">
                 <div class="avatar-section">
-                    <img id="profileAvatar" class="profile-avatar" src="default-logo.png" alt="Profile Picture">
+                    <img id="profileAvatar" class="profile-avatar" src="assets/vsbil-logo.svg" alt="Profile Picture">
                     <div class="profile-stats">
                         <div class="stat-item">
                             <span class="stat-value" id="statProjects">0</span>
@@ -2347,58 +2349,8 @@
                 }
             });
 
-            // View toggle
-            document.querySelectorAll('.view-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const view = this.dataset.view;
-                    
-                    // Update active button
-                    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
-                    
-                    // Update view visibility
-                    if (view === 'grid') {
-                        document.getElementById('galleryView').classList.remove('hidden');
-                        document.getElementById('feedView').classList.add('hidden');
-                    } else {
-                        document.getElementById('galleryView').classList.add('hidden');
-                        document.getElementById('feedView').classList.remove('hidden');
-                    }
-                });
-            });
-
-            // Contact button fallback
-            document.getElementById('contactBtn').addEventListener('click', function() {
-                const profileName = document.getElementById('profileFullName').textContent;
-                alert(`Contact information for ${profileName} will be handled by the portfolio system.`);
-            });
-
-            // Share button fallback
-            document.getElementById('sharePortfolioBtn').addEventListener('click', function() {
-                if (navigator.share) {
-                    navigator.share({
-                        title: document.title,
-                        text: 'Check out this portfolio!',
-                        url: window.location.href
-                    });
-                } else {
-                    navigator.clipboard.writeText(window.location.href).then(() => {
-                        alert('Link copied to clipboard!');
-                    });
-                }
-            });
-
-            // Copy link button
-            document.getElementById('copyLinkBtn')?.addEventListener('click', function() {
-                navigator.clipboard.writeText(window.location.href).then(() => {
-                    alert('Link copied to clipboard!');
-                });
-            });
-
-            // View full profile button
-            document.getElementById('viewFullProfileBtn')?.addEventListener('click', function() {
-                alert('Full profile view will be available when the portfolio loads.');
-            });
+            // Portfolio interactions are wired by js/showcase.js.
+            // Keep this lightweight script focused on modal dismissal and mobile behavior.
 
             // Rating star interaction
             const ratingStars = document.querySelectorAll('#ratingStarsInput .rating-star-input');
@@ -2468,5 +2420,6 @@
             }, false);
         });
     </script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 </html>

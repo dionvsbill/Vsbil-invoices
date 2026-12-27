@@ -7,7 +7,7 @@
     <title>Vsbil Invoice - Professional Dashboard</title>
     
     <!-- Dynamic Favicon -->
-    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon">
+    <link rel="icon" type="image/x-icon" href="assets/vsbil-logo.svg" id="dynamicFavicon">
     
     <!-- PWA Manifest -->
     <link rel="manifest" id="app-manifest">
@@ -17,7 +17,7 @@
     <meta name="theme-color" content="#0086ca">
     
     <!-- Icons -->
-    <link rel="apple-touch-icon" href="default-logo.png">
+    <link rel="apple-touch-icon" href="assets/vsbil-logo.svg">
     
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -735,52 +735,66 @@
             padding: 1rem;
         }
         
-        /* Modals */
+        /* App-wide modal layer and larger invoice editor */
         .modal {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
+            box-sizing: border-box;
             width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
+            height: 100vh;
+            height: 100dvh;
+            padding: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            background: rgba(15, 23, 42, 0.66);
+            z-index: 2147483647;
+            isolation: isolate;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             opacity: 0;
             visibility: hidden;
-            transition: var(--transition);
+            pointer-events: none;
+            transition: opacity 0.18s ease, visibility 0.18s ease;
         }
-        
+
         .modal.show {
             opacity: 1;
             visibility: visible;
+            pointer-events: auto;
         }
-        
+
         .modal-content {
-            background: white;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            width: min(960px, calc(100vw - 24px));
+            max-width: 960px;
+            max-height: calc(100dvh - 24px);
+            min-height: 0;
+            overflow: hidden;
+            background: #fff;
+            color: #172b3a;
             border-radius: var(--radius-md);
-            max-width: 800px;
-            width: 90%;
-            max-height: 90vh;
-            overflow-y: auto;
             box-shadow: var(--shadow-lg);
             animation: modalSlideUp 0.3s ease;
         }
-        
+
         .modal-header {
-            padding: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            flex: 0 0 auto;
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: #fff;
         }
-        
+
         .modal-title {
             font-size: 1.25rem;
             font-weight: 600;
         }
-        
+
         .modal-close {
             background: none;
             border: none;
@@ -791,19 +805,81 @@
             justify-content: center;
             padding: 0.25rem;
         }
-        
+
         .modal-body {
-            padding: 1.5rem;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
-        
+
         .modal-footer {
-            padding: 1.5rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            gap: 0.75rem;
-            justify-content: flex-end;
+            flex: 0 0 auto;
+            position: sticky;
+            bottom: 0;
+            z-index: 3;
+            background: #fff;
         }
-        
+
+        #invoiceFormSection {
+            align-items: center;
+            padding: 10px;
+        }
+
+        #invoiceFormSection .modal-content {
+            width: min(1200px, calc(100vw - 20px));
+            max-width: 1200px;
+            height: min(94dvh, 1000px);
+            max-height: calc(100dvh - 20px);
+            min-height: 0;
+        }
+
+        #invoiceFormSection .modal-body {
+            overflow-x: auto;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        #invoiceFormSection .invoice-form-container {
+            min-width: 0;
+            width: 100%;
+        }
+
+        #invoiceFormSection .items-table {
+            width: 100%;
+            min-width: 680px;
+        }
+
+        @media (max-width: 640px) {
+            .modal {
+                padding: 6px;
+                align-items: stretch;
+            }
+
+            .modal-content {
+                width: 100%;
+                max-width: none;
+                max-height: calc(100dvh - 12px);
+                border-radius: 12px;
+            }
+
+            #invoiceFormSection {
+                padding: 6px;
+            }
+
+            #invoiceFormSection .modal-content {
+                width: 100%;
+                max-width: none;
+                height: calc(100dvh - 12px);
+                max-height: calc(100dvh - 12px);
+            }
+
+            #invoiceFormSection .modal-body {
+                padding: 14px 12px;
+            }
+        }
+
         /* Form Styles */
         .form-group {
             margin-bottom: 1.5rem;
@@ -1406,7 +1482,67 @@
             background: var(--error-color);
         }
     </style>
-</head>
+
+<style id="vsbil-ai-chat-styles">
+#invoiceImportProgress{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,18,30,.58);backdrop-filter:blur(5px)}
+#invoiceImportProgress.open{display:flex;animation:vsbilFadeIn .18s ease-out}
+#invoiceImportProgress .progress-card{width:min(420px,100%);padding:28px 24px;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172033);box-shadow:0 24px 80px rgba(0,0,0,.28);text-align:center}
+#invoiceImportProgress .progress-spinner{width:54px;height:54px;margin:0 auto 18px;border:4px solid rgba(0,134,202,.16);border-top-color:var(--primary-color,#0086ca);border-radius:50%;animation:vsbilSpin .8s linear infinite}
+#invoiceImportProgress[data-state="success"] .progress-spinner{display:none}
+#invoiceImportProgress[data-state="error"] .progress-spinner{display:none}
+#invoiceImportProgress .progress-state-icon{display:none;font-size:42px;margin-bottom:10px}
+#invoiceImportProgress[data-state="success"] .progress-state-icon.success,#invoiceImportProgress[data-state="error"] .progress-state-icon.error{display:block}
+#invoiceImportProgress .progress-message{font-size:14px;line-height:1.55;color:var(--text-light,#64748b);margin:8px 0 0}
+#invoiceImportProgress .progress-actions{display:flex;justify-content:center;gap:10px;margin-top:18px}
+@keyframes vsbilSpin{to{transform:rotate(360deg)}}@keyframes vsbilFadeIn{from{opacity:0}to{opacity:1}}
+#aiInvoiceChatModal{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,18,30,.58);backdrop-filter:blur(5px)}
+#aiInvoiceChatModal.show{display:flex;animation:vsbilFadeIn .18s ease-out}
+#aiInvoiceChatModal .ai-chat-shell{width:min(980px,100%);height:min(760px, calc(100dvh - 32px));display:grid;grid-template-columns:260px minmax(0,1fr);overflow:hidden;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172033);box-shadow:0 24px 80px rgba(0,0,0,.3)}
+#aiInvoiceChatModal .ai-chat-sidebar{display:flex;flex-direction:column;min-width:0;background:var(--sidebar-bg,#f5f7fb);border-right:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal .ai-chat-sidebar-head{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal .ai-chat-list{overflow:auto;padding:10px;flex:1}
+#aiInvoiceChatModal .ai-chat-thread{display:flex;gap:5px;align-items:center;margin-bottom:6px}
+#aiInvoiceChatModal .ai-chat-thread-open{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px;border:0;border-radius:9px;background:transparent;color:inherit}
+#aiInvoiceChatModal .ai-chat-thread.active .ai-chat-thread-open,#aiInvoiceChatModal .ai-chat-thread-open:hover{background:rgba(0,134,202,.12)}
+#aiInvoiceChatModal .ai-chat-thread-delete{border:0;background:transparent;color:var(--text-light);font-size:20px;padding:6px 9px;border-radius:8px}
+#aiInvoiceChatModal .ai-chat-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+#aiInvoiceChatModal .ai-chat-progress{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(12,20,32,.48);backdrop-filter:blur(4px)}
+#aiInvoiceChatModal .ai-chat-progress.open{display:flex;animation:vsbilFadeIn .18s ease-out}
+#aiInvoiceChatModal .ai-chat-progress-card{width:min(300px,100%);padding:24px;border-radius:18px;background:var(--card-bg,#fff);box-shadow:0 18px 60px rgba(0,0,0,.28);text-align:center}
+#aiInvoiceChatModal .ai-chat-progress-spinner{width:48px;height:48px;margin:0 auto 14px;border:4px solid rgba(0,134,202,.16);border-top-color:var(--primary-color,#0086ca);border-radius:50%;animation:vsbilSpin .8s linear infinite}
+#aiInvoiceChatModal .ai-chat-progress-card p{margin:8px 0 0;color:var(--text-light);font-size:13px;line-height:1.5}
+#aiInvoiceChatModal .ai-chat-message{user-select:text;-webkit-user-select:text;touch-action:pan-y}
+#aiInvoiceChatModal .ai-chat-sidebar{min-width:0}
+#aiInvoiceChatModal .ai-chat-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal .ai-chat-messages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+#aiInvoiceChatModal .ai-chat-welcome{margin:auto;max-width:480px;text-align:center;color:var(--text-light)}
+#aiInvoiceChatModal .ai-chat-welcome strong{font-size:20px;color:var(--text-color)}
+#aiInvoiceChatModal .ai-chat-message{max-width:min(82%,640px);padding:12px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+#aiInvoiceChatModal .ai-chat-message.user{align-self:flex-end;background:var(--primary-color,#0086ca);color:#fff;border-bottom-right-radius:4px}
+#aiInvoiceChatModal .ai-chat-message.assistant{align-self:flex-start;background:var(--surface-color,#f1f5f9);color:var(--text-color);border-bottom-left-radius:4px}
+#aiInvoiceChatModal .ai-chat-message-actions{display:flex;justify-content:flex-end;margin-top:7px}
+#aiInvoiceChatModal .ai-chat-message-actions button{border:0;background:transparent;color:inherit;font-size:12px;opacity:.8}
+#aiInvoiceChatModal .ai-chat-composer{padding:12px 16px;border-top:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal #aiChatInput{width:100%;min-height:74px;max-height:150px;resize:vertical;padding:12px;border:1px solid var(--border-color,#cbd5e1);border-radius:12px;background:var(--input-bg,transparent);color:inherit;font:inherit}
+#aiInvoiceChatModal .ai-chat-composer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+#aiInvoiceChatModal #aiChatStatus{font-size:12px;color:var(--text-light);padding:5px 16px;min-height:28px}
+#aiInvoiceChatModal #aiChatStatus[data-kind="error"]{color:#dc2626}
+#aiInvoiceChatModal #aiChatStatus[data-kind="success"]{color:#059669}
+.ai-chat-empty{padding:12px;color:var(--text-light);font-size:13px}\n#aiInvoiceChatModal .ai-chat-reaction-picker{display:inline-flex;gap:3px;padding:4px 6px;margin-left:6px;border:1px solid var(--border-color,#cbd5e1);border-radius:20px;background:var(--card-bg,#fff)}\n#aiInvoiceChatModal .ai-chat-reaction-picker button{border:0;background:transparent;padding:3px 5px;border-radius:12px;font-size:15px;color:inherit}\n#aiInvoiceChatModal .ai-chat-reaction-picker button:hover{background:rgba(0,134,202,.12)}
+@media(max-width:650px){#aiInvoiceChatModal{padding:0}#aiInvoiceChatModal .ai-chat-shell{width:100%;height:100dvh;max-height:100dvh;border-radius:0;grid-template-columns:112px minmax(0,1fr)}#aiInvoiceChatModal .ai-chat-sidebar-head{padding:10px;flex-direction:column;align-items:stretch}#aiInvoiceChatModal .ai-chat-sidebar-head strong{font-size:12px}#aiInvoiceChatModal .ai-chat-thread-open{font-size:11px;padding:8px}#aiInvoiceChatModal .ai-chat-thread-delete{font-size:16px;padding:4px}#aiInvoiceChatModal .ai-chat-header{padding:12px}#aiInvoiceChatModal .ai-chat-messages{padding:12px}#aiInvoiceChatModal .ai-chat-message{max-width:94%}#aiInvoiceChatModal .ai-chat-composer{padding:10px}}
+</style>
+<style id="aiInvoiceModalStyles">
+#aiInvoiceComposer{z-index:2147482000}
+#aiInvoiceComposer .modal-content{width:min(620px,calc(100vw - 28px));max-height:88vh;overflow:auto}
+.ai-invoice-progress{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;background:rgba(10,20,32,.56);backdrop-filter:blur(5px)}
+.ai-invoice-progress.open{display:flex;animation:aiInvoiceFade .18s ease-out}
+.ai-invoice-progress-card{width:min(330px,100%);padding:26px 22px;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172b3a);box-shadow:0 24px 80px rgba(0,0,0,.3);text-align:center}
+.ai-invoice-progress-card h3{margin:8px 0;font-size:18px}
+.ai-invoice-progress-card p{margin:0;color:var(--text-light,#64748b);font-size:13px;line-height:1.55}
+.ai-invoice-progress-spinner{width:48px;height:48px;margin:0 auto 16px;border:4px solid rgba(0,134,202,.18);border-top-color:var(--primary-color,#0086ca);border-radius:50%;animation:aiInvoiceSpin .8s linear infinite}
+.ai-invoice-progress-check{width:48px;height:48px;margin:0 auto 16px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:30px;line-height:48px}
+@keyframes aiInvoiceSpin{to{transform:rotate(360deg)}}@keyframes aiInvoiceFade{from{opacity:0}to{opacity:1}}
+</style></head>
 
 <body>
     <div class="app-container">
@@ -1422,7 +1558,7 @@
             </div>
             
             <div class="sidebar-profile">
-                <img id="profileLogo" class="profile-avatar" src="default-logo.png" alt="Profile">
+                <img id="profileLogo" class="profile-avatar" src="assets/vsbil-logo.svg" alt="Profile">
                 <div class="profile-name" id="profileName">
                     Loading...
                     <span class="verified-badge">
@@ -1436,13 +1572,13 @@
             </div>
             
             <div class="sidebar-nav">
-                <a href="#" class="nav-item active" id="dashboardLink">
+                <a href="./index.html" class="nav-item active" id="dashboardLink">
                     <svg class="nav-icon">
                         <use href="#menu-icon"></use>
                     </svg>
                     Dashboard
                 </a>
-                <a href="#" class="nav-item" id="newInvoiceBtn">
+                <a href="#" class="nav-item" id="newInvoiceBtn" role="button" aria-haspopup="dialog" aria-controls="invoiceCreationChoice">
                     <svg class="nav-icon">
                         <use href="#add-icon"></use>
                     </svg>
@@ -1474,6 +1610,23 @@
                     </svg>
                     Reports & Analytics
                 </a>
+                <a href="./admin.html" class="nav-item" id="adminPanelSwitch" hidden style="display:none"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Admin Dashboard</a>
+                <a href="./api.html" class="nav-item" id="apiDocsLink">
+                    <svg class="nav-icon">
+                        <use href="#settings-icon"></use>
+                    </svg>
+                    API & Integrations
+                </a>
+
+                <a href="./contact.html" class="nav-item" id="contactCenterLink"><i class="fas fa-address-book nav-icon" aria-hidden="true"></i>Contacts</a>
+                <a href="./support.html" class="nav-item" id="supportCenterLink"><i class="fas fa-headset nav-icon" aria-hidden="true"></i>Support</a>
+                <a href="./important.html" class="nav-item" id="importantInfoLink"><i class="fas fa-circle-exclamation nav-icon" aria-hidden="true"></i>Important</a>
+                <div class="nav-section-label" style="padding:16px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--text-light)">HELP & POLICIES</div>
+                <a href="./help.html" class="nav-item" id="helpCenterLink"><i class="fas fa-circle-question nav-icon" aria-hidden="true"></i>Help Center</a>
+                <a href="./team.html" class="nav-item" id="teamDirectoryLink"><i class="fas fa-people-group nav-icon" aria-hidden="true"></i>Our Team</a>
+                <a href="./privacy.html" class="nav-item" id="privacyPolicyLink"><i class="fas fa-shield-halved nav-icon" aria-hidden="true"></i>Privacy Policy</a>
+                <a href="./terms.html" class="nav-item" id="termsPolicyLink"><i class="fas fa-file-contract nav-icon" aria-hidden="true"></i>Terms of Service</a>
+                <a href="./cookie.html" class="nav-item" id="cookiePolicyLink"><i class="fas fa-cookie-bite nav-icon" aria-hidden="true"></i>Cookie Policy</a>
                 
                 <a href="#" class="nav-item" id="issuesLink">
                     <svg class="nav-icon">
@@ -1557,7 +1710,7 @@
                         </svg>
                         <span id="unreadBadge" class="badge" style="position: absolute; top: -5px; right: -5px;">0</span>
                     </button>
-                    <img id="hprofileLogo" class="header-logo" src="default-logo.png" alt="Logo">
+                    <img id="hprofileLogo" class="header-logo" src="assets/vsbil-logo.svg" alt="Logo">
                     <h1 class="header-title" id="hprofileName">Vsbil Invoice</h1>
                 </div>
                 
@@ -1760,6 +1913,73 @@
         </div>
     </div>
     
+    <!-- New invoice creation choices -->
+    <section id="invoiceCreationChoice" class="modal hidden" aria-labelledby="invoiceCreationTitle">
+        <div class="modal-content" style="max-width:560px">
+            <div class="modal-header">
+                <h3 class="modal-title" id="invoiceCreationTitle">Create an Invoice</h3>
+                <button class="modal-close" type="button" onclick="hideModal('invoiceCreationChoice')" aria-label="Close">
+                    <svg width="24" height="24"><use href="#close-icon"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="margin:0 0 18px;color:var(--text-light)">Choose how you want to add your invoice items. Imported rows will be placed in the editable invoice table for review.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px">
+                    <button type="button" id="importInvoiceCsvBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-file-csv" style="font-size:26px"></i><strong>Import CSV</strong><small>Spreadsheet or exported CSV</small>
+                    </button>
+                    <button type="button" id="importInvoicePdfBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-file-pdf" style="font-size:26px"></i><strong>Import PDF</strong><small>Extract item rows from invoice tables only</small>
+                    </button>
+                    <button type="button" id="importInvoiceImageBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-image" style="font-size:26px"></i><strong>Import Image</strong><small>Extract item rows from the table only</small>
+                    </button>
+                    <button type="button" id="createInvoiceManually" class="btn-primary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-pen-to-square" style="font-size:26px"></i><strong>Create Manually</strong><small>Add items one by one</small>
+                    </button>
+                    <button type="button" id="createInvoiceWithAiBtn" class="btn-secondary" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+                        <i class="fas fa-wand-magic-sparkles" style="font-size:26px"></i><strong>Create with AI</strong><small>Describe the invoice in your own words</small>
+                    </button>
+                </div>
+                <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
+                <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
+                <input id="invoiceImageFile" type="file" accept="image/*" hidden>
+                <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Images: up to 15 MB. PDF and photo import inspect the item table only (description, quantity, unit and unit price); customer details, invoice headers, totals and footers are ignored. OCR runs in your browser. Review extracted rows before saving.</p>
+            </div>
+        </div>
+    </section>
+
+
+    <section id="aiInvoiceComposer" class="modal hidden" aria-labelledby="aiInvoiceModalTitle">
+      <div class="modal-content" role="dialog" aria-modal="true" style="max-width:620px">
+        <div class="modal-header">
+          <h3 class="modal-title" id="aiInvoiceModalTitle"><i class="fas fa-wand-magic-sparkles"></i> Create Invoice with AI</h3>
+          <button type="button" class="modal-close" id="cancelAiInvoiceBtn" aria-label="Close AI invoice modal">×</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0 0 14px;color:var(--text-light)">Describe the customer, items, quantities, prices and any discount or workmanship. Vsbil will prepare the invoice for you to review.</p>
+          <label for="aiInvoiceInstructions" class="form-label">Invoice description</label>
+          <textarea id="aiInvoiceInstructions" rows="7" maxlength="4000" class="form-control" style="width:100%;min-height:160px;resize:vertical" placeholder="Example: Create an invoice for Kofi Mensah for 12 bags of cement at GH₵95 each and 4 lengths of roofing sheet at GH₵120 each. Add GH₵50 workmanship and a 5% discount."></textarea>
+          <p id="aiInvoiceFeedback" role="status" aria-live="polite" style="font-size:13px;margin:10px 0 0;color:var(--text-light)"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelAiInvoiceFooterBtn">Cancel</button>
+          <button type="button" id="generateAiInvoiceBtn" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Generate Invoice</button>
+        </div>
+      </div>
+    </section>
+    <section id="aiInvoiceProgress" class="ai-invoice-progress" role="dialog" aria-modal="true" aria-labelledby="aiInvoiceProgressTitle" aria-hidden="true">
+      <div class="ai-invoice-progress-card">
+        <div class="ai-invoice-progress-spinner"></div>
+        <div class="ai-invoice-progress-check" hidden>✓</div>
+        <h3 id="aiInvoiceProgressTitle">Preparing your invoice</h3>
+        <p id="aiInvoiceProgressMessage">Vsbil AI is checking the details. Please wait.</p>
+      </div>
+    </section>
+    <section id="invoiceImportProgress" data-state="working" role="dialog" aria-modal="true" aria-labelledby="invoiceImportProgressTitle">
+      <div class="progress-card"><div class="progress-spinner"></div><div class="progress-state-icon success">✓</div><div class="progress-state-icon error">!</div><h3 id="invoiceImportProgressTitle">Reading your file</h3><p class="progress-message" id="invoiceImportProgressMessage">Please keep this window open while Vsbil reads the invoice table.</p><div class="progress-actions" id="invoiceImportProgressActions" hidden><button type="button" class="btn-secondary" id="invoiceImportProgressClose">Close</button></div></div>
+    </section>
+
     <!-- Invoice Form Modal -->
     <section id="invoiceFormSection" class="modal hidden">
         <div class="modal-content">
@@ -1840,10 +2060,18 @@
                     <div id="meterWarning" class="p-3 bg-warning rounded hidden" style="color: #856404; background-color: #fff3cd; border-color: #ffeaa7;">
                         ⚠️ Some meter values are invalid. Please check all meter inputs.
                     </div>
+                    <div style="margin:18px 0;padding:14px;border:1px solid var(--border-color);border-radius:12px">
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                            <button type="button" id="aiReviewInvoiceBtn" class="btn-secondary"><i class="fas fa-spell-check"></i> AI Check Invoice</button>
+                            <span style="font-size:12px;color:var(--text-light)">Second check for arithmetic, spelling and item descriptions.</span>
+                        </div>
+                        <div id="aiInvoiceReviewResult" hidden aria-live="polite" style="margin-top:12px"></div>
+                    </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn-secondary" onclick="hideModal('invoiceFormSection')">Cancel</button>
+                <button type="button" id="openAiLiveEditModalBtn" class="btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> Edit with AI</button>
                 <button type="submit" form="invoiceForm" class="btn-primary">Save Invoice</button>
             </div>
         </div>
@@ -2004,8 +2232,9 @@
                 </div>
                 
                 <div class="form-group">
-                    <label for="editProfileExperience" class="form-label">Years of Experience</label>
-                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" value="0">
+                    <label for="editProfileExperience" class="form-label">Starting Years of Experience</label>
+                    <input type="number" id="editProfileExperience" class="form-control" min="0" max="50" step="1" value="0" inputmode="numeric" aria-describedby="experienceStartHelp">
+                    <small id="experienceStartHelp" class="form-text">Set the number of years you already have. Vsbil will calculate from this starting point and increase your experience automatically over time.</small>
                 </div>
                 
                 <div class="form-group">
@@ -2072,6 +2301,7 @@
                 </button>
             </div>
             <div class="modal-body">
+                <p class="text-lighter" style="margin:0 0 16px">Your primary colour is used for buttons, highlights and the header background of every modal, so your invoice workspace keeps one consistent brand.</p>
                 <div class="color-picker-group">
                     <span class="color-picker-label">Primary Color</span>
                     <input type="color" id="primaryColor" class="color-picker">
@@ -2203,6 +2433,82 @@
         </div>
     </section>
     
+    <!-- Add Achievement Modal -->
+    <section id="achievementCreateModal" class="modal hidden" aria-labelledby="achievementCreateTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="achievementCreateTitle">Add Achievement</h3>
+                <button type="button" class="modal-close" onclick="hideModal('achievementCreateModal')" aria-label="Close">×</button>
+            </div>
+            <form id="achievementCreateForm" class="modal-body">
+                <div class="form-group">
+                    <label for="newAchievementTitle">Achievement title *</label>
+                    <input id="newAchievementTitle" class="form-control" maxlength="140" required placeholder="e.g. Certified Electrical Technician">
+                </div>
+                <div class="form-group">
+                    <label for="newAchievementType">Type</label>
+                    <select id="newAchievementType" class="form-control">
+                        <option value="achievement">Achievement</option>
+                        <option value="award">Award</option>
+                        <option value="certification">Certification</option>
+                        <option value="education">Education</option>
+                        <option value="publication">Publication</option>
+                        <option value="speaking">Speaking</option>
+                        <option value="client">Client milestone</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="newAchievementDate">Date</label>
+                    <input type="date" id="newAchievementDate" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="newAchievementDescription">Description (optional)</label>
+                    <textarea id="newAchievementDescription" class="form-control" rows="3" maxlength="1000" placeholder="Add a short explanation…"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="hideModal('achievementCreateModal')">Cancel</button>
+                    <button type="submit" id="saveAchievementBtn" class="btn-primary">Save Achievement</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Add Office Location Modal -->
+    <section id="locationCreateModal" class="modal hidden" aria-labelledby="locationCreateTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="locationCreateTitle">Add Office Location</h3>
+                <button type="button" class="modal-close" onclick="hideModal('locationCreateModal')" aria-label="Close">×</button>
+            </div>
+            <form id="locationCreateForm" class="modal-body">
+                <div class="form-group">
+                    <label for="newLocationName">Location name</label>
+                    <input id="newLocationName" class="form-control" maxlength="120" placeholder="e.g. Main Office">
+                </div>
+                <div class="form-group">
+                    <label for="newLocationAddress">Address *</label>
+                    <textarea id="newLocationAddress" class="form-control" rows="2" maxlength="500" required placeholder="Enter the full business address"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="newLocationPhone">Phone</label>
+                    <input id="newLocationPhone" type="tel" class="form-control" maxlength="40" placeholder="Business phone">
+                </div>
+                <div class="form-group">
+                    <label for="newLocationEmail">Email</label>
+                    <input id="newLocationEmail" type="email" class="form-control" maxlength="160" placeholder="Business email">
+                </div>
+                <div class="form-group">
+                    <label for="newLocationHours">Opening hours</label>
+                    <input id="newLocationHours" class="form-control" maxlength="160" placeholder="e.g. Mon–Fri, 8:00 AM–5:00 PM">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="hideModal('locationCreateModal')">Cancel</button>
+                    <button type="submit" id="saveLocationBtn" class="btn-primary">Save Location</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
     <!-- Share Portfolio Modal -->
     <section id="sharePortfolioModal" class="modal hidden">
         <div class="modal-content">
@@ -2348,6 +2654,29 @@
             document.getElementById('mobilePreviewModal').classList.remove('open');
         };
         
+        // Capture invoice-button clicks before navigation handlers so the # link
+        // never changes the page position and the modal opens even if app startup is delayed.
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('#newInvoiceBtn, #hnewInvoiceBtn');
+            if (!trigger) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const modal = document.getElementById('invoiceCreationChoice');
+            if (!modal) {
+                console.error('Invoice creation modal is missing from the page.');
+                return;
+            }
+            document.querySelectorAll('.modal.show').forEach(other => {
+                if (other !== modal) {
+                    other.classList.remove('show');
+                    other.classList.add('hidden');
+                }
+            });
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.add('show'));
+            document.body.style.overflow = 'hidden';
+        }, true);
+
         // Close modals when clicking outside
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('modal') && e.target.id) {
@@ -2446,8 +2775,8 @@
                         <script>
                             window.onload = function() { window.print(); }
                         <\/script>
-                    </body>
-                </html>
+</body>
+</html>
             `);
             printWindow.document.close();
         });
@@ -2640,6 +2969,51 @@
             if (loader) loader.style.display = 'none';
         });
     </script>
+
+    <script type="module">
+      import { aiSupport } from "./js/ai-support-client.js";
+      import { supabase } from "./js/supabase.js";
+      const adminLink = document.getElementById("adminPanelSwitch");
+      let adminCheckInFlight = false;
+      async function refreshAdminNavigation() {
+        if (!adminLink || adminCheckInFlight) return;
+        adminCheckInFlight = true;
+        try {
+          const status = await aiSupport.adminStatus();
+          if (status?.is_admin === true) {
+            adminLink.hidden = false;
+            adminLink.removeAttribute("hidden");
+            adminLink.style.display = "flex";
+            adminLink.setAttribute("aria-label", "Open administrator workspace");
+            adminLink.title = "Open administrator workspace (" + (status.role || "admin") + ")";
+          } else {
+            adminLink.hidden = true;
+            adminLink.style.display = "none";
+          }
+        } catch (error) {
+          console.warn("Admin navigation could not be verified yet; it will retry after authentication settles.", error);
+        } finally {
+          adminCheckInFlight = false;
+        }
+      }
+      if (adminLink) {
+        // Do not race a one-time getSession() check against the login redirect.
+        // The authenticated server check remains authoritative; no client role is trusted.
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (session) setTimeout(refreshAdminNavigation, 0);
+          else {
+            adminLink.hidden = true;
+            adminLink.style.display = "none";
+          }
+        });
+        refreshAdminNavigation();
+        setTimeout(refreshAdminNavigation, 900);
+        setTimeout(refreshAdminNavigation, 2200);
+      }
+    </script>
+    <script type="module" src="./js/home-support-widget.js"></script>
+    <script type="module" src="./js/ai-invoice-chat.js"></script>
+    <script src="./js/cookie-consent.js" defer></script>
 </body>
 
 </html>

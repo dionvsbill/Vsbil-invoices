@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: vsbil-backend
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        value: https://tkfuzbbomhzbkkxktwjx.supabase.co
+      - key: ALLOWED_ORIGINS
+        value: https://vsbil.netlify.app
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "300"

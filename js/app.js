@@ -1,4 +1,6 @@
 import { supabase } from './supabase.js';
+import { attachInvoiceImport } from './invoice-import.js';
+import { aiSupport } from './ai-support-client.js';
 
 class VsbilInvoiceApp {
     constructor() {
@@ -6,6 +8,8 @@ class VsbilInvoiceApp {
         this.activeUser = JSON.parse(localStorage.getItem('activeUser'));
         this.uid = this.params.get('uid') || this.activeUser?.id;
         this.invoiceIdParam = this.params.get('invoice');
+        this.adminPreviewUserId = this.params.get('admin_preview');
+        this.isAdminPreview = false;
         
         // Initialize all properties
         this.currentUser = null;
@@ -19,12 +23,7 @@ class VsbilInvoiceApp {
         this.showcaseItems = [];
         
         // Initialize stats properly
-        this.prevStats = this.loadFromLocalStorage('prevStats', {
-            totalInvoices: 0,
-            totalRevenue: 0,
-            monthRevenue: 0,
-            showcaseCount: 0
-        });
+        
         
         this.stats = {
             totalInvoices: 0,
@@ -33,8 +32,12 @@ class VsbilInvoiceApp {
             showcaseCount: 0,
             previousMonthRevenue: 0,
             previousMonthInvoices: 0,
+            currentMonthInvoices: 0,
+            currentMonthShowcase: 0,
+            previousMonthShowcase: 0,
             revenueTrend: 0,
-            invoicesTrend: 0
+            invoicesTrend: 0,
+            showcaseTrend: 0
         };
         
         this.isBanned = false;
@@ -292,14 +295,118 @@ class VsbilInvoiceApp {
     }
 
     async authenticateUser() {
-        if (!this.activeUser || !this.uid) {
-            this.showToast('Session expired. Please log in again.', 'error');
+        // A cached localStorage profile is not an authentication credential.
+        // Every private invoice operation must be backed by a current Supabase Auth session.
+        try {
+            const { data: { user }, error: authError } = await supabase.auth.getUser();
+            if (authError || !user) {
+                this.showToast('Please sign in with your Supabase account to continue.', 'error');
+                setTimeout(() => {
+                    window.location.href = './login.html';
+                }, 1200);
+                return false;
+            }
+
+            const { data: profile, error: profileError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('auth_user_id', user.id)
+                .maybeSingle();
+
+            if (profileError || !profile || profile.is_deleted || profile.is_banned || profile.status === 'banned') {
+                console.error('Auth-linked profile could not be loaded:', profileError);
+                this.showToast('Your account profile is not linked to Supabase Auth. Please contact support.', 'error');
+                setTimeout(() => {
+                    window.location.href = './login.html';
+                }, 1600);
+                return false;
+            }
+
+            if (this.adminPreviewUserId) {
+                let adminStatus = null;
+                try { adminStatus = await aiSupport.adminStatus(); } catch (statusError) {
+                    console.warn('Admin preview authorization check failed:', statusError);
+                }
+                if (adminStatus?.is_admin !== true) {
+                    this.showToast('Admin preview is not authorized for this account.', 'error');
+                    setTimeout(() => { window.location.href = './users.html'; }, 1200);
+                    return false;
+                }
+                const { data: target, error: targetError } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', this.adminPreviewUserId)
+                    .maybeSingle();
+                if (targetError || !target || target.is_deleted) {
+                    this.showToast('The selected user could not be opened for preview.', 'error');
+                    setTimeout(() => { window.location.href = './users.html'; }, 1200);
+                    return false;
+                }
+                this.isAdminPreview = true;
+                // Keep the target profile available to older view modules, but
+                // retain the admin's prior local profile for restoration on exit.
+                if (!localStorage.getItem('adminPreviewContext')) {
+                    localStorage.setItem('adminPreviewContext', JSON.stringify({
+                        originalActiveUser: localStorage.getItem('activeUser')
+                    }));
+                }
+                localStorage.setItem('activeUser', JSON.stringify(target));
+                this.activeUser = target;
+                this.uid = target.id;
+                document.body.classList.add('admin-preview-mode');
+                this.showAdminPreviewBanner(target, profile);
+                return true;
+            }
+
+            this.activeUser = profile;
+            this.uid = profile.id;
+            localStorage.setItem('activeUser', JSON.stringify(profile));
+            return true;
+        } catch (error) {
+            console.error('Authentication verification failed:', error);
+            this.showToast('Unable to verify your session. Please sign in again.', 'error');
             setTimeout(() => {
-                window.location.href = './invoice-login.html';
-            }, 1500);
+                window.location.href = './login.html';
+            }, 1200);
             return false;
         }
-        return true;
+    }
+
+    showAdminPreviewBanner(target, adminProfile) {
+        if (document.getElementById('adminPreviewBanner')) return;
+        const banner = document.createElement('div');
+        banner.id = 'adminPreviewBanner';
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 14px;background:#172b3a;color:#fff;font:600 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.2)';
+        const label = document.createElement('span');
+        label.textContent = 'Read-only admin preview: ' + (target.full_name || target.username || 'User') + ' · You are signed in as ' + (adminProfile.full_name || adminProfile.username || 'Admin');
+        const exit = document.createElement('button');
+        exit.type = 'button';
+        exit.textContent = 'Exit preview';
+        exit.style.cssText = 'border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:7px 12px;background:#fff;color:#172b3a;font-weight:700;cursor:pointer';
+        exit.addEventListener('click', () => { window.location.href = './users.html'; });
+        banner.append(label, exit);
+        document.body.appendChild(banner);
+        document.body.style.paddingTop = '48px';
+        document.addEventListener('submit', event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            this.showToast('Read-only preview: saving is disabled.', 'warning');
+        }, true);
+        document.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button || button === exit) return;
+            const labelText = [
+                button.innerText,
+                button.getAttribute('aria-label'),
+                button.getAttribute('title'),
+                button.getAttribute('onclick')
+            ].filter(Boolean).join(' ').toLowerCase();
+            if (/new invoice|create|save|delete|remove|update|upload|send|share|add item|edit|submit|restore|verify|ban|reset|toggle|approve|resolve/.test(labelText)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                this.showToast('Read-only preview: this action is disabled.', 'warning');
+            }
+        }, true);
     }
 
     async loadUserProfile() {
@@ -394,12 +501,12 @@ class VsbilInvoiceApp {
                 scope: '/',
                 icons: [
                     {
-                        src: user.logo_url || '/default-logo.png',
+                        src: user.logo_url || '/assets/vsbil-logo.svg',
                         sizes: '192x192',
                         type: 'image/png'
                     },
                     {
-                        src: user.logo_url || '/default-logo.png',
+                        src: user.logo_url || '/assets/vsbil-logo.svg',
                         sizes: '512x512',
                         type: 'image/png'
                     }
@@ -431,7 +538,7 @@ class VsbilInvoiceApp {
             const existingTags = document.querySelectorAll('meta[property^="og:"], meta[name="theme-color"]');
             existingTags.forEach(tag => tag.remove());
 
-            const logo = user.logo_url || '/default-logo.png';
+            const logo = user.logo_url || '/assets/vsbil-logo.svg';
             const title = `${user.full_name || 'Vsbil'} | Invoice Dashboard`;
             
             const tags = [
@@ -469,7 +576,7 @@ class VsbilInvoiceApp {
             const link = document.createElement('link');
             link.rel = 'apple-touch-icon';
             link.sizes = '180x180';
-            link.href = logoUrl || 'default-logo.png';
+            link.href = logoUrl || 'assets/vsbil-logo.svg';
             document.head.appendChild(link);
         } catch (error) {
             console.error('Error injecting apple touch icon:', error);
@@ -490,6 +597,18 @@ class VsbilInvoiceApp {
                     this.setRGBVariables(value, key);
                 }
             });
+            // All user-facing modal headers follow the selected brand primary colour.
+            document.documentElement.style.setProperty('--modal-header-bg', colors.primary);
+            const modalHex = String(colors.primary || '#0086ca').replace('#', '');
+            const modalRgb = modalHex.length === 3
+                ? modalHex.split('').map(char => parseInt(char + char, 16))
+                : [0, 2, 4].map(index => parseInt(modalHex.slice(index, index + 2), 16));
+            const modalLinear = modalRgb.map(channel => {
+                const value = channel / 255;
+                return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+            });
+            const modalLuminance = 0.2126 * modalLinear[0] + 0.7152 * modalLinear[1] + 0.0722 * modalLinear[2];
+            document.documentElement.style.setProperty('--modal-header-color', modalLuminance > 0.48 ? '#172b3a' : '#ffffff');
         } catch (error) {
             console.error('Error applying user branding:', error);
         }
@@ -518,7 +637,7 @@ class VsbilInvoiceApp {
             const favicon = document.querySelector("#dynamicFavicon") || document.createElement('link');
             favicon.rel = 'icon';
             favicon.id = 'dynamicFavicon';
-            favicon.href = user.logo_url || 'default-logo.png';
+            favicon.href = user.logo_url || 'assets/vsbil-logo.svg';
             document.head.appendChild(favicon);
 
             // Update document title
@@ -573,14 +692,14 @@ class VsbilInvoiceApp {
         try {
             // Update profile logos
             const profileLogo = document.getElementById('profileLogo');
-            if (profileLogo) profileLogo.src = logoUrl || 'default-logo.png';
+            if (profileLogo) profileLogo.src = logoUrl || 'assets/vsbil-logo.svg';
             
             const hprofileLogo = document.getElementById('hprofileLogo');
-            if (hprofileLogo) hprofileLogo.src = logoUrl || 'default-logo.png';
+            if (hprofileLogo) hprofileLogo.src = logoUrl || 'assets/vsbil-logo.svg';
 
             // Update header logo
             const headerLogo = document.querySelector('header img');
-            if (headerLogo) headerLogo.src = logoUrl || 'default-logo.png';
+            if (headerLogo) headerLogo.src = logoUrl || 'assets/vsbil-logo.svg';
 
         } catch (error) {
             console.error('Error updating logo elements:', error);
@@ -690,7 +809,7 @@ class VsbilInvoiceApp {
 
     closeAllModals() {
         try {
-            ['editProfileSection', 'letterheadEditor', 'termsEditorSection', 'colorForm', 'invoiceFormSection', 
+            ['editProfileSection', 'letterheadEditor', 'termsEditorSection', 'colorForm', 'invoiceCreationChoice', 'invoiceFormSection', 
              'showcaseUploadModal', 'manageShowcaseModal', 'editShowcaseModal', 'editProfileDataModal',
              'achievementsModal', 'officeLocationsModal', 'sharePortfolioModal']
                 .forEach(id => window.hideModal(id));
@@ -775,7 +894,7 @@ class VsbilInvoiceApp {
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td><input class="item" value="${this.escapeHtml(data.item || '')}" placeholder="Item Description" required></td>
-                <td><input type="number" class="qty" step="0.01" min="0.01" value="${data.qty || 1}" required></td>
+                <td><div class="invoice-qty-fields" style="display:flex;gap:4px;align-items:center;min-width:118px"><input type="number" class="qty" step="0.01" min="0.01" value="${data.qty ?? 1}" required aria-label="Quantity" style="width:58%"><input type="text" class="qty-unit" value="${this.escapeHtml(data.qty_unit || '')}" placeholder="Unit" aria-label="Quantity unit" style="width:42%;min-width:52px"></div></td>
                 <td class="meter-cell" style="${show ? '' : 'display:none'}">
                     <input type="number" class="meter" step="0.01" min="0.01" value="${data.meter || 1}" placeholder="M²">
                 </td>
@@ -982,12 +1101,31 @@ class VsbilInvoiceApp {
     }
 
     async saveInvoice(e) {
+        if (this.isAdminPreview) { e?.preventDefault?.(); this.showToast('Read-only admin preview: invoices cannot be changed.', 'warning'); return; }
         if (!e) return;
         
         e.preventDefault();
         
         if (this.isOffline) {
             this.showToast('Cannot save invoice while offline', 'error');
+            return;
+        }
+
+        // Re-check the real Auth session immediately before any private invoice write.
+        // A cached activeUser object is never accepted as proof of identity.
+        try {
+            const { data: { user: sessionUser }, error: sessionError } = await supabase.auth.getUser();
+            if (sessionError || !sessionUser ||
+                sessionUser.id !== this.currentUser?.auth_user_id ||
+                this.uid !== this.currentUser?.id) {
+                this.showToast('Your secure session has expired. Please sign in again.', 'error');
+                setTimeout(() => { window.location.href = './login.html'; }, 900);
+                return;
+            }
+        } catch (sessionCheckError) {
+            console.error('Invoice session verification failed:', sessionCheckError);
+            this.showToast('Unable to verify your secure session. Please sign in again.', 'error');
+            setTimeout(() => { window.location.href = './login.html'; }, 900);
             return;
         }
         
@@ -1075,6 +1213,7 @@ class VsbilInvoiceApp {
                 invoice_id: invoiceId,
                 item: item.item,
                 qty: item.qty,
+                qty_unit: item.qty_unit || '',
                 price: item.price,
                 meter: showMeter ? (item.meter || 1) : 1,
                 amount: item.amount
@@ -1111,7 +1250,10 @@ class VsbilInvoiceApp {
             
         } catch (error) {
             console.error('Save error:', error);
-            this.showToast('Failed to save invoice. Please try again.', 'error');
+            const message = /row-level security|unauthorized|jwt|401/i.test(error?.message || '')
+                ? 'Your secure session or invoice permissions need attention. Please sign in again.'
+                : (error?.message || 'Failed to save invoice. Please try again.');
+            this.showToast(message, 'error');
         }
     }
 
@@ -1136,6 +1278,7 @@ class VsbilInvoiceApp {
                     return {
                         item: row.querySelector('.item').value,
                         qty: qty,
+                        qty_unit: row.querySelector('.qty-unit')?.value?.trim() || '',
                         price: price,
                         meter: meter,
                         amount: amount
@@ -1277,228 +1420,127 @@ class VsbilInvoiceApp {
     }
 
     async loadStats() {
-        console.log('Loading stats for user:', this.uid);
-        
-        if (!this.uid) {
-            console.error('No user ID available for loading stats');
-            return;
-        }
+        if (!this.uid) return;
+
+        const toLocalDate = value => {
+            if (!value) return null;
+            const raw = String(value).slice(0, 10);
+            const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const date = match
+                ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+                : new Date(value);
+            if (Number.isNaN(date.getTime())) return null;
+            return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        };
+        const inRange = (date, start, endExclusive) => date && date >= start && date < endExclusive;
+        const changePercent = (current, previous) => previous > 0
+            ? Number((((current - previous) / previous) * 100).toFixed(1))
+            : (current > 0 ? null : 0);
 
         try {
-            // Load invoices
-            const { data: invoices, error } = await supabase
-                .from('invoices')
-                .select('total, date, created_at')
-                .eq('user_id', this.uid);
-
-            if (error) {
-                console.error('Error loading invoices for stats:', error);
-                throw error;
-            }
-
-            console.log('Invoices loaded for stats:', invoices?.length || 0);
+            const [{ data: invoices, error }, { data: showcaseItems, error: showcaseError }] = await Promise.all([
+                supabase.from('invoices').select('total, date, created_at').eq('user_id', this.uid),
+                supabase.from('showcase_items').select('created_at').eq('user_id', this.uid).eq('is_active', true)
+            ]);
+            if (error) throw error;
+            if (showcaseError) console.warn('Showcase trend data unavailable:', showcaseError);
 
             const now = new Date();
-            const currentMonth = now.getMonth();
-            const currentYear = now.getFullYear();
-            
-            const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-            const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+            const currentEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+            const previousStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const previousMonthDays = Math.min(today.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate());
+            const previousEnd = new Date(previousStart.getFullYear(), previousStart.getMonth(), previousMonthDays + 1);
 
-            let totalInvoices = 0;
+            const rows = invoices || [];
             let totalRevenue = 0;
-            let monthRevenue = 0;
+            let currentMonthRevenue = 0;
             let previousMonthRevenue = 0;
+            let currentMonthInvoices = 0;
             let previousMonthInvoices = 0;
 
-            // Calculate stats
-            if (invoices && invoices.length > 0) {
-                invoices.forEach(invoice => {
-                    totalInvoices++;
-                    totalRevenue += invoice.total || 0;
-
-                    const invoiceDate = new Date(invoice.date || invoice.created_at);
-                    if (invoiceDate.getMonth() === currentMonth && invoiceDate.getFullYear() === currentYear) {
-                        monthRevenue += invoice.total || 0;
-                    }
-                    
-                    if (invoiceDate.getMonth() === prevMonth && invoiceDate.getFullYear() === prevYear) {
-                        previousMonthRevenue += invoice.total || 0;
-                        previousMonthInvoices++;
-                    }
-                });
-            }
-
-            console.log('Basic stats calculated:', {
-                totalInvoices,
-                totalRevenue,
-                monthRevenue,
-                previousMonthRevenue,
-                previousMonthInvoices
+            rows.forEach(invoice => {
+                const amount = Number(invoice.total) || 0;
+                const date = toLocalDate(invoice.date || invoice.created_at);
+                totalRevenue += amount;
+                if (inRange(date, currentStart, currentEnd)) {
+                    currentMonthRevenue += amount;
+                    currentMonthInvoices++;
+                } else if (inRange(date, previousStart, previousEnd)) {
+                    previousMonthRevenue += amount;
+                    previousMonthInvoices++;
+                }
             });
 
-            // Load showcase count
-            let showcaseCount = 0;
-            try {
-                const { count, error: showcaseError } = await supabase
-                    .from('showcase_items')
-                    .select('*', { count: 'exact' })
-                    .eq('user_id', this.uid)
-                    .eq('is_active', true);
+            const activeShowcase = showcaseItems || [];
+            const currentMonthShowcase = activeShowcase.filter(item => inRange(toLocalDate(item.created_at), currentStart, currentEnd)).length;
+            const previousMonthShowcase = activeShowcase.filter(item => inRange(toLocalDate(item.created_at), previousStart, previousEnd)).length;
 
-                if (showcaseError) {
-                    console.error('Error loading showcase count:', showcaseError);
-                } else {
-                    showcaseCount = count || 0;
-                }
-            } catch (showcaseError) {
-                console.error('Exception loading showcase count:', showcaseError);
-            }
-
-            console.log('Showcase count:', showcaseCount);
-
-            // Calculate trends
-            const revenueTrend = previousMonthRevenue > 0 
-                ? ((monthRevenue - previousMonthRevenue) / previousMonthRevenue * 100)
-                : monthRevenue > 0 ? 100 : 0;
-                
-            const invoicesTrend = this.prevStats.totalInvoices > 0
-                ? ((totalInvoices - this.prevStats.totalInvoices) / this.prevStats.totalInvoices * 100)
-                : totalInvoices > 0 ? 100 : 0;
-
-            // Update stats object
             this.stats = {
-                totalInvoices,
+                totalInvoices: rows.length,
                 totalRevenue,
-                monthRevenue,
-                showcaseCount,
-                previousMonthRevenue,
+                monthRevenue: currentMonthRevenue,
+                showcaseCount: activeShowcase.length,
+                currentMonthInvoices,
                 previousMonthInvoices,
-                revenueTrend: parseFloat(revenueTrend.toFixed(1)),
-                invoicesTrend: parseFloat(invoicesTrend.toFixed(1))
+                previousMonthRevenue,
+                currentMonthShowcase,
+                previousMonthShowcase,
+                revenueTrend: changePercent(currentMonthRevenue, previousMonthRevenue),
+                invoicesTrend: changePercent(currentMonthInvoices, previousMonthInvoices),
+                showcaseTrend: changePercent(currentMonthShowcase, previousMonthShowcase)
             };
 
-            console.log('Final stats:', this.stats);
-
-            // Update UI
             this.updateStatsUI();
-            
-            // Save current stats for next comparison
-            this.saveCurrentStats();
-
         } catch (error) {
-            console.error('❌ Error loading stats:', error);
-            console.error('Error stack:', error.stack);
-            this.showToast('Failed to load statistics', 'error');
-        }
-    }
-
-    saveCurrentStats() {
-        try {
-            this.saveToLocalStorage('prevStats', {
-                totalInvoices: this.stats.totalInvoices,
-                totalRevenue: this.stats.totalRevenue,
-                monthRevenue: this.stats.monthRevenue,
-                showcaseCount: this.stats.showcaseCount
-            });
-        } catch (error) {
-            console.error('Error saving current stats:', error);
+            console.error('Failed to load dashboard statistics:', error);
+            this.showToast('Failed to load statistics. Please refresh to try again.', 'error');
         }
     }
 
     updateStatsUI() {
-        try {
-            // Update Total Invoices
-            const totalInvoicesEl = document.getElementById('totalInvoices');
-            const invoicesTrendEl = document.getElementById('invoicesTrend');
-            const invoicesDetailEl = document.getElementById('invoicesDetail');
-            
-            if (totalInvoicesEl) {
-                totalInvoicesEl.textContent = this.stats.totalInvoices.toString();
-                const parentCard = totalInvoicesEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (invoicesTrendEl) {
-                const trend = this.stats.invoicesTrend;
-                invoicesTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend)}%`;
-                invoicesTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (invoicesDetailEl) {
-                invoicesDetailEl.textContent = `Prev: ${this.prevStats.totalInvoices} invoices`;
-            }
+        const trendText = (current, previous) => {
+            if (previous === 0) return current > 0 ? 'NEW' : '0.0%';
+            const percent = ((current - previous) / previous) * 100;
+            return `${percent >= 0 ? '↑' : '↓'} ${Math.abs(percent).toFixed(1)}%`;
+        };
+        const trendClass = (current, previous) => previous === 0
+            ? (current > 0 ? 'trend-up' : 'stat-trend')
+            : (current >= previous ? 'trend-up' : 'trend-down');
+        const setTrend = (id, current, previous) => {
+            const element = document.getElementById(id);
+            if (!element) return;
+            element.textContent = trendText(current, previous);
+            element.className = `stat-trend ${trendClass(current, previous)}`;
+        };
+        const setValue = (id, value, formatter = value => String(value)) => {
+            const element = document.getElementById(id);
+            if (!element) return;
+            element.textContent = formatter(value);
+            element.closest('.stat-card')?.classList.remove('loading');
+        };
 
-            // Update Total Revenue
-            const totalRevenueEl = document.getElementById('totalRevenue');
-            const revenueTrendEl = document.getElementById('revenueTrend');
-            const revenueDetailEl = document.getElementById('revenueDetail');
-            
-            if (totalRevenueEl) {
-                totalRevenueEl.textContent = `GHS ${this.stats.totalRevenue.toFixed(2)}`;
-                const parentCard = totalRevenueEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (revenueTrendEl) {
-                const trend = this.stats.revenueTrend;
-                revenueTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend)}%`;
-                revenueTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (revenueDetailEl) {
-                revenueDetailEl.textContent = `Prev: GHS ${this.prevStats.totalRevenue.toFixed(2)}`;
-            }
+        setValue('totalInvoices', this.stats.totalInvoices);
+        setTrend('invoicesTrend', this.stats.currentMonthInvoices, this.stats.previousMonthInvoices);
+        setValue('invoicesDetail', this.stats.currentMonthInvoices,
+            current => `This month: ${current} · Previous period: ${this.stats.previousMonthInvoices}`);
 
-            // Update This Month Revenue
-            const monthRevenueEl = document.getElementById('monthRevenue');
-            const monthTrendEl = document.getElementById('monthTrend');
-            const monthDetailEl = document.getElementById('monthDetail');
-            
-            if (monthRevenueEl) {
-                monthRevenueEl.textContent = `GHS ${this.stats.monthRevenue.toFixed(2)}`;
-                const parentCard = monthRevenueEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (monthTrendEl) {
-                const trend = this.prevStats.monthRevenue > 0
-                    ? ((this.stats.monthRevenue - this.prevStats.monthRevenue) / this.prevStats.monthRevenue * 100)
-                    : this.stats.monthRevenue > 0 ? 100 : 0;
-                monthTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
-                monthTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (monthDetailEl) {
-                monthDetailEl.textContent = 'Current month revenue';
-            }
+        setValue('totalRevenue', this.stats.totalRevenue,
+            value => `GHS ${value.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        setTrend('revenueTrend', this.stats.monthRevenue, this.stats.previousMonthRevenue);
+        setValue('revenueDetail', this.stats.monthRevenue,
+            current => `Month to date: GHS ${current.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Previous: GHS ${this.stats.previousMonthRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
-            // Update Showcase Items
-            const showcaseCountEl = document.getElementById('showcaseCount');
-            const showcaseTrendEl = document.getElementById('showcaseTrend');
-            const showcaseDetailEl = document.getElementById('showcaseDetail');
-            
-            if (showcaseCountEl) {
-                showcaseCountEl.textContent = this.stats.showcaseCount.toString();
-                const parentCard = showcaseCountEl.closest('.stat-card');
-                if (parentCard) parentCard.classList.remove('loading');
-            }
-            
-            if (showcaseTrendEl) {
-                const trend = this.prevStats.showcaseCount > 0
-                    ? ((this.stats.showcaseCount - this.prevStats.showcaseCount) / this.prevStats.showcaseCount * 100)
-                    : this.stats.showcaseCount > 0 ? 100 : 0;
-                showcaseTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
-                showcaseTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
-            }
-            
-            if (showcaseDetailEl) {
-                showcaseDetailEl.textContent = 'Portfolio items';
-            }
+        setValue('monthRevenue', this.stats.monthRevenue,
+            value => `GHS ${value.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        setTrend('monthTrend', this.stats.monthRevenue, this.stats.previousMonthRevenue);
+        setValue('monthDetail', this.stats.monthRevenue, () => 'Compared with the same number of days last month');
 
-        } catch (error) {
-            console.error('Error updating stats UI:', error);
-        }
+        setValue('showcaseCount', this.stats.showcaseCount);
+        setTrend('showcaseTrend', this.stats.currentMonthShowcase, this.stats.previousMonthShowcase);
+        setValue('showcaseDetail', this.stats.currentMonthShowcase,
+            current => `Added this month: ${current} · Previous period: ${this.stats.previousMonthShowcase}`);
     }
 
     setupEventListeners() {
@@ -1518,14 +1560,14 @@ class VsbilInvoiceApp {
     setupModalEventListeners() {
         try {
             // Invoice buttons
-            this.setupButtonListener('newInvoiceBtn', () => {
-                this.resetInvoiceForm();
-                window.showModal('invoiceFormSection');
+            this.setupButtonListener('newInvoiceBtn', (event) => {
+                event?.preventDefault();
+                window.showModal('invoiceCreationChoice');
             });
             
-            this.setupButtonListener('hnewInvoiceBtn', () => {
-                this.resetInvoiceForm();
-                window.showModal('invoiceFormSection');
+            this.setupButtonListener('hnewInvoiceBtn', (event) => {
+                event?.preventDefault();
+                window.showModal('invoiceCreationChoice');
             });
 
             // Showcase buttons
@@ -2072,6 +2114,7 @@ class VsbilInvoiceApp {
                 .from('invoices')
                 .select('*')
                 .eq('user_id', this.uid)
+                .or('is_deleted.is.null,is_deleted.eq.false')
                 .order('created_at', { ascending: false });
 
             if (error) {
@@ -2095,22 +2138,30 @@ class VsbilInvoiceApp {
                         <h3>No Invoices Yet</h3>
                         <p>Create your first invoice to get started</p>
                         <button id="createFirstInvoice" class="btn-primary">Create First Invoice</button>
+                        <button id="showDeletedInvoicesEmpty" class="btn-secondary btn-small" style="margin-top:10px">Recently deleted invoices</button>
                     </div>
                 `;
 
                 const createBtn = document.getElementById('createFirstInvoice');
                 if (createBtn) {
                     createBtn.addEventListener('click', () => {
-                        this.resetInvoiceForm();
-                        window.showModal('invoiceFormSection');
+                        window.showModal('invoiceCreationChoice');
                     });
                 }
+                document.getElementById('showDeletedInvoicesEmpty')?.addEventListener('click', () => this.showDeletedInvoices());
 
                 return;
             }
 
             conversationsList.innerHTML = '';
-            
+            const trashButton = document.createElement('button');
+            trashButton.type = 'button';
+            trashButton.className = 'btn-secondary btn-small';
+            trashButton.style.cssText = 'width:calc(100% - 16px);margin:8px;justify-content:center';
+            trashButton.innerHTML = '<i class="fas fa-trash-restore"></i> Recently deleted invoices';
+            trashButton.addEventListener('click', () => this.showDeletedInvoices());
+            conversationsList.appendChild(trashButton);
+
             // Load items for each invoice
             for (const invoice of this.invoices) {
                 const { data: items } = await supabase
@@ -2148,6 +2199,93 @@ class VsbilInvoiceApp {
                     <button onclick="window.location.reload()" class="btn-secondary">Retry</button>
                 </div>
             `;
+        }
+    }
+
+    async showDeletedInvoices() {
+        const existing = document.getElementById('vsbilDeletedInvoicesOverlay');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'vsbilDeletedInvoicesOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(8,20,32,.62);display:flex;align-items:center;justify-content:center;padding:16px';
+        const panel = document.createElement('section');
+        panel.style.cssText = 'width:min(620px,100%);max-height:82vh;overflow:auto;background:#fff;color:#172b3a;border-radius:14px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.3)';
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';
+        const title = document.createElement('h3');
+        title.textContent = 'Recently deleted invoices';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn-secondary btn-small';
+        close.textContent = 'Close';
+        close.addEventListener('click', () => overlay.remove());
+        header.append(title, close);
+        const list = document.createElement('div');
+        list.textContent = 'Loading deleted invoices…';
+        panel.append(header, list);
+        overlay.appendChild(panel);
+        overlay.addEventListener('click', event => { if (event.target === overlay) overlay.remove(); });
+        document.body.appendChild(overlay);
+
+        try {
+            const { data, error } = await supabase.from('invoices')
+                .select('id,customer_name,date,total,created_at')
+                .eq('user_id', this.uid)
+                .eq('is_deleted', true)
+                .order('created_at', { ascending: false })
+                .limit(50);
+            if (error) throw error;
+            list.replaceChildren();
+            if (!data?.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'There are no deleted invoices to restore.';
+                list.appendChild(empty);
+                return;
+            }
+            data.forEach(invoice => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #e2e8f0';
+                const details = document.createElement('div');
+                const name = document.createElement('strong');
+                name.textContent = invoice.customer_name || 'Untitled invoice';
+                const meta = document.createElement('div');
+                meta.style.cssText = 'font-size:12px;color:#64748b;margin-top:4px';
+                meta.textContent = (invoice.date || invoice.created_at || '') + (invoice.total != null ? ' · Total ' + invoice.total : '');
+                details.append(name, meta);
+                const restore = document.createElement('button');
+                restore.type = 'button';
+                restore.className = 'btn-primary btn-small';
+                restore.textContent = 'Restore';
+                restore.addEventListener('click', async () => {
+                    restore.disabled = true;
+                    restore.textContent = 'Restoring…';
+                    try {
+                        const { data: restored, error: restoreError } = await supabase.from('invoices')
+                            .update({ is_deleted: false })
+                            .eq('id', invoice.id)
+                            .eq('user_id', this.uid)
+                            .eq('is_deleted', true)
+                            .select('id')
+                            .maybeSingle();
+                        if (restoreError) throw restoreError;
+                        if (!restored) throw new Error('This invoice could not be restored.');
+                        this.selectedInvoice = null;
+                        overlay.remove();
+                        await this.renderInvoices();
+                        await this.loadStats();
+                        this.showToast('Invoice restored successfully.', 'success');
+                    } catch (error) {
+                        restore.disabled = false;
+                        restore.textContent = 'Restore';
+                        this.showToast(error.message || 'Could not restore this invoice.', 'error');
+                    }
+                });
+                row.append(details, restore);
+                list.appendChild(row);
+            });
+        } catch (error) {
+            list.textContent = error.message || 'Could not load deleted invoices.';
         }
     }
 
@@ -2366,7 +2504,7 @@ class VsbilInvoiceApp {
         try {
             const showMeter = invoice.show_meter_square;
             const totalMeter = invoice.total_meter || 0;
-            const logoUrl = this.currentUser?.logo_url || 'default-logo.png';
+            const logoUrl = this.currentUser?.logo_url || 'assets/vsbil-logo.svg';
             const userFullName = this.currentUser?.full_name || this.currentUser?.username || 'Vsbil';
             
             // Calculate discount amount based on discount type
@@ -2447,7 +2585,7 @@ class VsbilInvoiceApp {
             ${(invoice.items || []).map(item => `
               <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 1rem;">${this.escapeHtml(item.item || 'Item')}</td>
-                <td style="padding: 1rem; text-align: center;">${item.qty || 0}</td>
+                <td style="padding: 1rem; text-align: center;">${item.qty || 0}${item.qty_unit ? ' ' + this.escapeHtml(item.qty_unit) : ''}</td>
                 ${showMeter ? `<td style="padding: 1rem; text-align: center;">${item.meter || 1}</td>` : ''}
                 <td style="padding: 1rem; text-align: right;">GHS ${item.price?.toFixed(2) || '0.00'}</td>
                 <td style="padding: 1rem; text-align: right; font-weight: 600;">GHS ${item.amount?.toFixed(2) || '0.00'}</td>
@@ -2681,15 +2819,19 @@ class VsbilInvoiceApp {
 
     async deleteInvoice(invoiceId) {
         try {
-            if (!confirm('Are you sure you want to delete this invoice? This action cannot be undone.')) return;
+            if (!confirm('Move this invoice to Recently deleted? You can restore it later.')) return;
 
-            // Delete items first
-            const { error: itemsError } = await supabase.from('invoice_items').delete().eq('invoice_id', invoiceId);
-            if (itemsError) throw itemsError;
-            
-            // Delete invoice
-            const { error: invoiceError } = await supabase.from('invoices').delete().eq('id', invoiceId);
+            // Soft-delete the invoice. Keep its item rows so the owner can restore
+            // it after an accidental deletion without losing the original contents.
+            const { data: deletedInvoice, error: invoiceError } = await supabase
+                .from('invoices')
+                .update({ is_deleted: true })
+                .eq('id', invoiceId)
+                .eq('user_id', this.uid)
+                .select('id')
+                .maybeSingle();
             if (invoiceError) throw invoiceError;
+            if (!deletedInvoice) throw new Error('Invoice was not deleted. Check that it belongs to your account.');
             
             // Clear selection if deleted invoice was selected
             if (this.selectedInvoice && this.selectedInvoice.id === invoiceId) {
@@ -2723,7 +2865,7 @@ class VsbilInvoiceApp {
                 this.renderInvoices()
             ]);
             
-            this.showToast('Invoice deleted successfully', 'success');
+            this.showToast('Invoice moved to Recently deleted. You can restore it later.', 'success');
             
         } catch (error) {
             console.error('Error deleting invoice:', error);
@@ -2907,26 +3049,29 @@ class VsbilInvoiceApp {
     }
 
     updateShowcaseStats() {
-        this.stats.showcaseCount = this.showcaseItems.length;
+        // Keep the full active-item count from loadStats(); the carousel intentionally loads only 10 items.
         const showcaseCountEl = document.getElementById('showcaseCount');
         if (showcaseCountEl) {
             showcaseCountEl.textContent = this.stats.showcaseCount.toString();
-            const parentCard = showcaseCountEl.closest('.stat-card');
-            if (parentCard) parentCard.classList.remove('loading');
+            showcaseCountEl.closest('.stat-card')?.classList.remove('loading');
         }
-        
+
         const showcaseTrendEl = document.getElementById('showcaseTrend');
         if (showcaseTrendEl) {
-            const trend = this.prevStats.showcaseCount > 0
-                ? ((this.stats.showcaseCount - this.prevStats.showcaseCount) / this.prevStats.showcaseCount * 100)
-                : this.stats.showcaseCount > 0 ? 100 : 0;
-            showcaseTrendEl.textContent = `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
-            showcaseTrendEl.className = `stat-trend ${trend >= 0 ? 'trend-up' : 'trend-down'}`;
+            const current = Number(this.stats.currentMonthShowcase) || 0;
+            const previous = Number(this.stats.previousMonthShowcase) || 0;
+            const trend = previous > 0
+                ? ((current - previous) / previous) * 100
+                : (current > 0 ? null : 0);
+            showcaseTrendEl.textContent = trend === null
+                ? 'NEW'
+                : `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend).toFixed(1)}%`;
+            showcaseTrendEl.className = `stat-trend ${trend === null || trend >= 0 ? 'trend-up' : 'trend-down'}`;
         }
-        
+
         const showcaseDetailEl = document.getElementById('showcaseDetail');
         if (showcaseDetailEl) {
-            showcaseDetailEl.textContent = 'Portfolio items';
+            showcaseDetailEl.textContent = `Added this month: ${this.stats.currentMonthShowcase || 0} · Previous period: ${this.stats.previousMonthShowcase || 0}`;
         }
     }
 
@@ -3852,7 +3997,7 @@ class VsbilInvoiceApp {
         try {
             document.body.innerHTML = `
                 <div class="user-not-found">
-                    <img src="default-logo.png" alt="Logo" style="max-width: 100px; margin-bottom: 1rem;">
+                    <img src="assets/vsbil-logo.svg" alt="Logo" style="max-width: 100px; margin-bottom: 1rem;">
                     <h2>User Not Found</h2>
                     <p>This user may have been deleted or does not exist.</p>
                     <button id="logoutBtn" class="btn-primary">Login to another account</button>
@@ -3936,4 +4081,5 @@ class VsbilInvoiceApp {
 document.addEventListener('DOMContentLoaded', () => {
     const app = new VsbilInvoiceApp();
     window.app = app;
+    attachInvoiceImport(app);
 });

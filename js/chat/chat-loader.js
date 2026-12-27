@@ -281,17 +281,31 @@ async function injectMessage(msg) {
   div.appendChild(actions);
   div.appendChild(reactions);
 
-  div.addEventListener('click', () => {
-    toggleExclusive('reactions', reactions);
-    reactions.classList.toggle('hidden');
+  let lastReactionAt = 0;
+  const doubleTapHeart = () => {
+    const now = Date.now();
+    if (now - lastReactionAt < 450) return;
+    lastReactionAt = now;
     actions.classList.add('hidden');
-  });
-
-  div.addEventListener('dblclick', () => {
-    toggleExclusive('actions', actions);
-    actions.classList.toggle('hidden');
+    reactions.classList.remove('hidden');
+    const heartButton = Array.from(reactions.querySelectorAll('button')).find(button => button.textContent === '❤️');
+    heartButton?.click();
     reactions.classList.add('hidden');
+  };
+  // Match modern chat behaviour: a double-tap reacts with a heart.
+  div.addEventListener('dblclick', event => {
+    if (!event.target.closest('button')) doubleTapHeart();
   });
+  let lastTouchTap = 0;
+  div.addEventListener('touchend', event => {
+    if (event.target.closest('button')) return;
+    const now = Date.now();
+    if (now - lastTouchTap < 320) {
+      event.preventDefault();
+      doubleTapHeart();
+    }
+    lastTouchTap = now;
+  }, { passive: false });
 
   chatMessages.appendChild(div);
   div.scrollIntoView({ behavior: 'smooth' });

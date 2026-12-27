@@ -59,6 +59,7 @@ export const supportConfig = {
   // Contact information
   contact: {
     phone: '+233 59 185 7827',
+    alternatePhone: '+233 26 434 1778',
     email: 'support@vsbil.com',
     urgentEmail: 'urgent@vsbil.com',
     hours: 'Mon-Fri 9AM-6PM GMT'

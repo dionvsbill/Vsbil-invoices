@@ -1,336 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Processing Login - Vsbil</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    
-    .callback-container {
-      background: white;
-      border-radius: 16px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-      padding: 40px;
-      max-width: 400px;
-      width: 100%;
-      text-align: center;
-      animation: fadeIn 0.5s ease;
-    }
-    
-    .logo {
-      width: 80px;
-      height: 80px;
-      background: linear-gradient(135deg, #0086ca, #0069a0);
-      border-radius: 20px;
-      margin: 0 auto 30px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-size: 32px;
-      font-weight: bold;
-      box-shadow: 0 8px 20px rgba(0, 134, 202, 0.3);
-    }
-    
-    .logo span {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-    
-    .spinner {
-      width: 50px;
-      height: 50px;
-      border: 3px solid #f3f3f3;
-      border-top: 3px solid #0086ca;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 30px;
-    }
-    
-    h1 {
-      color: #333;
-      margin-bottom: 15px;
-      font-size: 24px;
-    }
-    
-    p {
-      color: #666;
-      margin-bottom: 20px;
-      line-height: 1.6;
-    }
-    
-    .success-icon {
-      color: #28a745;
-      font-size: 48px;
-      margin-bottom: 20px;
-    }
-    
-    .error-icon {
-      color: #dc3545;
-      font-size: 48px;
-      margin-bottom: 20px;
-    }
-    
-    .btn {
-      display: inline-block;
-      padding: 12px 30px;
-      background: #0086ca;
-      color: white;
-      text-decoration: none;
-      border-radius: 8px;
-      font-weight: 600;
-      margin-top: 20px;
-      transition: all 0.3s ease;
-      border: none;
-      cursor: pointer;
-      font-size: 16px;
-    }
-    
-    .btn:hover {
-      background: #0069a0;
-      transform: translateY(-2px);
-      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-    }
-    
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    
-    @keyframes spin {
-      0% {
-        transform: rotate(0deg);
-      }
-      
-      100% {
-        transform: rotate(360deg);
-      }
-    }
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secure sign-in | Vsbil</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#667eea,#764ba2);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202938}
+.card{width:min(100%,440px);padding:32px;background:#fff;border-radius:18px;box-shadow:0 18px 55px #171d3833}
+.logo{font-weight:800;color:#087fbd;letter-spacing:.1em}h1{font-size:24px;margin:15px 0 8px}p{line-height:1.55;color:#596579}
+label{display:block;margin:18px 0 7px;font-weight:650;font-size:14px}input{width:100%;padding:14px;border:1px solid #cbd3df;border-radius:9px;font:inherit}
+button{width:100%;padding:14px;margin-top:20px;background:#087fbd;color:white;border:0;border-radius:9px;font-weight:700;font-size:16px}
+button:disabled{opacity:.6}.status{margin-top:16px;color:#9e2424;overflow-wrap:anywhere}
+</style>
 </head>
-
-<body>
-  <div class="callback-container">
-    <div class="logo">
-      <span>VS</span>
-    </div>
-    
-    <div id="loadingState">
-      <div class="spinner"></div>
-      <h1>Processing Login...</h1>
-      <p>Please wait while we authenticate your account.</p>
-    </div>
-    
-    <div id="successState" style="display: none;">
-      <div class="success-icon">
-        <i class="fas fa-check-circle"></i>
-      </div>
-      <h1>Login Successful!</h1>
-      <p>You are being redirected to your dashboard.</p>
-      <p id="redirectTimer">Redirecting in 3 seconds...</p>
-    </div>
-    
-    <div id="errorState" style="display: none;">
-      <div class="error-icon">
-        <i class="fas fa-exclamation-circle"></i>
-      </div>
-      <h1>Authentication Failed</h1>
-      <p id="errorMessage">There was an error with your login.</p>
-      <button id="retryBtn" class="btn">
-        <i class="fas fa-redo"></i> Try Again
-      </button>
-    </div>
-  </div>
-  
-  <script type="module">
-  import { supabase } from '../js/supabase.js';
-  
-  class AuthCallback {
-    constructor() {
-      this.init();
-    }
-    
-    async init() {
-      try {
-        // Parse the URL hash for OAuth tokens
-        const hashParams = new URLSearchParams(window.location.hash.substring(1));
-        const accessToken = hashParams.get('access_token');
-        const refreshToken = hashParams.get('refresh_token');
-        const error = hashParams.get('error');
-        
-        if (error) {
-          throw new Error(decodeURIComponent(error));
-        }
-        
-        // If we have tokens in URL, set the session manually
-        if (accessToken) {
-          const { data: { session }, error: sessionError } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken
-          });
-          
-          if (sessionError) throw sessionError;
-          
-          if (session?.user) {
-            await this.handleUserAfterAuth(session.user);
-            return;
-          }
-        }
-        
-        // Try to get existing session
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) throw sessionError;
-        
-        if (session?.user) {
-          await this.handleUserAfterAuth(session.user);
-        } else {
-          throw new Error('No session found');
-        }
-        
-      } catch (error) {
-        console.error('Auth callback error:', error);
-        this.showError(error.message);
-      }
-    }
-    
-    async handleUserAfterAuth(authUser) {
-      try {
-        // Check if user exists in database
-        const { data: existingUser, error: findError } = await supabase
-          .from('users')
-          .select('*')
-          .eq('email', authUser.email)
-          .maybeSingle();
-        
-        let dbUser = existingUser;
-        
-        if (!dbUser) {
-          // Create new user profile
-          const newUser = {
-            auth_user_id: authUser.id,
-            email: authUser.email.toLowerCase(),
-            full_name: authUser.user_metadata?.full_name ||
-              authUser.user_metadata?.name ||
-              authUser.email?.split('@')[0] || 'User',
-            username: this.generateUsername(authUser),
-            logo_url: authUser.user_metadata?.avatar_url ||
-              authUser.user_metadata?.picture ||
-              `https://ui-avatars.com/api/?name=${encodeURIComponent(authUser.email?.split('@')[0] || 'User')}&background=0086ca&color=fff`,
-            is_verified: true,
-            is_legacy: false,
-            signup_method: authUser.app_metadata?.provider || 'oauth',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          };
-          
-          const { data: createdUser, error: createError } = await supabase
-            .from('users')
-            .insert([newUser])
-            .select()
-            .single();
-          
-          if (createError && !createError.message.includes('duplicate')) {
-            console.error('Profile creation error:', createError);
-            // Still continue - auth succeeded
-            dbUser = { ...newUser, id: `temp_${Date.now()}` };
-          } else {
-            dbUser = createdUser || newUser;
-          }
-        } else if (!dbUser.auth_user_id) {
-          // Link existing user to auth
-          await supabase
-            .from('users')
-            .update({ auth_user_id: authUser.id, updated_at: new Date().toISOString() })
-            .eq('id', dbUser.id);
-        }
-        
-        // Store user data
-        const userData = {
-          ...dbUser,
-          auth_user_id: authUser.id,
-          email: authUser.email
-        };
-        
-        localStorage.setItem('vsbil-auth-user', JSON.stringify(userData));
-        localStorage.setItem('activeUser', JSON.stringify(userData));
-        
-        this.showSuccess();
-        
-      } catch (error) {
-        console.error('User handling error:', error);
-        this.showSuccess(); // Still show success if auth worked
-      }
-    }
-    
-    generateUsername(authUser) {
-      const base = (authUser.user_metadata?.name ||
-          authUser.email?.split('@')[0] ||
-          'user')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
-        .substring(0, 15);
-      
-      const random = Math.floor(100 + Math.random() * 900);
-      return base ? `${base}${random}` : `user_${random}`;
-    }
-    
-    showSuccess() {
-      document.getElementById('loadingState').style.display = 'none';
-      document.getElementById('successState').style.display = 'block';
-      
-      let seconds = 3;
-      const timerElement = document.getElementById('redirectTimer');
-      
-      const countdown = setInterval(() => {
-        seconds--;
-        timerElement.textContent = `Redirecting in ${seconds} second${seconds !== 1 ? 's' : ''}...`;
-        
-        if (seconds <= 0) {
-          clearInterval(countdown);
-          window.location.href = '../user.html';
-        }
-      }, 1000);
-    }
-    
-    showError(message) {
-      document.getElementById('loadingState').style.display = 'none';
-      document.getElementById('errorState').style.display = 'block';
-      document.getElementById('errorMessage').textContent = message;
-      
-      document.getElementById('retryBtn').addEventListener('click', () => {
-        window.location.href = '../login.html';
-      });
-    }
+<body><main class="card">
+<div class="logo">VSBIL</div><h1 id="heading">Securing your sign-in…</h1>
+<p id="message">Please keep this page open while we verify your account.</p>
+<form id="passwordForm" hidden>
+<label for="newPassword">Create your new password</label>
+<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+<label for="confirmPassword">Confirm new password</label>
+<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+<button id="saveButton" type="submit">Set password and finish upgrade</button>
+</form>
+<div id="status" class="status" role="alert"></div>
+</main>
+<script type="module">
+import {supabase} from '../js/supabase.js';
+const heading=document.getElementById('heading'),message=document.getElementById('message'),status=document.getElementById('status'),form=document.getElementById('passwordForm'),save=document.getElementById('saveButton');
+const inviteHash=new URLSearchParams(location.hash.replace(/^#/,'')).get('type');
+let isInvite=new URLSearchParams(location.search).get('flow')==='legacy-invite'||inviteHash==='invite';
+let profile=null;
+function fail(text){heading.textContent='Sign-in could not be completed';message.textContent='Your existing invoices have not been changed.';status.textContent=text;}
+function safeName(user){return (user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'user').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,15)||'user';}
+async function init(){
+ try{
+  const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+  const access=hash.get('access_token'),refresh=hash.get('refresh_token');
+  if(hash.get('error_description'))throw new Error(hash.get('error_description'));
+  let sessionResult=await supabase.auth.getSession();
+  if(!sessionResult.data.session&&access&&refresh){
+   const result=await supabase.auth.setSession({access_token:access,refresh_token:refresh});
+   if(result.error)throw result.error;
+   sessionResult={data:{session:result.data.session}};
   }
-  
-  // Initialize when page loads
-  document.addEventListener('DOMContentLoaded', () => {
-    new AuthCallback();
-  });
-</script>
-  
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
-</body>
-</html>
+  const authUser=sessionResult.data.session?.user;
+  if(!authUser)throw new Error('This verification link is invalid or has expired. Request a new invitation from the account upgrade page.');
+  // The migration marker is only used to select the post-invite password screen, never for authorization.
+  if(authUser.user_metadata?.migration==='legacy-account')isInvite=true;
+  let {data:user,error}=await supabase.from('users').select('*').eq('auth_user_id',authUser.id).maybeSingle();
+  if(error)throw error;
+  if(!user&&!isInvite){
+   const email=authUser.email?.toLowerCase();
+   const username=safeName(authUser)+'_'+Math.floor(1000+Math.random()*9000);
+   const created=await supabase.from('users').insert([{
+    auth_user_id:authUser.id,email,full_name:authUser.user_metadata?.full_name||authUser.user_metadata?.name||email?.split('@')[0]||'User',
+    username,is_verified:!!authUser.email_confirmed_at,is_legacy:false,is_banned:false,is_deleted:false,
+    must_change_password:false,failed_login_attempts:0,signup_method:authUser.app_metadata?.provider||'oauth'
+   }]).select().single();
+   if(created.error)throw created.error;
+   user=created.data;
+  }
+  if(!user)throw new Error('This login is not linked to a Vsbil profile. Do not create another account; use the legacy account upgrade page.');
+  if(user.is_banned||user.is_deleted||user.status==='banned')throw new Error('This account is restricted. Please contact Vsbil support.');
+  if(user.must_change_password)isInvite=true;
+  if(isInvite){
+   // Remove the historical password value as soon as the verified owner obtains a session.
+   const cleaned=await supabase.from('users').update({password_hash:null,updated_at:new Date().toISOString()}).eq('id',user.id).select().single();
+   if(cleaned.error)throw cleaned.error;
+   user=cleaned.data;
+  }
+  profile=user;
+  localStorage.setItem('activeUser',JSON.stringify(user));
+  localStorage.setItem('vsbil-auth-user',JSON.stringify(user));
+  history.replaceState({},document.title,location.pathname+location.search);
+  if(isInvite){
+   heading.textContent='Choose a new password';
+   message.textContent='Your email has been verified. Set a new password to finish linking your original Vsbil profile and invoices.';
+   form.hidden=false;
+  }else{
+   heading.textContent='Sign-in successful';
+   message.textContent='Your account is ready. Redirecting to your dashboard…';
+   setTimeout(()=>location.replace('../user.html?uid='+encodeURIComponent(user.id)),900);
+  }
+ }catch(error){console.error('Vsbil auth callback:',error);fail(error.message||'Authentication failed. Please try again.');}
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();status.textContent='';
+ const p=document.getElementById('newPassword').value,c=document.getElementById('confirmPassword').value;
+ if(p.length<8){status.textContent='Use at least 8 characters.';return;}
+ if(p!==c){status.textContent='The passwords do not match.';return;}
+ save.disabled=true;save.textContent='Saving securely…';
+ try{
+  const {error:passwordError}=await supabase.auth.updateUser({password:p});
+  if(passwordError)throw passwordError;
+  const {data:updated,error:updateError}=await supabase.from('users').update({
+   password_hash:null,must_change_password:false,is_legacy:false,is_verified:true,failed_login_attempts:0,updated_at:new Date().toISOString()
+  }).eq('id',profile.id).select().single();
+  if(updateError)throw updateError;
+  localStorage.setItem('activeUser',JSON.stringify(updated));
+  localStorage.setItem('vsbil-auth-user',JSON.stringify(updated));
+  heading.textContent='Account upgrade complete';
+  message.textContent='Your original Vsbil profile and invoices are now connected to secure sign-in. Redirecting…';
+  form.hidden=true;
+  setTimeout(()=>location.replace('../user.html?uid='+encodeURIComponent(updated.id)),900);
+ }catch(error){status.textContent=error.message||'Could not finish the upgrade. Please try again.';}
+ finally{save.disabled=false;save.textContent='Set password and finish upgrade';}
+});
+init();
+</script></body></html>

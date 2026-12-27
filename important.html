@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Important Information - Vsbil</title>
+  <link rel="icon" href="assets/vsbil-logo.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:#f3f7fb;color:#1f2937;line-height:1.6}
+    header{background:linear-gradient(135deg,#0086ca,#0069a0);color:#fff;padding:28px 18px}
+    .wrap{max-width:900px;margin:auto;padding:0 18px}header a{color:#fff;text-decoration:none;font-weight:600}
+    h1{margin:22px 0 5px;font-size:30px}header p{margin:0;opacity:.9}
+    main{padding:28px 0 55px}.intro,.item{background:#fff;border:1px solid #e1e9f0;border-radius:14px;padding:20px;margin-bottom:14px;box-shadow:0 5px 18px #0f34500b}
+    .item{display:flex;gap:15px;align-items:flex-start}.icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#e8f5fc;color:#007bb8;display:grid;place-items:center}
+    h2{font-size:18px;margin:0 0 6px}p{margin:0 0 8px;color:#586779}.item a,.intro a{color:#007bb8;font-weight:600;text-decoration:none}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.actions a{background:#0086ca;color:#fff;padding:10px 14px;border-radius:9px;text-decoration:none;font-weight:600}
+    footer{text-align:center;color:#718096;padding:22px}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><a href="./user.html"><i class="fas fa-arrow-left"></i> Back to Vsbil</a><h1>Important Information</h1><p>Key reminders to help keep your Vsbil account and business records safe.</p></div></header>
+  <main class="wrap">
+    <section class="intro"><h2>Keep your account secure</h2><p>Use a strong, unique password. Never share your password, verification codes, or API keys with anyone, including people claiming to be Vsbil support.</p></section>
+    <section class="item"><div class="icon"><i class="fas fa-file-invoice"></i></div><div><h2>Review invoices before sending</h2><p>Check customer details, quantities, units, measurements, discounts, taxes (where applicable), and final totals before sharing an invoice. AI checks are an additional review, not a replacement for your own approval.</p></div></section>
+    <section class="item"><div class="icon"><i class="fas fa-cloud-arrow-down"></i></div><div><h2>Keep copies of important records</h2><p>Download and safely store copies of invoices and business documents you may need later. Do not rely on a single device or browser for your only copy.</p></div></section>
+    <section class="item"><div class="icon"><i class="fas fa-comments"></i></div><div><h2>Support conversations are saved</h2><p>Use the live chat to contact Vsbil. Your signed-in conversations are saved to your account so you can return to previous messages. Request a human teammate whenever the AI cannot resolve your issue.</p><a href="./support.html">Open Support &amp; AI Chat</a></div></section>
+    <section class="item"><div class="icon"><i class="fas fa-user-shield"></i></div><div><h2>Understand privacy and sharing</h2><p>Only share invoices or portfolio information with people you intend to receive it. Review the <a href="./privacy.html">Privacy Policy</a> and <a href="./terms.html">Terms of Service</a> for more information.</p></div></section>
+    <section class="intro"><h2>Need help now?</h2><p>Contact the Vsbil team through support or the contact page.</p><div class="actions"><a href="./support.html">Start a support chat</a><a href="./contact.html">Contact Vsbil</a><a href="./help.html">Visit Help Center</a></div></section>
+  </main>
+  <footer>© <span id="year"></span> Vsbil</footer>
+  <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body>
+</html>

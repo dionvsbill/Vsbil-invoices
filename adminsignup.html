@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Signup — Vsbil</title>
-    <link rel="icon" type="image/x-icon" href="default-logo.png" id="dynamicFavicon" />
+    <link rel="icon" type="image/x-icon" href="assets/vsbil-logo.svg" id="dynamicFavicon" />
     
     <style>
         * {
@@ -219,11 +219,12 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="css/admin-auth-modern.css" />
 </head>
 
 <body>
     <div class="auth-box">
-        <img id="authLogo" src="default-logo.png" alt="Logo" class="auth-logo" onerror="this.src='default-logo.png'" />
+        <img id="authLogo" src="assets/vsbil-logo.svg" alt="Logo" class="auth-logo" onerror="this.src='assets/vsbil-logo.svg'" />
         <h2 id="authTitle">Create Admin Account</h2>
         
         <div class="form-group">
@@ -297,7 +298,7 @@
                 
                 const config = Object.fromEntries(data?.map(i => [i.key, i.value]) || []);
                 
-                if (logo) logo.src = config.admin_logo || 'default-logo.png';
+                if (logo) logo.src = config.admin_logo || 'assets/vsbil-logo.svg';
                 if (title) title.textContent = `Create ${config.admin_name || 'Vsbil'} Admin Account`;
                 if (footer) footer.textContent = config.admin_name || 'Vsbil';
                 
@@ -305,7 +306,7 @@
                 const favicon = document.querySelector("#dynamicFavicon") || document.createElement('link');
                 favicon.rel = 'icon';
                 favicon.id = 'dynamicFavicon';
-                favicon.href = config.admin_logo || 'default-logo.png';
+                favicon.href = config.admin_logo || 'assets/vsbil-logo.svg';
                 document.head.appendChild(favicon);
                 
             } catch (error) {

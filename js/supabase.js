@@ -3,7 +3,7 @@
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
 
-const SUPABASE_URL = 'https://tkfuzbbomhzbkkxktwjx.supabase.co';
+const SUPABASE_URL = 'https://vsbil-backend.onrender.com';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrZnV6YmJvbWh6YmtreGt0d2p4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4MzUwOTIsImV4cCI6MjA2NzQxMTA5Mn0._bqz5P59FtF3-7FA4hnGX3HZNBK_kL7G-kZkfraP7Xs';
 
 //console.log('🚀 Initializing Supabase client with URL:', SUPABASE_URL);
@@ -19,7 +19,6 @@ function cleanupCorruptedAuthTokens() {
     'sb-refresh-token',
     'supabase.auth.token',
     'vsbil-supabase-auth',
-    'vsbil-auth-storage',
     'vsbil-auth-user'
   ];
 

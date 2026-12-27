@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import './admin-preview.js';
 import { logAction, showToast } from './logs.js';
 import { loadCounters } from './admin.js';
 
@@ -16,12 +17,13 @@ export async function loadUsers() {
 
         const { data, error } = await supabase
             .from('users')
-            .select('*')
+            .select('id, username, full_name, email, phone, logo_url, terms, is_verified, is_banned, is_deleted, furniture, created_at, updated_at, share_approved, status')
             .order('created_at', { ascending: false });
 
         if (error) {
             console.error('Error loading users:', error);
-            showToast('Failed to load users', 'error');
+            if (userTable) userTable.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:#b42318;">Could not load users: ' + escapeHtml(error.message || 'Database request failed') + '</td></tr>';
+            showToast('Failed to load users: ' + (error.message || 'Database request failed'), 'error');
             return;
         }
 
@@ -34,7 +36,9 @@ export async function loadUsers() {
 
     } catch (error) {
         console.error('Error in loadUsers:', error);
-        showToast('Failed to load users', 'error');
+        const userTable = document.getElementById('userTable');
+        if (userTable) userTable.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:#b42318;">Could not load users: ' + escapeHtml(error.message || 'Unexpected error') + '</td></tr>';
+        showToast('Failed to load users: ' + (error.message || 'Unexpected error'), 'error');
     }
 }
 
@@ -161,7 +165,8 @@ function renderUsers(users) {
             '';
         
         const logo = user.logo_url?.trim() || 'default-logo.png';
-        const terms = user.terms_url ? `<a href="${user.terms_url}" target="_blank" class="terms-link">📄 View Terms</a>` : '—';
+        const termsUrl = user.terms || user.terms_url;
+        const terms = termsUrl ? `<a href="${escapeHtml(termsUrl)}" target="_blank" rel="noopener noreferrer" class="terms-link">📄 View Terms</a>` : '—';
         
         let status = '';
         if (user.is_deleted) {
@@ -193,6 +198,7 @@ function renderUsers(users) {
                         ? `<button class="btn-icon restore" onclick="restoreUser('${user.id}')" title="Restore User">♻️</button>
                            <button class="btn-icon delete-permanent" onclick="permanentlyDeleteUser('${user.id}')" title="Delete Permanently">🗑️</button>`
                         : `<button class="btn-icon copy" onclick="copyUserLink('${user.id}')" title="Copy Profile Link">📎</button>
+                           <button class="btn-icon preview-user" onclick="window.openAdminUserPreview?.('${user.id}')" title="View as user (read-only)">👤</button>
                            <button class="btn-icon upload" onclick="prepareUpload('${user.id}', 'logo')" title="Upload Logo">🖼️</button>
                            <button class="btn-icon upload" onclick="prepareUpload('${user.id}', 'terms')" title="Upload Terms">📄</button>
                            <button class="btn-icon edit" onclick="openEditModal('${user.id}', '${user.username}', \`${escapeHtml(user.full_name || '')}\`, '${user.phone || ''}')" title="Edit User">✏️</button>

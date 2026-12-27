@@ -1,0 +1,26 @@
+name: Render backend checks
+on:
+  push:
+    branches: [feat/render-backend-gateway]
+  pull_request:
+    branches: [main]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Syntax check
+        run: npm run check
+      - name: Test gateway
+        run: npm test
+      - name: Validate Render configuration
+        run: |
+          test -f render.yaml
+          test -f server.js
+          node -e "const p=require('./package.json'); if(p.engines.node !== '>=22') process.exit(1)"
