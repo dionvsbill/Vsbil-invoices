@@ -589,9 +589,28 @@ Deno.serve(async (req: Request) => {
         return response({ success: true, user_message: userMessage, assistant_message: null, human_queue: true });
       }
 
+      // Carry the user's earlier invoice details forward when they say "go ahead",
+      // "make it", or "create it now" in the same support conversation.
+      const { data: recentUserTurns, error: contextError } = await db
+        .from("vsbil_support_messages")
+        .select("body")
+        .eq("conversation_id", conversationId)
+        .eq("sender_type", "user")
+        .order("created_at", { ascending: false })
+        .limit(8);
+      if (contextError) throw contextError;
+      const invoiceContext = (recentUserTurns ?? [])
+        .map((row) => normalizeText(row.body, 1200))
+        .filter(Boolean)
+        .reverse();
+      const hasInvoiceContext = /\\b(invoice|bill|customer|quantity|unit price|workmanship|discount)\\b/i.test(invoiceContext.join(" "));
+      const createFromContext = hasInvoiceContext &&
+        /\\b(create it|make it|prepare it|generate it|do it|go ahead|proceed|yes,?\\s*please)\\b/i.test(message);
+
       // Invoice creation is an app action, not a support answer. Route it to the
       // existing invoice composer so invoice-assistant owns extraction and its quota.
-      if (isInvoiceCreationRequest(message)) {
+      if (isInvoiceCreationRequest(message) || createFromContext) {
+        const instructions = invoiceContext.join("\\n").slice(-4000) || message;
         const assistantMessage = await insertMessage(
           conversationId,
           "ai",
@@ -602,7 +621,7 @@ Deno.serve(async (req: Request) => {
           success: true,
           user_message: userMessage,
           assistant_message: assistantMessage,
-          action: { type: "create_invoice", instructions: message },
+          action: { type: "create_invoice", instructions },
           handoff: false,
           invoice_handoff: true,
         });
