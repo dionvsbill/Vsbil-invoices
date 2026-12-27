@@ -1482,6 +1482,48 @@
             background: var(--error-color);
         }
     </style>
+
+<style id="vsbil-ai-chat-styles">
+#invoiceImportProgress{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,18,30,.58);backdrop-filter:blur(5px)}
+#invoiceImportProgress.open{display:flex;animation:vsbilFadeIn .18s ease-out}
+#invoiceImportProgress .progress-card{width:min(420px,100%);padding:28px 24px;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172033);box-shadow:0 24px 80px rgba(0,0,0,.28);text-align:center}
+#invoiceImportProgress .progress-spinner{width:54px;height:54px;margin:0 auto 18px;border:4px solid rgba(0,134,202,.16);border-top-color:var(--primary-color,#0086ca);border-radius:50%;animation:vsbilSpin .8s linear infinite}
+#invoiceImportProgress[data-state="success"] .progress-spinner{display:none}
+#invoiceImportProgress[data-state="error"] .progress-spinner{display:none}
+#invoiceImportProgress .progress-state-icon{display:none;font-size:42px;margin-bottom:10px}
+#invoiceImportProgress[data-state="success"] .progress-state-icon.success,#invoiceImportProgress[data-state="error"] .progress-state-icon.error{display:block}
+#invoiceImportProgress .progress-message{font-size:14px;line-height:1.55;color:var(--text-light,#64748b);margin:8px 0 0}
+#invoiceImportProgress .progress-actions{display:flex;justify-content:center;gap:10px;margin-top:18px}
+@keyframes vsbilSpin{to{transform:rotate(360deg)}}@keyframes vsbilFadeIn{from{opacity:0}to{opacity:1}}
+#aiInvoiceChatModal{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,18,30,.58);backdrop-filter:blur(5px)}
+#aiInvoiceChatModal.show{display:flex;animation:vsbilFadeIn .18s ease-out}
+#aiInvoiceChatModal .ai-chat-shell{width:min(980px,100%);height:min( min(760px, calc(100dvh - 32px)), 760px);display:grid;grid-template-columns:260px minmax(0,1fr);overflow:hidden;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172033);box-shadow:0 24px 80px rgba(0,0,0,.3)}
+#aiInvoiceChatModal .ai-chat-sidebar{display:flex;flex-direction:column;min-width:0;background:var(--sidebar-bg,#f5f7fb);border-right:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal .ai-chat-sidebar-head{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal .ai-chat-list{overflow:auto;padding:10px;flex:1}
+#aiInvoiceChatModal .ai-chat-thread{display:flex;gap:5px;align-items:center;margin-bottom:6px}
+#aiInvoiceChatModal .ai-chat-thread-open{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px;border:0;border-radius:9px;background:transparent;color:inherit}
+#aiInvoiceChatModal .ai-chat-thread.active .ai-chat-thread-open,#aiInvoiceChatModal .ai-chat-thread-open:hover{background:rgba(0,134,202,.12)}
+#aiInvoiceChatModal .ai-chat-thread-delete{border:0;background:transparent;color:var(--text-light);font-size:20px;padding:6px 9px;border-radius:8px}
+#aiInvoiceChatModal .ai-chat-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#aiInvoiceChatModal .ai-chat-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal .ai-chat-messages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+#aiInvoiceChatModal .ai-chat-welcome{margin:auto;max-width:480px;text-align:center;color:var(--text-light)}
+#aiInvoiceChatModal .ai-chat-welcome strong{font-size:20px;color:var(--text-color)}
+#aiInvoiceChatModal .ai-chat-message{max-width:min(82%,640px);padding:12px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+#aiInvoiceChatModal .ai-chat-message.user{align-self:flex-end;background:var(--primary-color,#0086ca);color:#fff;border-bottom-right-radius:4px}
+#aiInvoiceChatModal .ai-chat-message.assistant{align-self:flex-start;background:var(--surface-color,#f1f5f9);color:var(--text-color);border-bottom-left-radius:4px}
+#aiInvoiceChatModal .ai-chat-message-actions{display:flex;justify-content:flex-end;margin-top:7px}
+#aiInvoiceChatModal .ai-chat-message-actions button{border:0;background:transparent;color:inherit;font-size:12px;opacity:.8}
+#aiInvoiceChatModal .ai-chat-composer{padding:12px 16px;border-top:1px solid var(--border-color,#e5e7eb)}
+#aiInvoiceChatModal #aiChatInput{width:100%;min-height:74px;max-height:150px;resize:vertical;padding:12px;border:1px solid var(--border-color,#cbd5e1);border-radius:12px;background:var(--input-bg,transparent);color:inherit;font:inherit}
+#aiInvoiceChatModal .ai-chat-composer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+#aiInvoiceChatModal #aiChatStatus{font-size:12px;color:var(--text-light);padding:5px 16px;min-height:28px}
+#aiInvoiceChatModal #aiChatStatus[data-kind="error"]{color:#dc2626}
+#aiInvoiceChatModal #aiChatStatus[data-kind="success"]{color:#059669}
+.ai-chat-empty{padding:12px;color:var(--text-light);font-size:13px}
+@media(max-width:650px){#aiInvoiceChatModal{padding:0}#aiInvoiceChatModal .ai-chat-shell{width:100%;height:100dvh;max-height:100dvh;border-radius:0;grid-template-columns:112px minmax(0,1fr)}#aiInvoiceChatModal .ai-chat-sidebar-head{padding:10px;flex-direction:column;align-items:stretch}#aiInvoiceChatModal .ai-chat-sidebar-head strong{font-size:12px}#aiInvoiceChatModal .ai-chat-thread-open{font-size:11px;padding:8px}#aiInvoiceChatModal .ai-chat-thread-delete{font-size:16px;padding:4px}#aiInvoiceChatModal .ai-chat-header{padding:12px}#aiInvoiceChatModal .ai-chat-messages{padding:12px}#aiInvoiceChatModal .ai-chat-message{max-width:94%}#aiInvoiceChatModal .ai-chat-composer{padding:10px}}
+</style>
 </head>
 
 <body>
@@ -1896,6 +1938,25 @@
                 <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Images: up to 15 MB. PDF and photo import inspect the item table only (description, quantity, unit and unit price); customer details, invoice headers, totals and footers are ignored. OCR runs in your browser. Review extracted rows before saving.</p>
             </div>
         </div>
+    </section>
+
+
+    <section id="aiInvoiceChatModal" class="hidden" aria-label="AI invoice conversation">
+      <div class="ai-chat-shell" role="dialog" aria-modal="true" aria-labelledby="aiChatTitle">
+        <aside class="ai-chat-sidebar">
+          <div class="ai-chat-sidebar-head"><strong>Invoice chats</strong><button type="button" id="aiChatNew" class="btn-primary">+ New chat</button></div>
+          <div id="aiChatList" class="ai-chat-list"></div>
+        </aside>
+        <div class="ai-chat-main">
+          <header class="ai-chat-header"><strong id="aiChatTitle">New invoice chat</strong><div style="display:flex;gap:8px;align-items:center"><button type="button" id="aiChatUseInvoice" class="btn-primary" hidden>Use this invoice</button><button type="button" id="aiChatClose" class="btn-icon" aria-label="Close chat">×</button></div></header>
+          <div id="aiChatMessages" class="ai-chat-messages" aria-live="polite"></div>
+          <div id="aiChatStatus" role="status" aria-live="polite"></div>
+          <div class="ai-chat-composer"><textarea id="aiChatInput" maxlength="4000" placeholder="Describe the invoice, add items, correct details…"></textarea><div class="ai-chat-composer-actions"><small>Enter to send · Shift + Enter for a new line</small><button type="button" id="aiChatSend" class="btn-primary">Send</button></div></div>
+        </div>
+      </div>
+    </section>
+    <section id="invoiceImportProgress" data-state="working" role="dialog" aria-modal="true" aria-labelledby="invoiceImportProgressTitle">
+      <div class="progress-card"><div class="progress-spinner"></div><div class="progress-state-icon success">✓</div><div class="progress-state-icon error">!</div><h3 id="invoiceImportProgressTitle">Reading your file</h3><p class="progress-message" id="invoiceImportProgressMessage">Please keep this window open while Vsbil reads the invoice table.</p><div class="progress-actions" id="invoiceImportProgressActions" hidden><button type="button" class="btn-secondary" id="invoiceImportProgressClose">Close</button></div></div>
     </section>
 
     <!-- Invoice Form Modal -->
@@ -2854,6 +2915,7 @@
       }
     </script>
     <script type="module" src="./js/home-support-widget.js"></script>
+    <script type="module" src="./js/ai-invoice-chat.js"></script>
     <script src="./js/cookie-consent.js" defer></script>
 </body>
 
