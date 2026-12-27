@@ -804,6 +804,68 @@
             }
         }
     </style>
+
+<style id="vsbil-cabinet-workspace-theme">
+:root{--cw-ink:#172b3d;--cw-muted:#64748b;--cw-line:#dce4eb;--cw-bg:#f3f6f9;--cw-brand:#087caf;--cw-panel:#fff}
+body{padding:18px;background:var(--cw-bg);color:var(--cw-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.container{max-width:1840px}
+header{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:18px 24px;border:1px solid var(--cw-line);border-radius:16px;margin-bottom:14px}
+header .logo{justify-content:flex-start;margin:0}
+header h1{font-size:clamp(1.25rem,2.4vw,2rem);color:var(--cw-ink)}
+header .tagline{font-size:.9rem}
+.cw-workspace-nav{display:flex;align-items:center;gap:8px;padding:8px;background:#e9eff4;border:1px solid var(--cw-line);border-radius:13px;margin:0 0 14px;overflow-x:auto}
+.cw-tab{border:0;background:transparent;color:#536578;padding:11px 17px;border-radius:9px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.cw-tab.active{background:#fff;color:var(--cw-brand);box-shadow:0 2px 9px #1d354514}
+.app-container{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:14px;align-items:start}
+.card{padding:18px;border:1px solid var(--cw-line);border-radius:15px;box-shadow:0 5px 20px rgba(24,45,65,.045);background:var(--cw-panel)}
+.card-title{font-size:1.05rem;margin-bottom:14px;color:var(--cw-ink);border-bottom:1px solid var(--cw-line)}
+.config-section{background:#f8fafc;border:1px solid #e7edf2;padding:14px;border-radius:11px;margin-bottom:10px}
+.config-section h3{font-size:.91rem;margin:0;color:#263d50;cursor:pointer;user-select:none}
+.config-section h3:after{content:"⌄";margin-left:auto;color:#718096;font-size:17px}
+.config-section.cw-collapsed h3:after{content:"›"}
+.config-section.cw-collapsed>:not(h3){display:none!important}
+.config-group label{font-size:12px;color:#41566a;margin-bottom:5px}
+.config-group input,.config-group select{padding:9px 10px;border:1px solid #d6e0e8;border-radius:8px;font-size:13px}
+.config-grid{gap:10px}
+.toggle-btn,.unit-btn{font-size:12px;padding:9px 10px;border-radius:8px}
+.controls{gap:8px;margin-top:14px}
+.btn{padding:10px 13px;border-radius:9px;font-size:12px}
+.parts-list{max-height:680px}
+.part-item{padding:11px;border:1px solid var(--cw-line);border-radius:9px}
+.visualization-panel{gap:14px;min-width:0}
+#wardrobe-canvas-container{height:min(64vh,650px);min-height:390px;background:radial-gradient(circle at 50% 35%,#fff,#eef3f7);border:1px solid var(--cw-line);border-radius:13px}
+#wardrobe-canvas{display:block}
+.wardrobe-controls{gap:10px;flex-wrap:wrap}
+.wardrobe-info{gap:12px;flex-wrap:wrap;font-size:11px}
+.view-btn{border-radius:9px;width:36px;height:36px}
+.sheets-container{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px}
+.sheet-canvas-container{background:#f8fafc;border:1px solid var(--cw-line);border-radius:12px;padding:12px}
+.sheet-canvas{height:auto;aspect-ratio:1.53}
+.sheet-stat{font-size:12px}
+.summary{margin-top:14px}
+.summary-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.summary-item{padding:14px;border:1px solid #e8edf2;border-radius:11px;background:#f8fafc}
+.summary-value{font-size:1.7rem}
+.cut-item{border:1px solid #e5ebf0;border-radius:9px;padding:10px;margin:8px 0}
+.footer{font-size:11px;color:var(--cw-muted)}
+.notification{z-index:100000}
+.container.cw-mode-design .parts-panel,.container.cw-mode-design .sheet-visualization{display:none}
+.container.cw-mode-design .app-container{grid-template-columns:minmax(280px,340px) minmax(0,1fr)}
+.container.cw-mode-design .wardrobe-config{display:block}
+.container.cw-mode-design .wardrobe-visualization{display:flex}
+.container.cw-mode-cutting .wardrobe-config,.container.cw-mode-cutting .wardrobe-visualization{display:none}
+.container.cw-mode-cutting .app-container{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}
+.container.cw-mode-cutting .parts-panel,.container.cw-mode-cutting .sheet-visualization{display:flex}
+.container.cw-mode-production .app-container{display:none}
+.container.cw-mode-production .summary{display:block}
+.container.cw-mode-production #cabinet-ai-panel{display:block}
+.container.cw-mode-design .summary,.container.cw-mode-design #cabinet-ai-panel,.container.cw-mode-cutting .summary,.container.cw-mode-cutting #cabinet-ai-panel{display:none}
+.container.cw-mode-production .summary{margin-top:0}
+.cw-production-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.cw-production-actions .cp-actions{margin:0}
+@media(max-width:1050px){.app-container,.container.cw-mode-design .app-container,.container.cw-mode-cutting .app-container{grid-template-columns:minmax(250px,320px) minmax(0,1fr)}}
+@media(max-width:760px){body{padding:9px}header{padding:14px;gap:8px}header h1{font-size:1.2rem}.app-container,.container.cw-mode-design .app-container,.container.cw-mode-cutting .app-container{grid-template-columns:minmax(0,1fr)}.container.cw-mode-design .wardrobe-visualization{order:-1}#wardrobe-canvas-container{height:390px;min-height:330px}.card{padding:13px}.cw-workspace-nav{margin-bottom:10px}.cw-tab{padding:10px 13px}.config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sheets-container{grid-template-columns:1fr}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
     <div class="container">
@@ -3245,5 +3307,6 @@
     <script type="module" src="./js/cabinet-supabase-bridge.js"></script>
     <script src="./js/cabinet-cut-optimizer.js"></script>
     <script src="./js/cabinet-production-workflow.js"></script>
+    <script src="./js/cabinet-workspace-ui.js"></script>
 </body>
 </html>
