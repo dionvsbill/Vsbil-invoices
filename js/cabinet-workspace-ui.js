@@ -15,6 +15,43 @@ document.addEventListener("DOMContentLoaded",()=>{
  };
  tabs.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.className="cw-tab";b.dataset.mode=mode;b.textContent=label;b.addEventListener("click",()=>activate(mode));nav.appendChild(b);});
  app.before(nav);
+ const configCard=document.querySelector(".wardrobe-config");
+ if(configCard&&!document.getElementById("cw-ai-design")){
+  const panel=document.createElement("section");panel.id="cw-ai-design";panel.className="cw-ai-design";
+  panel.innerHTML='<div class="cw-ai-design-heading"><span class="cw-ai-mark">AI</span><div><b>Describe your wardrobe</b><small>Generate the design from your instructions</small></div></div><textarea id="cw-ai-design-prompt" rows="4" placeholder="Example: 7 feet wide, 8 feet high, 2 feet deep. Three sections, two drawers at the bottom left, hanging space in the middle, and shelves on the right. Walnut finish."></textarea><button type="button" id="cw-ai-design-generate">Generate wardrobe design</button><div id="cw-ai-design-status" role="status">AI will fill the design settings, generate the 3D wardrobe and prepare its cut list.</div>';
+  const title=configCard.querySelector(".card-title");if(title)title.after(panel);else configCard.prepend(panel);
+  const prompt=panel.querySelector("#cw-ai-design-prompt"),button=panel.querySelector("#cw-ai-design-generate"),status=panel.querySelector("#cw-ai-design-status");
+  const setToggle=(selector,attr,value)=>{document.querySelectorAll(selector).forEach(b=>b.classList.toggle("active",b.getAttribute(attr)===String(value)));};
+  button.addEventListener("click",async()=>{
+   const brief=prompt.value.trim();if(brief.length<8){status.textContent="Describe the wardrobe and its main sections first.";return;}
+   const client=window.supabase;if(!client?.functions?.invoke){status.textContent="AI connection is not ready. Sign in and reload the calculator.";return;}
+   button.disabled=true;button.textContent="Generating design…";status.textContent="AI is translating your description into wardrobe measurements and layout…";
+   try{
+    const current=window.getWardrobeConfig?.()||{};
+    const {data,error}=await client.functions.invoke("cabinet-design-assistant",{body:{task:"design",prompt:brief,configuration:current}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);const c=data?.configuration;if(!c)throw new Error("AI did not return a usable wardrobe configuration.");
+    const unitValue=v=>window.toCurrentUnit?window.toCurrentUnit(Number(v)||0):Number(v)||0;
+    const put=(id,value)=>{const el=document.getElementById(id);if(el&&value!==undefined&&value!==null)el.value=String(value);};
+    put("wardrobe-width",unitValue(c.width));put("wardrobe-height",unitValue(c.height));put("wardrobe-depth",unitValue(c.depth));put("material-thickness",c.materialThickness);
+    put("divider-count",c.dividerCount);put("divider-positions",(c.dividerPositions||[]).map(unitValue).join(", "));
+    put("shelf-count",c.shelfCount);put("shelf-positions",(c.shelfPositions||[]).map(unitValue).join(", "));
+    put("drawer-count",c.drawerCount);put("drawer-positions",(c.drawerPositions||[]).map(unitValue).join(", "));
+    put("door-style",c.doorStyle);put("back-panel-type",c.backPanelType);put("wood-finish",c.woodFinish);
+    const adjustable=document.getElementById("adjustable-shelves");if(adjustable)adjustable.checked=c.adjustableShelves!==false;
+    setToggle("#divider-type .toggle-btn","data-type",c.dividerType);
+    setToggle("#door-config .toggle-btn","data-config",c.doorConfig);
+    setToggle("#drawer-config .toggle-btn","data-config",c.drawerConfig);
+    const state=window.getWardrobeConfig?.();if(state){state.dividerType=c.dividerType;state.doorConfig=c.doorConfig;state.drawerConfig=c.drawerConfig;state.materialType=c.materialType;state.woodFinish=c.woodFinish;}
+    document.querySelectorAll(".material-option").forEach(option=>option.classList.toggle("active",option.dataset.material===c.materialType));
+    const custom=document.getElementById("custom-dividers-section");if(custom)custom.style.display=c.dividerType==="custom"?"block":"none";
+    window.generateWardrobe?.();window.calculateCuts?.();
+    const assumptions=Array.isArray(data.assumptions)?data.assumptions:[];
+    const questions=Array.isArray(data.questions)?data.questions:[];
+    status.textContent=(data.summary||"Wardrobe generated.")+" "+(assumptions.length?"Assumptions: "+assumptions.join(" · "):"")+" "+(questions.length?"Please review: "+questions.join(" · "):"")+" "+(Number.isFinite(data.remaining)?data.remaining+" AI requests remaining today.":"");
+   }catch(error){status.textContent=error.message||"The AI design could not be generated. Your existing design has been kept.";}
+   finally{button.disabled=false;button.textContent="Generate wardrobe design";}
+  });
+ }
  document.querySelectorAll(".wardrobe-config .config-section").forEach((section,index)=>{
   const heading=section.querySelector("h3");if(!heading)return;
   if(index>0)section.classList.add("cw-collapsed");
