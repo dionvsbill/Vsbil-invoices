@@ -720,12 +720,46 @@ export function attachInvoiceImport(app) {
       app.showToast(error.message || "Could not read the pasted item list.", "error");
     }
   });
-  // Conversational AI is opened by js/ai-invoice-chat.js in its dedicated modal.
-  aiComposer?.classList.add("hidden");
-  aiCancelButton?.addEventListener("click", () => {
-    aiComposer?.classList.add("hidden");
+  const aiProgress = document.getElementById("aiInvoiceProgress");
+  const aiProgressTitle = document.getElementById("aiInvoiceProgressTitle");
+  const aiProgressMessage = document.getElementById("aiInvoiceProgressMessage");
+  const aiProgressSpinner = aiProgress?.querySelector(".ai-invoice-progress-spinner");
+  const aiProgressCheck = aiProgress?.querySelector(".ai-invoice-progress-check");
+  let aiProgressTimer = null;
+  const showAIProgress = (title, message, success = false) => {
+    if (!aiProgress) return;
+    clearTimeout(aiProgressTimer);
+    aiProgressTitle.textContent = title;
+    aiProgressMessage.textContent = message;
+    if (aiProgressSpinner) aiProgressSpinner.hidden = success;
+    if (aiProgressCheck) aiProgressCheck.hidden = !success;
+    aiProgress.classList.add("open");
+    aiProgress.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  };
+  const hideAIProgress = () => {
+    if (!aiProgress) return;
+    clearTimeout(aiProgressTimer);
+    aiProgress.classList.remove("open");
+    aiProgress.setAttribute("aria-hidden", "true");
+    if (!document.querySelector(".modal.show:not(.hidden)")) document.body.style.overflow = "";
+  };
+  const openAICreator = event => {
+    event?.preventDefault();
+    concealModal("invoiceCreationChoice");
     if (aiFeedback) aiFeedback.textContent = "";
-  });
+    if (aiInstructions) aiInstructions.value = "";
+    revealModal("aiInvoiceComposer");
+    aiInstructions?.focus({ preventScroll: true });
+  };
+  aiButton?.addEventListener("click", openAICreator);
+  const closeAICreator = () => {
+    concealModal("aiInvoiceComposer");
+    if (aiFeedback) aiFeedback.textContent = "";
+  };
+  aiCancelButton?.addEventListener("click", closeAICreator);
+  document.getElementById("cancelAiInvoiceFooterBtn")?.addEventListener("click", closeAICreator);
+  aiComposer?.classList.add("hidden");
   aiGenerateButton?.addEventListener("click", async () => {
     unlockAIAudio();
     const instructions = aiInstructions?.value?.trim() || "";
@@ -742,7 +776,8 @@ export function attachInvoiceImport(app) {
     const originalLabel = aiGenerateButton.innerHTML;
     aiGenerateButton.disabled = true;
     aiGenerateButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing invoice…';
-    if (aiFeedback) aiFeedback.textContent = "Reading your instructions and preparing the invoice details…";
+    if (aiFeedback) aiFeedback.textContent = "";
+    showAIProgress("Preparing your invoice", "Vsbil AI is checking the customer, item descriptions, quantities and prices. Please wait.");
     app.showToast("AI is preparing your invoice…", "info");
 
     try {
@@ -765,6 +800,7 @@ export function attachInvoiceImport(app) {
       if (!data || data.error) throw new Error(data?.error || "The AI could not prepare this invoice.");
 
       if (!data.ready) {
+        hideAIProgress();
         if (aiFeedback) aiFeedback.textContent = data.question || "Please add the missing customer, quantity or price details and try again.";
         return;
       }
@@ -795,10 +831,14 @@ export function attachInvoiceImport(app) {
       }));
       app.updateAmounts();
 
+      showAIProgress("Invoice ready", "Your invoice has been prepared. Opening the editable invoice form…", true);
+      await new Promise(resolve => setTimeout(resolve, 650));
+      hideAIProgress();
+      concealModal("aiInvoiceComposer");
       concealModal("invoiceCreationChoice");
       revealModal("invoiceFormSection");
-      if (aiComposer) aiComposer.classList.add("hidden");
       if (aiInstructions) aiInstructions.value = "";
+      if (aiFeedback) aiFeedback.textContent = "";
       const provider = data.provider_used?.provider
         ? " via " + data.provider_used.provider + (data.provider_used.model ? " (" + data.provider_used.model + ")" : "")
         : "";
@@ -806,6 +846,7 @@ export function attachInvoiceImport(app) {
       app.showToast("AI prepared your invoice" + provider + ". Check every detail and total before saving." + remaining, "success");
       playAIStatusTone(true);
     } catch (error) {
+      hideAIProgress();
       console.error("AI invoice creation failed:", error);
       if (aiFeedback) aiFeedback.textContent = error.message || "Could not prepare the invoice. Please try again.";
       app.showToast(error.message || "Could not prepare the invoice. Please try again.", "error");
