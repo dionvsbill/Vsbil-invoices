@@ -41,7 +41,7 @@ function assemblyHTML(){
 }
 function openAssembly(){if(!requireParts())return;if(!steps.length)steps=autoSteps();open("Assembly planner",assemblyHTML());bindAssembly();}
 function bindAssembly(){
- document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;if(mode==="automatic"&&!steps.length)steps=autoSteps();$("cp-body").innerHTML=assemblyHTML();bindAssembly();persist();});
+ document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;if(mode==="automatic")steps=autoSteps();$("cp-body").innerHTML=assemblyHTML();bindAssembly();persist();});
  $("cp-auto")?.addEventListener("click",()=>{mode="automatic";steps=autoSteps();$("cp-body").innerHTML=assemblyHTML();bindAssembly();persist();});
  $("cp-reset")?.addEventListener("click",()=>{steps=autoSteps();$("cp-body").innerHTML=assemblyHTML();bindAssembly();persist();});
  $("cp-add")?.addEventListener("click",()=>{steps.push({title:"New assembly step",description:"Add your instructions here.",parts:[],tools:[],checks:[]});$("cp-body").innerHTML=assemblyHTML();bindAssembly();persist();});
