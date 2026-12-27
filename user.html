@@ -1482,6 +1482,18 @@
             background: var(--error-color);
         }
     </style>
+<style id="aiInvoiceModalStyles">
+#aiInvoiceComposer{z-index:2147482000}
+#aiInvoiceComposer .modal-content{width:min(620px,calc(100vw - 28px));max-height:88vh;overflow:auto}
+.ai-invoice-progress{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;background:rgba(10,20,32,.56);backdrop-filter:blur(5px)}
+.ai-invoice-progress.open{display:flex;animation:aiInvoiceFade .18s ease-out}
+.ai-invoice-progress-card{width:min(330px,100%);padding:26px 22px;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172b3a);box-shadow:0 24px 80px rgba(0,0,0,.3);text-align:center}
+.ai-invoice-progress-card h3{margin:8px 0;font-size:18px}
+.ai-invoice-progress-card p{margin:0;color:var(--text-light,#64748b);font-size:13px;line-height:1.55}
+.ai-invoice-progress-spinner{width:48px;height:48px;margin:0 auto 16px;border:4px solid rgba(0,134,202,.18);border-top-color:var(--primary-color,#0086ca);border-radius:50%;animation:aiInvoiceSpin .8s linear infinite}
+.ai-invoice-progress-check{width:48px;height:48px;margin:0 auto 16px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:30px;line-height:48px}
+@keyframes aiInvoiceSpin{to{transform:rotate(360deg)}}@keyframes aiInvoiceFade{from{opacity:0}to{opacity:1}}
+</style>
 </head>
 
 <body>
@@ -1881,21 +1893,39 @@
                         <i class="fas fa-wand-magic-sparkles" style="font-size:26px"></i><strong>Create with AI</strong><small>Describe the invoice in your own words</small>
                     </button>
                 </div>
-                <div id="aiInvoiceComposer" class="hidden" style="margin-top:18px;padding:16px;border:1px solid var(--border-color);border-radius:12px">
-                    <label for="aiInvoiceInstructions" style="display:block;font-weight:600;margin-bottom:8px">Describe the invoice</label>
-                    <textarea id="aiInvoiceInstructions" rows="5" maxlength="4000" placeholder="Example: Create an invoice for Kofi Mensah for 12 bags of cement at GH₵95 each and 4 lengths of roofing sheet at GH₵120 each. Add GH₵50 workmanship." style="width:100%;resize:vertical;padding:12px;border:1px solid var(--border-color);border-radius:8px;font:inherit"></textarea>
-                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
-                        <button type="button" id="generateAiInvoiceBtn" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Generate invoice</button>
-                        <button type="button" id="cancelAiInvoiceBtn" class="btn-secondary">Back</button>
-                    </div>
-                    <p id="aiInvoiceFeedback" role="status" aria-live="polite" style="font-size:13px;margin:10px 0 0;color:var(--text-light)"></p>
-                </div>
                 <input id="invoiceCsvFile" type="file" accept=".csv,text/csv" hidden>
                 <input id="invoicePdfFile" type="file" accept=".pdf,application/pdf" hidden>
                 <input id="invoiceImageFile" type="file" accept="image/*" hidden>
                 <p style="font-size:12px;color:var(--text-light);margin:16px 0 0">CSV: up to 10 MB. PDF: up to 20 MB. Images: up to 15 MB. PDF and photo import inspect the item table only (description, quantity, unit and unit price); customer details, invoice headers, totals and footers are ignored. OCR runs in your browser. Review extracted rows before saving.</p>
             </div>
         </div>
+    </section>
+
+    <section id="aiInvoiceComposer" class="modal hidden" aria-labelledby="aiInvoiceModalTitle">
+      <div class="modal-content" role="dialog" aria-modal="true" style="max-width:620px">
+        <div class="modal-header">
+          <h3 class="modal-title" id="aiInvoiceModalTitle"><i class="fas fa-wand-magic-sparkles"></i> Create Invoice with AI</h3>
+          <button type="button" class="modal-close" id="cancelAiInvoiceBtn" aria-label="Close AI invoice modal">×</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0 0 14px;color:var(--text-light)">Describe the customer, items, quantities, prices and any discount or workmanship. Vsbil will prepare the invoice for you to review.</p>
+          <label for="aiInvoiceInstructions" class="form-label">Invoice description</label>
+          <textarea id="aiInvoiceInstructions" rows="7" maxlength="4000" class="form-control" style="width:100%;min-height:160px;resize:vertical" placeholder="Example: Create an invoice for Kofi Mensah for 12 bags of cement at GH₵95 each and 4 lengths of roofing sheet at GH₵120 each. Add GH₵50 workmanship and a 5% discount."></textarea>
+          <p id="aiInvoiceFeedback" role="status" aria-live="polite" style="font-size:13px;margin:10px 0 0;color:var(--text-light)"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelAiInvoiceFooterBtn">Cancel</button>
+          <button type="button" id="generateAiInvoiceBtn" class="btn-primary"><i class="fas fa-wand-magic-sparkles"></i> Generate Invoice</button>
+        </div>
+      </div>
+    </section>
+    <section id="aiInvoiceProgress" class="ai-invoice-progress" role="dialog" aria-modal="true" aria-labelledby="aiInvoiceProgressTitle" aria-hidden="true">
+      <div class="ai-invoice-progress-card">
+        <div class="ai-invoice-progress-spinner"></div>
+        <div class="ai-invoice-progress-check" hidden>✓</div>
+        <h3 id="aiInvoiceProgressTitle">Preparing your invoice</h3>
+        <p id="aiInvoiceProgressMessage">Vsbil AI is checking the details. Please wait.</p>
+      </div>
     </section>
 
     <!-- Invoice Form Modal -->
