@@ -2089,18 +2089,31 @@ header .tagline{font-size:.9rem}
                 'melamine': { base: 0xffffff, edge: 0x757575 }
             };
             
-            const colors = materialColors[wardrobeConfig.materialType] || materialColors.plywood;
+            const woodFinishes = {
+                walnut:{base:0x8b5a35,edge:0x56351f,grain:"#4c2e1c",highlight:"#c08a58"},
+                oak:{base:0xc49a63,edge:0x8d673e,grain:"#80572e",highlight:"#e3c28d"},
+                teak:{base:0xa66a3f,edge:0x704326,grain:"#59321d",highlight:"#d69a61"},
+                mahogany:{base:0x713b2b,edge:0x45231d,grain:"#3b1d18",highlight:"#a86448"},
+                pine:{base:0xd9b77e,edge:0x9c7848,grain:"#96703e",highlight:"#f0d6a1"}
+            };
+            const finish = woodFinishes[wardrobeConfig.woodFinish || 'walnut'] || woodFinishes.walnut;
+            const colors = {...(materialColors[wardrobeConfig.materialType] || materialColors.plywood),base:finish.base,edge:finish.edge};
             
+            // A procedural wood-grain texture keeps the 3D preview self-contained.
+            const grainCanvas=document.createElement('canvas');grainCanvas.width=1024;grainCanvas.height=512;
+            const grainCtx=grainCanvas.getContext('2d');grainCtx.fillStyle='#'+finish.base.toString(16).padStart(6,'0');grainCtx.fillRect(0,0,1024,512);
+            for(let i=0;i<190;i++){
+                const y=(i/190)*512+(Math.sin(i*1.73)*5),amp=2+Math.abs(Math.sin(i*2.31))*10;
+                grainCtx.beginPath();grainCtx.moveTo(0,y);
+                grainCtx.bezierCurveTo(260,y+amp,520,y-amp*1.4,760,y+amp*.45);
+                grainCtx.bezierCurveTo(860,y+amp,940,y-amp,1024,y+amp*.2);
+                grainCtx.strokeStyle=i%7===0?finish.highlight:finish.grain;grainCtx.globalAlpha=i%7===0?.22:.18;grainCtx.lineWidth=i%9===0?3:1.2;grainCtx.stroke();
+            }
+            grainCtx.globalAlpha=1;
+            const woodTexture=new THREE.CanvasTexture(grainCanvas);woodTexture.wrapS=THREE.RepeatWrapping;woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(1,1);
             // Create materials
-            const baseMaterial = new THREE.MeshLambertMaterial({ 
-                color: colors.base,
-                transparent: true,
-                opacity: 0.9
-            });
-            
-            const edgeMaterial = new THREE.MeshLambertMaterial({ 
-                color: colors.edge
-            });
+            const baseMaterial = new THREE.MeshLambertMaterial({map:woodTexture,color:0xffffff,transparent:false});
+            const edgeMaterial = new THREE.MeshLambertMaterial({color:colors.edge});
             
             // Helper function to create a panel with edge banding
             function createPanel(width, height, thickness, isEdge = false) {
