@@ -290,6 +290,7 @@ async function injectMessage(msg) {
     reactions.classList.remove('hidden');
     const heartButton = Array.from(reactions.querySelectorAll('button')).find(button => button.textContent === '❤️');
     heartButton?.click();
+    reactions.classList.add('hidden');
   };
   // Match modern chat behaviour: a double-tap reacts with a heart.
   div.addEventListener('dblclick', event => {
