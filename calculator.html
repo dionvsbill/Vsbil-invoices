@@ -1849,43 +1849,26 @@
             const height = wardrobeConfig.height;
             const doorConfig = wardrobeConfig.doorConfig;
             const doorStyle = wardrobeConfig.doorStyle;
-            const overlayAmount = doorStyle === 'overlay' ? 20 : 0; // Overlay doors cover frame by 20mm
-            
-            let doorWidth = width;
-            let doorQuantity = 1;
-            
-            if (doorConfig === 'double') {
-                doorWidth = (width / 2) - 2; // Subtract 2mm for gap between doors
-                doorQuantity = 2;
-            } else if (doorConfig === 'split') {
-                // Split doors with horizontal division
-                doorWidth = width;
-                doorQuantity = 2;
-                // We'll handle this in 3D generation
-            }
-            
-            // Door thickness is typically 18-25mm for overlay, 18mm for inset
             const doorThickness = doorStyle === 'overlay' ? 25 : 18;
-            
+            const doorWidth = doorConfig === 'double' ? (width / 2) - 30 : width - 40;
+            const doorHeight = doorConfig === 'split' ? (height / 2) - 20 : height - 40;
+            const doorQuantity = doorConfig === 'double' || doorConfig === 'split' ? 2 : 1;
             for (let i = 0; i < doorQuantity; i++) {
-                const doorHeight = doorConfig === 'split' ? height / 2 : height - 40; // Leave 20mm gap top and bottom
-                
                 parts.push({
                     id: `door-${i}`,
                     name: doorQuantity === 1 ? 'Door' : `Door ${i + 1}`,
                     type: 'door',
-                    width: doorWidth + (overlayAmount * 2), // Add overlay on both sides
-                    height: doorHeight + (doorConfig === 'split' ? 0 : overlayAmount * 2),
+                    width: doorWidth,
+                    height: doorHeight,
                     thickness: doorThickness,
                     quantity: 1,
                     color: '#1abc9c',
-                    position: i === 0 ? 'left' : 'right',
-                    style: doorStyle,
-                    overlay: overlayAmount
+                    position: doorConfig === 'split' ? (i === 0 ? 'top' : 'bottom') : (i === 0 ? 'left' : 'right'),
+                    style: doorStyle
                 });
             }
         }
-        
+
         function generateDrawerFronts() {
             const width = wardrobeConfig.width;
             const drawerConfig = wardrobeConfig.drawerConfig;
