@@ -139,9 +139,29 @@ function render(r){
  const price=$("cabinet-sheet-cost")?num($("cabinet-sheet-cost").value):0,currency=$("cabinet-cost-currency")?.value||"GHS";
  $("summary-results").innerHTML="<div class='summary-item'><div class='summary-value'>"+r.sheets.length+"</div><div class='summary-label'>Full sheets required</div></div><div class='summary-item'><div class='summary-value'>"+r.placed+"/"+r.totalParts+"</div><div class='summary-label'>Parts placed</div></div><div class='summary-item'><div class='summary-value'>"+offcuts.length+"</div><div class='summary-label'>Reusable offcuts</div></div><div class='summary-item'><div class='summary-value'>"+avg.toFixed(1)+"%</div><div class='summary-label'>Part-area efficiency</div></div><div class='summary-item'><div class='summary-value'>"+(price?currency+" "+(price*r.sheets.length).toFixed(2):"Not set")+"</div><div class='summary-label'>Sheet purchase estimate</div></div><div class='summary-item'><div class='summary-value'>"+(offcutArea/1e6).toFixed(2)+" m²</div><div class='summary-label'>Reusable offcut area</div></div><div class='summary-item'><div class='summary-value'>"+(scrap/1e6).toFixed(2)+" m²</div><div class='summary-label'>Small scrap area</div></div><p style='grid-column:1/-1'>Kerf allowance: "+r.kerf+" mm. Blade thickness "+r.blade+" mm is recorded for reference; kerf is the material-loss setting. Reusable offcuts are shown separately from small scrap.</p>";
  const list=$("cut-list");if(list){
-  const placed=new Map();r.sheets.forEach(s=>s.parts.forEach(p=>placed.set(p.id,p)));
-  list.innerHTML="<h3 class='card-title'>Cut schedule and offcut inventory</h3>"+expandParts().map(p=>{const q=placed.get(p.id);return "<div class='cut-item'><div class='cut-details'><div class='cut-dimension'><b>"+esc(p.name)+"</b><span>"+esc(p.type)+"</span></div><div class='cut-dimension'><b>"+p.width+" × "+p.height+" mm</b><span>Cut size</span></div><div class='cut-dimension'><b>"+p.thickness+" mm</b><span>Thickness</span></div><div class='cut-dimension'><b>"+(q?(q.rotated?"Rotated":"As entered"):"Not placed")+"</b><span>Orientation</span></div></div><div class='cut-from'>"+(q?"Sheet "+q.sheetId+" · X "+q.x.toFixed(0)+" / Y "+q.y.toFixed(0)+" mm":"UNPLACED")+"</div></div>";}).join("");
-  list.innerHTML+= "<h4 style='margin:22px 0 8px'>Reusable offcuts</h4>"+(offcuts.length?offcuts.map(o=>"<div class='cut-item'><b>Sheet "+o.sheetId+" · "+Math.round(o.width)+" × "+Math.round(o.height)+" mm</b><span class='cut-from'>"+o.thickness+" mm board · "+(o.area/1e6).toFixed(3)+" m² · "+o.id+"</span></div>").join(""):"<p>No offcuts meet the current reusable-size threshold.</p>");
+  const source=window.getCabinetParts?window.getCabinetParts():[];
+  const placements=r.sheets.flatMap(sh=>sh.parts);
+  list.innerHTML="<h3 class='card-title'>Editable component schedule</h3><p class='cw-table-note'>Change a component's dimensions or quantity and the sheet plan will recalculate. Add custom panels that are not part of the automatic wardrobe structure.</p><div class='cw-table-wrap'><table class='cw-cut-table'><thead><tr><th>Component</th><th>Width (mm)</th><th>Height (mm)</th><th>Thickness (mm)</th><th>Qty</th><th>Placement</th><th></th></tr></thead><tbody id='cw-cut-rows'>"+source.map(p=>{
+   const placed=placements.filter(x=>x.id.startsWith(p.id+"-"));
+   const sheetLabel=placed.length?[...new Set(placed.map(x=>"S"+x.sheetId))].join(", "):"Not placed";
+   return "<tr data-part-row='"+esc(p.id)+"'><td><input data-field='name' value='"+esc(p.name)+"' aria-label='Component name'></td><td><input data-field='width' type='number' min='1' step='1' value='"+num(p.width)+"'></td><td><input data-field='height' type='number' min='1' step='1' value='"+num(p.height)+"'></td><td><input data-field='thickness' type='number' min='1' step='1' value='"+num(p.thickness)+"'></td><td><input data-field='quantity' type='number' min='1' step='1' value='"+Math.max(1,Math.floor(num(p.quantity)||1))+"'></td><td class='cw-placement'>"+sheetLabel+"</td><td><button type='button' data-remove-part='"+esc(p.id)+"' aria-label='Remove component'>×</button></td></tr>";
+  }).join("")+"</tbody></table></div><button type='button' class='cw-add-part' id='cw-add-part'>+ Add custom component</button>";
+  list.querySelectorAll("[data-part-row] input").forEach(input=>input.addEventListener("change",()=>{
+   const row=input.closest("[data-part-row]"),part=source.find(p=>String(p.id)===row.dataset.partRow);if(!part)return;
+   const field=input.dataset.field;
+   if(field==="name")part.name=input.value.trim()||"Custom component";
+   else if(field==="quantity")part.quantity=Math.max(1,Math.floor(num(input.value)));
+   else part[field]=Math.max(1,num(input.value));
+   calculateCuts();
+  }));
+  list.querySelectorAll("[data-remove-part]").forEach(button=>button.addEventListener("click",()=>{
+   const next=source.filter(p=>String(p.id)!==button.dataset.removePart);window.setCabinetParts?.(next);calculateCuts();
+  }));
+  $("cw-add-part")?.addEventListener("click",()=>{
+   const next=[...source,{id:"custom-"+Date.now(),name:"Custom panel",type:"custom",width:600,height:400,thickness:16,quantity:1,color:"#64748b",canRotate:true}];
+   window.setCabinetParts?.(next);calculateCuts();
+  });
+  list.innerHTML+="<h3 class='card-title' style='margin-top:22px'>Reusable offcut inventory</h3>"+(offcuts.length?offcuts.map(o=>"<div class='cut-item'><b>Sheet "+o.sheetId+" · "+Math.round(o.width)+" × "+Math.round(o.height)+" mm</b><span class='cut-from'>"+o.thickness+" mm board · "+(o.area/1e6).toFixed(3)+" m² · "+o.id+"</span></div>").join(""):"<p>No offcuts meet the current reusable-size threshold.</p>");
  }
 }
 function calculateCuts(){
