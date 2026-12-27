@@ -1135,6 +1135,7 @@
         let cutLayouts = [];
         // Read-only bridges for the modular cutting optimizer.
         window.getCabinetParts = () => parts;
+        window.setCabinetParts = value => { parts = Array.isArray(value) ? value : []; };
         window.getWardrobeConfig = () => wardrobeConfig;
         let currentProject = null;
         let isWireframe = false;
@@ -1664,8 +1665,8 @@
                 id: 'top',
                 name: 'Top Panel',
                 type: 'top',
-                width: width,
-                height: depth,
+                width: width - (2 * thickness),
+                height: depth - (wardrobeConfig.backPanelType === 'none' ? 0 : (wardrobeConfig.backPanelType === 'full' ? 6 : thickness)),
                 thickness: thickness,
                 quantity: 1,
                 color: '#3498db',
@@ -1677,8 +1678,8 @@
                 id: 'bottom',
                 name: 'Bottom Panel',
                 type: 'bottom',
-                width: width,
-                height: depth,
+                width: width - (2 * thickness),
+                height: depth - (wardrobeConfig.backPanelType === 'none' ? 0 : (wardrobeConfig.backPanelType === 'full' ? 6 : thickness)),
                 thickness: thickness,
                 quantity: 1,
                 color: '#3498db',
@@ -1698,8 +1699,7 @@
             // Generate doors and drawers based on configuration
             generateDoorsAndDrawers();
             
-            // Generate rails and stiles for frame construction
-            generateRailsAndStiles();
+            // Top/bottom and side panels already form the carcass; do not add duplicate rails/stiles.
             
             // Update parts list
             updatePartsList();
@@ -1729,8 +1729,8 @@
                     id: 'divider-center',
                     name: 'Center Divider',
                     type: 'divider',
-                    width: depth,
-                    height: height,
+                    width: depth - (wardrobeConfig.backPanelType === 'none' ? 0 : (wardrobeConfig.backPanelType === 'full' ? 6 : thickness)),
+                    height: height - (2 * thickness),
                     thickness: thickness,
                     quantity: 1,
                     color: '#f39c12',
@@ -1749,8 +1749,8 @@
                         id: `divider-${index}`,
                         name: `Divider ${index + 1}`,
                         type: 'divider',
-                        width: depth,
-                        height: height,
+                        width: depth - (wardrobeConfig.backPanelType === 'none' ? 0 : (wardrobeConfig.backPanelType === 'full' ? 6 : thickness)),
+                        height: height - (2 * thickness),
                         thickness: thickness,
                         quantity: 1,
                         color: '#f39c12',
@@ -1762,58 +1762,48 @@
         }
         
         function generateShelves() {
-            const thickness = wardrobeConfig.materialThickness;
-            const width = wardrobeConfig.width;
-            const depth = wardrobeConfig.depth;
-            const dividerType = wardrobeConfig.dividerType;
-            
-            let shelfWidth = width;
-            
-            // Adjust shelf width based on dividers
-            if (dividerType === 'center') {
-                shelfWidth = width / 2;
-            } else if (dividerType === 'custom') {
-                // For multiple dividers, we'll generate multiple shelves
-                const positions = wardrobeConfig.dividerPositions;
-                if (positions.length > 0) {
-                    // We'll handle this in the 3D generation
-                    shelfWidth = width / (positions.length + 1);
-                }
-            }
-            
-            const shelfCount = wardrobeConfig.shelfCount;
-            const positions = wardrobeConfig.shelfPositions.length > 0
+            const t = wardrobeConfig.materialThickness;
+            const back = wardrobeConfig.backPanelType === 'none' ? 0 : (wardrobeConfig.backPanelType === 'full' ? 6 : t);
+            const depth = wardrobeConfig.depth - back;
+            const count = wardrobeConfig.shelfCount;
+            if (!count) return;
+            const positions = wardrobeConfig.shelfPositions.length
                 ? wardrobeConfig.shelfPositions
-                : Array.from({length: shelfCount}, (_, i) => {
-                    const baseHeight = 400; // Start at 400mm from bottom
-                    const spacing = (wardrobeConfig.height - 600) / (shelfCount + 1); // Leave space for top/bottom
-                    return baseHeight + (spacing * i);
-                });
-            
-            // Calculate quantity based on dividers
-            let shelfQuantity = 1;
-            if (dividerType === 'center') shelfQuantity = 2;
-            if (dividerType === 'custom' && wardrobeConfig.dividerCount > 0) {
-                shelfQuantity = wardrobeConfig.dividerCount + 1;
-            }
-            
-            positions.forEach((pos, index) => {
-                parts.push({
-                    id: `shelf-${index}`,
-                    name: `Shelf ${index + 1}`,
-                    type: 'shelf',
-                    width: shelfWidth - (2 * thickness), // Account for side panels
-                    height: depth - thickness, // Account for back panel
-                    thickness: thickness,
-                    quantity: shelfQuantity,
-                    color: '#2ecc71',
-                    position: pos,
-                    orientation: 'horizontal',
-                    adjustable: wardrobeConfig.adjustableShelves
+                : Array.from({length: count}, (_, i) => 400 + ((wardrobeConfig.height - 600) / (count + 1)) * i);
+            let dividerPositions = [];
+            if (wardrobeConfig.dividerType === 'center') dividerPositions = [wardrobeConfig.width / 2];
+            if (wardrobeConfig.dividerType === 'custom') dividerPositions = wardrobeConfig.dividerPositions.length
+                ? [...wardrobeConfig.dividerPositions].sort((a,b)=>a-b)
+                : Array.from({length: wardrobeConfig.dividerCount}, (_,i)=>wardrobeConfig.width*(i+1)/(wardrobeConfig.dividerCount+1));
+            const innerLeft = t, innerRight = wardrobeConfig.width - t;
+            const bays = [];
+            let left = innerLeft;
+            dividerPositions.forEach((center, i) => {
+                const rightEdge = center - t/2;
+                if (rightEdge > left) bays.push(rightEdge - left);
+                left = center + t/2;
+            });
+            if (innerRight > left) bays.push(innerRight - left);
+            if (!bays.length) bays.push(wardrobeConfig.width - 2*t);
+            positions.forEach((pos, row) => {
+                bays.forEach((bayWidth, bay) => {
+                    parts.push({
+                        id: `shelf-${row}-bay-${bay}`,
+                        name: `Shelf ${row + 1} · Bay ${bay + 1}`,
+                        type: 'shelf',
+                        width: bayWidth,
+                        height: depth,
+                        thickness: t,
+                        quantity: 1,
+                        color: '#2ecc71',
+                        position: pos,
+                        orientation: 'horizontal',
+                        adjustable: wardrobeConfig.adjustableShelves
+                    });
                 });
             });
         }
-        
+
         function generateBackPanel() {
             const thickness = wardrobeConfig.backPanelType === 'full' ? 6 : wardrobeConfig.materialThickness;
             const width = wardrobeConfig.width;
@@ -1824,8 +1814,8 @@
                     id: 'back',
                     name: 'Back Panel',
                     type: 'back',
-                    width: width,
-                    height: height,
+                    width: width - (2 * wardrobeConfig.materialThickness),
+                    height: height - (2 * wardrobeConfig.materialThickness),
                     thickness: thickness,
                     quantity: 1,
                     color: '#95a5a6',
@@ -1931,52 +1921,31 @@
         }
         
         function generateDrawerBoxes() {
-            const depth = wardrobeConfig.depth - 50; // Drawer depth is less than wardrobe depth
+            const t = 12;
+            const cabinetT = wardrobeConfig.materialThickness;
+            const depth = Math.max(100, wardrobeConfig.depth - 50);
+            const drawerWidth = Math.max(100, wardrobeConfig.width - (2 * cabinetT) - 50);
             const drawerCount = 3;
-            const drawerHeight = 180; // Internal drawer height
-            
+            const drawerHeight = 180;
             for (let i = 0; i < drawerCount; i++) {
-                // Drawer sides (2 pieces)
                 parts.push({
-                    id: `drawer-side-${i}`,
-                    name: `Drawer Side ${i + 1}`,
-                    type: 'drawer_box',
-                    width: depth,
-                    height: drawerHeight,
-                    thickness: 12, // Drawer sides are typically 12mm
-                    quantity: 2,
-                    color: '#e67e22',
-                    position: 'drawer'
+                    id: `drawer-side-${i}`, name: `Drawer Side ${i + 1}`, type: 'drawer_box',
+                    width: depth, height: drawerHeight, thickness: t, quantity: 2,
+                    color: '#e67e22', position: 'drawer'
                 });
-                
-                // Drawer front/back (2 pieces)
                 parts.push({
-                    id: `drawer-front-back-${i}`,
-                    name: `Drawer Front/Back ${i + 1}`,
-                    type: 'drawer_box',
-                    width: 400, // Example width
-                    height: drawerHeight,
-                    thickness: 12,
-                    quantity: 2,
-                    color: '#e67e22',
-                    position: 'drawer'
+                    id: `drawer-front-back-${i}`, name: `Drawer Front/Back ${i + 1}`, type: 'drawer_box',
+                    width: drawerWidth - (2 * t), height: drawerHeight, thickness: t, quantity: 2,
+                    color: '#e67e22', position: 'drawer'
                 });
-                
-                // Drawer bottom
                 parts.push({
-                    id: `drawer-bottom-${i}`,
-                    name: `Drawer Bottom ${i + 1}`,
-                    type: 'drawer_box',
-                    width: 400 - 24, // Account for side thickness
-                    height: depth - 24, // Account for front/back thickness
-                    thickness: 6, // Drawer bottom is typically 6mm
-                    quantity: 1,
-                    color: '#e67e22',
-                    position: 'drawer'
+                    id: `drawer-bottom-${i}`, name: `Drawer Bottom ${i + 1}`, type: 'drawer_box',
+                    width: drawerWidth - (2 * t), height: depth - (2 * t), thickness: 6, quantity: 1,
+                    color: '#e67e22', position: 'drawer'
                 });
             }
         }
-        
+
         function generateRailsAndStiles() {
             const thickness = wardrobeConfig.materialThickness;
             const width = wardrobeConfig.width;
