@@ -700,7 +700,7 @@ export function attachInvoiceImport(app) {
     concealModal("invoiceCreationChoice");
     revealModal("invoiceFormSection");
     const importWarning = items.importWarning || "";
-    setImportStatus(importWarning ? "working" : "success", importWarning || ("Success: " + items.length + " item rows imported from your " + source + ". Review every description, quantity and price before saving."));
+    setImportStatus("success", importWarning ? ("Imported with a note: " + importWarning) : ("Success: " + items.length + " item rows imported from your " + source + ". Review every description, quantity and price before saving."));
     app.showToast(importWarning || ("Success: " + items.length + " item rows imported from your " + source + ". Review before saving."), importWarning ? "info" : "success");
   };
 
