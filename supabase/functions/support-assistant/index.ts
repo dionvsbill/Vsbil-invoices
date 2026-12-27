@@ -603,7 +603,7 @@ Deno.serve(async (req: Request) => {
         .map((row) => normalizeText(row.body, 1200))
         .filter(Boolean)
         .reverse();
-      const hasInvoiceContext = /\b(invoice|bill|customer|quantity|unit price|workmanship|discount)\b/i.test(invoiceContext.join(" "));
+      const hasInvoiceContext = /\b(invoice|bill)\b/i.test(invoiceContext.join(" "));
       const createFromContext = hasInvoiceContext &&
         /\b(create it|make it|prepare it|generate it|do it|go ahead|proceed|yes,?\s*please)\b/i.test(message);
 
