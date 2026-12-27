@@ -8,14 +8,14 @@ import { supabase } from './supabase.js';
     #vsbil-home-chat{position:fixed;right:18px;bottom:18px;z-index:1200;font-family:Inter,Arial,sans-serif}
     #vsbil-home-chat *{box-sizing:border-box}
     #vsbil-home-chat-launch{border:0;border-radius:999px;background:#0086ca;color:#fff;padding:14px 19px;font-weight:700;box-shadow:0 8px 28px #002b4650;cursor:pointer;display:flex;align-items:center;gap:10px}
-    #vsbil-home-chat-panel{display:none;position:absolute;right:0;bottom:66px;width:min(370px,calc(100vw - 28px));height:min(560px,calc(100dvh - 110px));background:#fff;color:#172033;border:1px solid #dce5ed;border-radius:18px;box-shadow:0 18px 55px #001b3333;overflow:hidden;flex-direction:column}
+    #vsbil-home-chat-panel{display:none;position:absolute;right:0;bottom:66px;width:min(430px,calc(100vw - 28px));height:min(680px,calc(100dvh - 96px));background:#fff;color:#172033;border:1px solid #dce5ed;border-radius:18px;box-shadow:0 18px 55px #001b3333;overflow:hidden;flex-direction:column}
     #vsbil-home-chat-panel.open{display:flex}
-    #vsbil-home-chat-head{background:#007fbd;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-    #vsbil-home-chat-head small{display:block;opacity:.85;font-size:11px;margin-top:3px}
-    #vsbil-home-chat-head button{background:transparent;border:0;color:white;font-size:21px;cursor:pointer}
-    #vsbil-home-chat-tools{padding:9px 12px;border-bottom:1px solid #e7edf2;display:flex;gap:8px}
+    #vsbil-home-chat-head{background:#fff;color:#172033;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e7edf2}
+    #vsbil-home-chat-head small{display:block;color:#64748b;opacity:1;font-size:11px;margin-top:3px}
+    #vsbil-home-chat-head button{background:#f1f5f9;border:0;color:#475569;border-radius:8px;width:32px;height:32px;font-size:21px;cursor:pointer}
+    #vsbil-home-chat-tools{padding:9px 12px;border-bottom:1px solid #e7edf2;display:flex;gap:8px;background:#fff}
     #vsbil-home-chat-tools select{min-width:0;flex:1;border:1px solid #d7e0e8;border-radius:8px;padding:8px;background:#fff;color:#172033}
-    #vsbil-home-chat-tools button{border:1px solid #0086ca;color:#0075ad;background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700}
+    #vsbil-home-chat-tools button{border:1px solid #d6e0e8;color:#24394b;background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700}
     #vsbil-home-chat-modebar{padding:10px 12px;border-bottom:1px solid #e7edf2;background:#fff}
     #vsbil-home-chat-human{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #c9dfed;background:#f1f8fc;color:#006d9f;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:700;text-align:center;cursor:pointer}
     #vsbil-home-chat-human:disabled{opacity:.55;cursor:not-allowed}
@@ -25,15 +25,15 @@ import { supabase } from './supabase.js';
     .vsbil-home-typing-dots i:nth-child(2){animation-delay:.15s}.vsbil-home-typing-dots i:nth-child(3){animation-delay:.3s}
     @keyframes vsbilTyping{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
     @media(prefers-reduced-motion:reduce){.vsbil-home-typing-dots i{animation:none}}
-    #vsbil-home-chat-messages{flex:1;overflow-y:auto;padding:14px;background:#f5f8fb;display:flex;flex-direction:column;gap:9px}
+    #vsbil-home-chat-messages{flex:1;overflow-y:auto;padding:18px;background:#fff;display:flex;flex-direction:column;gap:13px}
     .vsbil-home-msg{max-width:86%;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
     .vsbil-home-msg.user{align-self:flex-end;background:#0086ca;color:#fff;border-bottom-right-radius:4px}
-    .vsbil-home-msg.ai,.vsbil-home-msg.admin,.vsbil-home-msg.system{align-self:flex-start;background:#fff;border:1px solid #e1e8ee;color:#172033;border-bottom-left-radius:4px}
+    .vsbil-home-msg.ai,.vsbil-home-msg.admin,.vsbil-home-msg.system{align-self:flex-start;background:#f3f6f8;border:1px solid #e8edf1;color:#172033;border-bottom-left-radius:5px}
     .vsbil-home-msg time{display:block;font-size:10px;opacity:.65;margin-top:5px}
     #vsbil-home-chat-note{font-size:11px;color:#64748b;padding:7px 12px 0;min-height:23px}
-    #vsbil-home-chat-compose{padding:10px;display:flex;gap:8px;border-top:1px solid #e5ebf0;background:#fff}
-    #vsbil-home-chat-compose textarea{flex:1;min-width:0;resize:none;max-height:90px;border:1px solid #d7e0e8;border-radius:10px;padding:10px;font:13px inherit}
-    #vsbil-home-chat-compose button{border:0;border-radius:10px;background:#0086ca;color:white;padding:0 15px;font-weight:700}
+    #vsbil-home-chat-compose{padding:12px;display:flex;gap:8px;border-top:1px solid #e5ebf0;background:#fff}
+    #vsbil-home-chat-compose textarea{flex:1;min-width:0;resize:none;max-height:110px;border:1px solid #d7e0e8;border-radius:13px;padding:12px;font:13px inherit}
+    #vsbil-home-chat-compose button{border:0;border-radius:11px;background:#087caf;color:white;padding:0 15px;font-weight:700}
     #vsbil-home-chat-compose button:disabled{opacity:.5}
     @media(max-width:480px){#vsbil-home-chat{right:12px;bottom:12px}#vsbil-home-chat-panel{right:-4px;width:calc(100vw - 24px);height:min(620px,calc(100dvh - 92px))}}
   `;
