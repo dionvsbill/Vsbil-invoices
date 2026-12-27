@@ -101,16 +101,24 @@ if (modal && supabase) {
       actions.className = "ai-chat-message-actions";
       const react = document.createElement("button");
       react.type = "button";
-      react.textContent = message.reaction || "React";
+      react.textContent = message.reaction ? message.reaction + " · React" : "React";
       react.title = "React to this message";
-      react.addEventListener("click", async () => {
-        const options = ["👍","❤️","😂","🎉","🙏","😮"];
-        const selected = prompt("Choose a reaction: " + options.join("  ") + "\nEnter one emoji, or leave blank to remove your reaction.", message.reaction || "");
-        if (selected === null) return;
-        message.reaction = options.includes(selected.trim()) ? selected.trim() : "";
-        try { await save(); renderMessages(); } catch (error) { setStatus("Reaction could not be saved: " + error.message, "error"); }
+      const picker = document.createElement("span");
+      picker.className = "ai-chat-reaction-picker";
+      ["👍","❤️","😂","🎉","🙏","😮",""].forEach(emoji => {
+        const choice = document.createElement("button");
+        choice.type = "button";
+        choice.textContent = emoji || "×";
+        choice.title = emoji ? "React with " + emoji : "Remove reaction";
+        choice.addEventListener("click", async () => {
+          message.reaction = emoji;
+          try { await save(); renderMessages(); } catch (error) { setStatus("Reaction could not be saved: " + error.message, "error"); }
+        });
+        picker.appendChild(choice);
       });
-      actions.appendChild(react);
+      picker.hidden = true;
+      react.addEventListener("click", () => { picker.hidden = !picker.hidden; });
+      actions.append(react, picker);
       bubble.appendChild(actions);
       messagesEl.appendChild(bubble);
     });
