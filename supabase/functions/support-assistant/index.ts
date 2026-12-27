@@ -30,6 +30,25 @@ const db = createClient(supabaseUrl, serviceKey, {
 
 type User = { id: string; email?: string };
 type ChatMessage = { id: string; sender_type: string; body: string; created_at: string };
+type SupportAction = { type: "create_invoice"; instructions: string };
+
+async function consumeAIAllowance(userId: string, operation: string) {
+  const { data, error } = await db.rpc("consume_ai_request", {
+    p_user_id: userId,
+    p_operation: operation,
+    p_daily_limit: 10,
+  });
+  if (error) throw new Error("AI usage could not be verified. Please try again shortly.");
+  return Array.isArray(data) ? data[0] : data;
+}
+
+function isInvoiceCreationRequest(value: string) {
+  const text = value.trim();
+  if (/^(how|where|when|why|what|can you show|could you show|steps to|guide me)/i.test(text)) return false;
+  return /\b(create|make|prepare|generate|draft|build)\b[\s\S]{0,55}\b(invoice|bill)\b/i.test(text) ||
+    /\b(i need|i want|please do|can you make|can you prepare)\b[\s\S]{0,55}\b(invoice|bill)\b/i.test(text) ||
+    /\b(invoice|bill)\b[\s\S]{0,45}\b(for|using|with)\b/i.test(text);
+}
 
 function response(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -95,7 +114,7 @@ async function insertMessage(
   return data as ChatMessage;
 }
 
-function parseModelReply(raw: string): { reply: string; handoff: boolean; reason: string } {
+function parseModelReply(raw: string): { reply: string; handoff: boolean; reason: string; action: SupportAction | null } {
   const match = raw.match(/\{[\s\S]*\}/);
   if (match) {
     try {
@@ -105,6 +124,9 @@ function parseModelReply(raw: string): { reply: string; handoff: boolean; reason
         reply,
         handoff: parsed.handoff === true,
         reason: normalizeText(parsed.reason, 300),
+        action: parsed.action?.type === "create_invoice" && normalizeText(parsed.action.instructions, 4000).length >= 8
+          ? { type: "create_invoice", instructions: normalizeText(parsed.action.instructions, 4000) }
+          : null,
       };
     } catch {
       // Fall through to a plain-text answer.
@@ -114,6 +136,7 @@ function parseModelReply(raw: string): { reply: string; handoff: boolean; reason
     reply: normalizeText(raw, 5000) || "I couldn't produce a clear answer.",
     handoff: /\b(human|agent|person|representative|urgent|emergency)\b/i.test(raw),
     reason: "",
+    action: null,
   };
 }
 
@@ -347,7 +370,7 @@ RESPONSE RULES
     "Treat the product guide and published help articles as the source of truth. If they conflict, prefer the published article for current implementation details. Never invent prices, plan limits, payment status, account details or unconfirmed UI labels.",
     "Never claim to have performed an action in the user's account. Never ask for passwords, one-time codes, full card numbers, API keys or secret keys.",
     "If the user explicitly asks for a human, reports a security/privacy incident, suspected account takeover, data loss, or a reproducible bug that needs staff access, set handoff=true. Otherwise answer directly when possible.",
-    "Return ONLY valid JSON with keys reply (string), handoff (boolean), reason (short string).",
+    "Return ONLY valid JSON with keys reply (string), handoff (boolean), reason (short string), action (object or null). If the user clearly asks you to create, make, prepare or generate an invoice, set action to {type:\"create_invoice\",instructions:\"the complete invoice description from the conversation\"}. Do not use this action for questions about how to create an invoice.",
     productGuide,
     "Relevant published help articles:\\n" + (knowledge || "No matching published help articles were found."),
   ].join("\\n\\n");
@@ -402,6 +425,64 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "user_id" });
       if (error) throw error;
       return response({ success: true, role: "superadmin" });
+    }
+
+    if (action === "faq_answer") {
+      const question = normalizeText(body.question, 1200);
+      if (question.length < 4) return response({ error: "Please enter a question to search." }, 400);
+      const quota = await consumeAIAllowance(user.id, "faq_fallback");
+      if (!quota?.allowed) {
+        return response({
+          error: "You’ve used today’s 10 AI requests. Your allowance resets at midnight UTC. You can still browse saved FAQs or request human support.",
+          provider_status: "quota_exceeded",
+          remaining: 0,
+        }, 429);
+      }
+      const [{ data: faqs, error: faqError }, { data: articles, error: articleError }] = await Promise.all([
+        db.from("help_faqs").select("question, answer, category").eq("is_active", true).limit(80),
+        db.from("vsbil_help_articles").select("title, summary, body").eq("published", true).limit(40),
+      ]);
+      if (faqError) throw faqError;
+      if (articleError) throw articleError;
+      const knowledge = [
+        ...(faqs ?? []).map((item) => `FAQ [${item.category || "General"}]: ${item.question}\nAnswer: ${item.answer}`),
+        ...(articles ?? []).map((item) => `HELP ARTICLE: ${item.title}\nSUMMARY: ${item.summary}\nARTICLE: ${item.body}`),
+      ].join("\n\n").slice(0, 24000);
+      const system = [
+        "You are Vsbil Invoice's first-line Help Center assistant.",
+        "Answer the user's question using only the verified product knowledge below and the established Vsbil invoice workflows.",
+        "If the answer is not supported by the available knowledge, say what is not confirmed and offer live support. Never invent prices, plan limits, account details, or actions.",
+        "Return ONLY JSON with reply, handoff and reason.",
+        "This answer is temporary for this user's search. Do not write or suggest publishing it as a global FAQ.",
+        "VERIFIED HELP CONTENT:\\n" + (knowledge || "No published FAQ or help articles are available."),
+      ].join("\\n\\n");
+      const history = [{ role: "user", content: question }];
+      try {
+        let answer;
+        try { answer = await callGemini(system, history); }
+        catch (geminiError) {
+          console.warn("FAQ Gemini unavailable; trying Groq.", geminiError);
+          try { answer = await callGroq(system, history); }
+          catch (groqError) {
+            console.warn("FAQ Groq unavailable; trying OpenRouter.", groqError);
+            try { answer = await callOpenRouter(system, history); }
+            catch (openRouterError) {
+              console.warn("FAQ OpenRouter unavailable; trying Cloudflare.", openRouterError);
+              answer = await callCloudflare(system, history);
+            }
+          }
+        }
+        return response({
+          answer: answer.reply,
+          temporary: true,
+          provider: answer.provider,
+          remaining: quota?.remaining ?? null,
+          unlimited: quota?.unlimited === true,
+        });
+      } catch (providerError) {
+        console.error("Temporary FAQ answer generation failed.", providerError);
+        return response({ error: "The AI FAQ helper is temporarily unavailable. Please use Live Support or try again later." }, 503);
+      }
     }
 
     if (action === "history") {
@@ -508,6 +589,25 @@ Deno.serve(async (req: Request) => {
         return response({ success: true, user_message: userMessage, assistant_message: null, human_queue: true });
       }
 
+      // Invoice creation is an app action, not a support answer. Route it to the
+      // existing invoice composer so invoice-assistant owns extraction and its quota.
+      if (isInvoiceCreationRequest(message)) {
+        const assistantMessage = await insertMessage(
+          conversationId,
+          "ai",
+          "I can prepare that invoice for you. I’m opening the invoice creator now; please review the details before saving.",
+          null,
+        );
+        return response({
+          success: true,
+          user_message: userMessage,
+          assistant_message: assistantMessage,
+          action: { type: "create_invoice", instructions: message },
+          handoff: false,
+          invoice_handoff: true,
+        });
+      }
+
       if (wantsHuman(message)) {
         const { error } = await db.from("vsbil_support_conversations").update({
           needs_human: true, status: "waiting_admin", last_message_at: new Date().toISOString(),
@@ -515,6 +615,17 @@ Deno.serve(async (req: Request) => {
         if (error) throw error;
         const assistantMessage = await insertMessage(conversationId, "ai", "Of course. I've placed this conversation in the human support queue. A support teammate can continue with you here.", null);
         return response({ success: true, user_message: userMessage, assistant_message: assistantMessage, handoff: true });
+      }
+
+      const quota = await consumeAIAllowance(user.id, "support_chat");
+      if (!quota?.allowed) {
+        const assistantMessage = await insertMessage(
+          conversationId,
+          "system",
+          "You’ve used today’s 10 AI requests. Your allowance resets at midnight UTC. You can still request a human support teammate, or continue with saved Help Center articles.",
+          null,
+        );
+        return response({ success: true, user_message: userMessage, assistant_message: assistantMessage, quota_exceeded: true, remaining: 0 });
       }
 
       let answer;
@@ -549,6 +660,9 @@ Deno.serve(async (req: Request) => {
         handoff: answer.handoff,
         provider: answer.provider,
         handoff_reason: answer.reason,
+        action: answer.action ?? null,
+        remaining: quota?.remaining ?? null,
+        unlimited: quota?.unlimited === true,
       });
     }
 
