@@ -2266,6 +2266,21 @@
                 const rightHandle = new THREE.Mesh(handleGeometry, handleMaterial);
                 rightHandle.position.set(-doorWidth/2 + 40, 0, doorThickness/2 + 5);
                 rightDoor.add(rightHandle);
+            } else if (doorConfig === 'split') {
+                const doorWidth = width - 40;
+                const doorHeight = (height / 2) - 20;
+                const doorThickness = doorStyle === 'overlay' ? 25 : 18;
+                for (let i = 0; i < 2; i++) {
+                    const panel = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, doorHeight, doorThickness), doorMaterial);
+                    panel.position.set(0, i === 0 ? height * 0.75 : height * 0.25, depth/2 - doorThickness/2);
+                    panel.userData = {
+                        type: 'door', partId: 'door-' + i,
+                        basePosition: panel.position.clone(),
+                        explosionDirection: new THREE.Vector3(0, i === 0 ? 1 : -1, 1),
+                        explosionAmount: 100
+                    };
+                    wardrobeGroup.add(panel);
+                }
             }
         }
         
