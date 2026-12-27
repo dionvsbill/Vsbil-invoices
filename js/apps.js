@@ -6039,7 +6039,7 @@ ${location.email ? 'Email: ' + location.email : ''}
         try {
             const editPreviewBtn = document.getElementById('editPreview');
             const duplicatePreviewBtn = document.getElementById('duplicatePreview');
-            const sharePreviewBtn = document.getElementById('sharePreview');
+            const sharePreviewBtn = document.getElementById('sharePreview') || document.getElementById('shareInvoiceBtn');
             const printPreviewBtn = document.getElementById('printPreview');
             
             if (editPreviewBtn) {
@@ -6471,12 +6471,9 @@ ${location.email ? 'Email: ' + location.email : ''}
                 });
             }
             
-            const sharePortfolioBtn = document.getElementById('sharePortfolioBtn');
-            if (sharePortfolioBtn) {
-                sharePortfolioBtn.addEventListener('click', () => {
-                    this.openSharePortfolioModal();
-                });
-            }
+            [document.getElementById('sharePortfolioBtn'), document.getElementById('hsharePortfolioBtn')]
+                .filter(Boolean)
+                .forEach(button => button.addEventListener('click', () => this.openSharePortfolioModal()));
             
             const saveBtn = document.getElementById('saveShowcaseBtn');
             if (saveBtn) {
@@ -6620,6 +6617,29 @@ ${location.email ? 'Email: ' + location.email : ''}
                     this.openOfficeLocationsModal();
                 });
             }
+
+            const addAchievementBtn = document.getElementById('addAchievementBtn');
+            addAchievementBtn?.addEventListener('click', () => {
+                const form = document.getElementById('achievementCreateForm');
+                form?.reset();
+                const date = document.getElementById('newAchievementDate');
+                if (date) date.value = new Date().toISOString().slice(0, 10);
+                window.showModal('achievementCreateModal');
+            });
+            document.getElementById('achievementCreateForm')?.addEventListener('submit', event => {
+                event.preventDefault();
+                this.saveAchievement();
+            });
+
+            const addLocationBtn = document.getElementById('addLocationBtn');
+            addLocationBtn?.addEventListener('click', () => {
+                document.getElementById('locationCreateForm')?.reset();
+                window.showModal('locationCreateModal');
+            });
+            document.getElementById('locationCreateForm')?.addEventListener('submit', event => {
+                event.preventDefault();
+                this.saveOfficeLocation();
+            });
         } catch (error) {}
     }
     
@@ -7033,6 +7053,69 @@ ${location.email ? 'Email: ' + location.email : ''}
         }
     }
     
+    async saveAchievement() {
+        const title = document.getElementById('newAchievementTitle')?.value.trim() || '';
+        const description = document.getElementById('newAchievementDescription')?.value.trim() || '';
+        const type = document.getElementById('newAchievementType')?.value || 'achievement';
+        const achievementDate = document.getElementById('newAchievementDate')?.value || '';
+        if (!title || !achievementDate) {
+            this.showToast('Enter an achievement title and date.', 'warning');
+            return;
+        }
+        const saveButton = document.getElementById('saveAchievementBtn');
+        if (saveButton) saveButton.disabled = true;
+        try {
+            const { error } = await supabase.from('user_achievements').insert({
+                user_id: this.uid,
+                title,
+                description: description || null,
+                type,
+                achievement_date: achievementDate,
+                is_active: true
+            });
+            if (error) throw error;
+            window.hideModal('achievementCreateModal');
+            this.showToast('Achievement added successfully.', 'success');
+            await this.openAchievementsModal();
+        } catch (error) {
+            console.error('Could not save achievement:', error);
+            this.showToast(error.message || 'Could not save this achievement.', 'error');
+        } finally {
+            if (saveButton) saveButton.disabled = false;
+        }
+    }
+
+    async saveOfficeLocation() {
+        const address = document.getElementById('newLocationAddress')?.value.trim() || '';
+        if (!address) {
+            this.showToast('Enter the office address.', 'warning');
+            return;
+        }
+        const saveButton = document.getElementById('saveLocationBtn');
+        if (saveButton) saveButton.disabled = true;
+        try {
+            const { error } = await supabase.from('user_locations').insert({
+                user_id: this.uid,
+                name: document.getElementById('newLocationName')?.value.trim() || 'Office',
+                address,
+                phone: document.getElementById('newLocationPhone')?.value.trim() || null,
+                email: document.getElementById('newLocationEmail')?.value.trim() || null,
+                hours: document.getElementById('newLocationHours')?.value.trim() || null,
+                is_active: true,
+                is_primary: false
+            });
+            if (error) throw error;
+            window.hideModal('locationCreateModal');
+            this.showToast('Office location added successfully.', 'success');
+            await this.openOfficeLocationsModal();
+        } catch (error) {
+            console.error('Could not save office location:', error);
+            this.showToast(error.message || 'Could not save this office location.', 'error');
+        } finally {
+            if (saveButton) saveButton.disabled = false;
+        }
+    }
+
     async openAchievementsModal() {
         try {
             await this.loadAchievements();
