@@ -121,7 +121,7 @@ export function openInvoiceFromSupport(instructions) {
     }));
     return;
   }
-  const target = new URL('./index.html', window.location.href);
+  const target = new URL('./user.html', window.location.href);
   target.searchParams.set('vsbilCreateInvoice', '1');
   target.searchParams.set('instructions', description);
   window.location.assign(target.toString());
