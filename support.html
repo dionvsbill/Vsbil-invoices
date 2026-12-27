@@ -1702,7 +1702,29 @@
                 padding: 0;
             }
         }
-    </style>
+    
+/* Vsbil conversational support refresh */
+.live-chat-widget{width:min(430px,calc(100vw - 28px));height:min(760px,calc(100dvh - 36px));right:18px;bottom:18px;border:1px solid #dce3ea;border-radius:18px;box-shadow:0 24px 70px rgba(15,23,42,.22);background:#fff;color:#172033}
+.chat-header{background:#fff;color:#172033;border-bottom:1px solid #e8edf2;padding:13px 16px;gap:10px}
+.chat-avatar{background:#eaf4fa;color:#087caf;width:38px;height:38px}
+.chat-title h3{font-size:14px;font-weight:700}.chat-title p{color:#64748b;opacity:1;font-size:11px}
+.chat-header-actions{display:flex;align-items:center;gap:7px}
+#newSupportChatBtn{border:1px solid #d8e1e9;background:#fff;color:#263747;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#newSupportChatBtn:hover{background:#f3f7fa;border-color:#b8c8d5}
+.chat-close{background:#f1f5f9;color:#475569;width:32px;height:32px;border-radius:9px}
+.chat-messages{background:#fff;padding:20px 18px;gap:16px;scroll-behavior:smooth}
+.message{max-width:88%;margin:0 0 2px}.message.user{margin-left:auto}.message.ai,.message.admin{margin-right:auto}
+.message-bubble{border-radius:16px;padding:12px 15px;line-height:1.65;font-size:13px;box-shadow:none}
+.message.user .message-bubble{background:#087caf;color:#fff;border-bottom-right-radius:5px}
+.message.ai .message-bubble,.message.admin .message-bubble{background:#f4f6f8;color:#1e293b;border:1px solid #e8edf2;border-bottom-left-radius:5px}
+.message-info{font-size:10px;color:#8793a1;padding:4px 5px}
+.chat-input-area{background:#fff;border-top:1px solid #e8edf2;padding:12px 14px 14px}
+.chat-input-wrapper{align-items:flex-end;background:#f7f9fb;border:1px solid #dce4eb;border-radius:15px;padding:8px;gap:7px}
+.chat-input{background:transparent;border:0!important;box-shadow:none!important;min-height:42px;padding:10px!important;font-size:13px}
+.chat-send-btn{width:40px;height:40px;min-width:40px;border-radius:12px;background:#087caf;color:#fff}
+#requestHumanBtn,#switchToAIBtn{margin-bottom:3px}
+@media(max-width:600px){.live-chat-widget{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}.chat-header{padding-top:max(13px,env(safe-area-inset-top))}.chat-input-area{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+</style>
 
   <style id="vsbil-branded-modal-headers">
     :root { --modal-header-bg: var(--primary-color, #0086ca); --modal-header-color: #fff; }
@@ -1974,9 +1996,9 @@
                     <p id="chatStatus">Connecting...</p>
                 </div>
             </div>
-            <button class="chat-close" id="chatCloseBtn">
+            <div class="chat-header-actions"><button type="button" id="newSupportChatBtn" title="Start a new conversation"><i class="fas fa-plus"></i> New chat</button><button class="chat-close" id="chatCloseBtn">
                 <i class="fas fa-times"></i>
-            </button>
+            </button></div>
         </div>
         
         <div class="chat-messages" id="chatMessages">
@@ -2463,6 +2485,7 @@
                 // Chat functionality
                 document.getElementById('chatLauncher').addEventListener('click', () => this.toggleChat());
                 document.getElementById('chatCloseBtn').addEventListener('click', () => this.closeChat());
+                document.getElementById('newSupportChatBtn')?.addEventListener('click', () => this.startLiveChat());
                 document.getElementById('chatSendBtn').addEventListener('click', () => this.sendChatMessage());
                 document.getElementById('requestHumanBtn')?.addEventListener('click', () => this.transferToAdmin());
                 document.getElementById('switchToAIBtn')?.addEventListener('click', () => this.switchBackToAI());
@@ -3551,6 +3574,8 @@
                 try {
                     const conversation = await aiSupport.startConversation(isPremium ? 'Premium support request' : 'Support request', isPremium);
                     this.currentChatSession = conversation.id;
+                    const messageArea = document.getElementById('chatMessages');
+                    if (messageArea) messageArea.replaceChildren();
                     this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
                     this.openChat();
                     this.subscribeToChat();
