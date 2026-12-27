@@ -1497,7 +1497,9 @@ header .tagline{font-size:.9rem}
             // Door and drawer configs
             drawerCountInput?.addEventListener('input', updateWardrobeConfig);
             drawerPositionsInput?.addEventListener('input', updateWardrobeConfig);
-            woodFinishSelect?.addEventListener('change', updateWardrobeConfig);
+            drawerCountInput?.addEventListener('change', generateWardrobe);
+            drawerPositionsInput?.addEventListener('change', generateWardrobe);
+            woodFinishSelect?.addEventListener('change', generateWardrobe);
             doorStyleSelect.addEventListener('change', updateWardrobeConfig);
             
             doorConfigButtons.forEach(btn => {
@@ -1701,6 +1703,8 @@ header .tagline{font-size:.9rem}
                 wardrobeConfig.doorConfig = 'double';
                 
                 // Reset drawers
+                if (drawerCountInput) drawerCountInput.value = 3;
+                if (drawerPositionsInput) drawerPositionsInput.value = '';
                 drawerConfigButtons.forEach(b => b.classList.remove('active'));
                 document.querySelector('#drawer-config .toggle-btn[data-config="bottom"]').classList.add('active');
                 wardrobeConfig.drawerConfig = 'bottom';
@@ -1708,7 +1712,8 @@ header .tagline{font-size:.9rem}
                 // Reset back panel
                 backPanelTypeSelect.value = 'full';
                 
-                // Reset material
+                // Reset material and wood appearance
+                if (woodFinishSelect) woodFinishSelect.value = 'walnut';
                 materialOptions.forEach(o => o.classList.remove('active'));
                 document.querySelector('.material-option[data-material="plywood"]').classList.add('active');
                 wardrobeConfig.materialType = 'plywood';
