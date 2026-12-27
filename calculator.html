@@ -2074,8 +2074,10 @@
             wardrobeGroup.add(rightSide);
             
             // Create top and bottom panels
-            const topPanel = createPanel(width, thickness, depth);
-            topPanel.position.set(0, height - thickness/2, 0);
+            const backThicknessForCarcass = wardrobeConfig.backPanelType === 'none' ? 0 : (wardrobeConfig.backPanelType === 'full' ? 6 : thickness);
+            const carcassDepth = depth - backThicknessForCarcass;
+            const topPanel = createPanel(width - 2*thickness, thickness, carcassDepth);
+            topPanel.position.set(0, height - thickness/2, backThicknessForCarcass/2);
             topPanel.userData = { 
                 type: 'top', 
                 partId: 'top',
@@ -2085,8 +2087,8 @@
             };
             wardrobeGroup.add(topPanel);
             
-            const bottomPanel = createPanel(width, thickness, depth);
-            bottomPanel.position.set(0, thickness/2, 0);
+            const bottomPanel = createPanel(width - 2*thickness, thickness, carcassDepth);
+            bottomPanel.position.set(0, thickness/2, backThicknessForCarcass/2);
             bottomPanel.userData = { 
                 type: 'bottom', 
                 partId: 'bottom',
@@ -2114,8 +2116,8 @@
             // Create dividers
             if (wardrobeConfig.dividerType !== 'none') {
                 if (wardrobeConfig.dividerType === 'center') {
-                    const divider = createPanel(thickness, height - 2*thickness, depth);
-                    divider.position.set(0, height/2, 0);
+                    const divider = createPanel(thickness, height - 2*thickness, carcassDepth);
+                    divider.position.set(0, height/2, backThicknessForCarcass/2);
                     divider.userData = { 
                         type: 'divider', 
                         partId: 'divider-center',
@@ -2133,8 +2135,8 @@
                         });
                     
                     positions.forEach((xPos, index) => {
-                        const divider = createPanel(thickness, height - 2*thickness, depth);
-                        divider.position.set(xPos, height/2, 0);
+                        const divider = createPanel(thickness, height - 2*thickness, carcassDepth);
+                        divider.position.set(xPos - width/2, height/2, backThicknessForCarcass/2);
                         divider.userData = { 
                             type: 'divider', 
                             partId: `divider-${index}`,
@@ -2147,47 +2149,40 @@
                 }
             }
             
-            // Create shelves
+            // Create shelves in each clear bay so the 3D model matches the cutting schedule.
             if (wardrobeConfig.shelfCount > 0) {
-                const positions = wardrobeConfig.shelfPositions.length > 0
+                let dividerCenters = [];
+                if (wardrobeConfig.dividerType === 'center') dividerCenters = [0];
+                if (wardrobeConfig.dividerType === 'custom') {
+                    dividerCenters = wardrobeConfig.dividerPositions.length
+                        ? [...wardrobeConfig.dividerPositions].map(v => v - width/2).sort((a,b)=>a-b)
+                        : Array.from({length: wardrobeConfig.dividerCount}, (_,i)=>-width/2 + width*(i+1)/(wardrobeConfig.dividerCount+1));
+                }
+                const edges = [-width/2 + thickness, ...dividerCenters, width/2 - thickness];
+                const bays = [];
+                for (let i=0;i<edges.length-1;i++) {
+                    const leftEdge = i===0 ? edges[i] : edges[i] + thickness/2;
+                    const rightEdge = i===edges.length-2 ? edges[i+1] : edges[i+1] - thickness/2;
+                    if (rightEdge > leftEdge) bays.push({center:(leftEdge+rightEdge)/2,width:rightEdge-leftEdge});
+                }
+                const shelfPositions = wardrobeConfig.shelfPositions.length
                     ? wardrobeConfig.shelfPositions
-                    : Array.from({length: wardrobeConfig.shelfCount}, (_, i) => {
-                        const baseHeight = 400;
-                        const spacing = (height - 600) / (wardrobeConfig.shelfCount + 1);
-                        return baseHeight + (spacing * i);
-                    });
-                
-                positions.forEach((yPos, index) => {
-                    const shelfWidth = wardrobeConfig.dividerType === 'center' ? width/2 - thickness : width - 2*thickness;
-                    const shelfDepth = depth - thickness;
-                    
-                    const shelf = createPanel(shelfWidth, thickness, shelfDepth);
-                    shelf.position.set(0, yPos, depth/2 - shelfDepth/2 - thickness/2);
-                    shelf.userData = { 
-                        type: 'shelf', 
-                        partId: `shelf-${index}`,
-                        basePosition: shelf.position.clone(),
-                        explosionDirection: new THREE.Vector3(0, Math.sin(index) * 0.5, Math.cos(index) * 0.5),
-                        explosionAmount: 30
+                    : Array.from({length: wardrobeConfig.shelfCount}, (_,i)=>400 + ((height-600)/(wardrobeConfig.shelfCount+1))*i);
+                const shelfDepth = carcassDepth;
+                const shelfZ = -depth/2 + backThicknessForCarcass + shelfDepth/2;
+                shelfPositions.forEach((yPos,index) => bays.forEach((bay,bayIndex) => {
+                    const shelf = createPanel(bay.width, thickness, shelfDepth);
+                    shelf.position.set(bay.center, yPos, shelfZ);
+                    shelf.userData = {
+                        type:'shelf', partId:`shelf-${index}-bay-${bayIndex}`,
+                        basePosition:shelf.position.clone(),
+                        explosionDirection:new THREE.Vector3(0,Math.sin(index+bayIndex)*0.5,Math.cos(index+bayIndex)*0.5),
+                        explosionAmount:30
                     };
                     wardrobeGroup.add(shelf);
-                    
-                    // If center divider, add second shelf
-                    if (wardrobeConfig.dividerType === 'center') {
-                        const shelf2 = createPanel(shelfWidth, thickness, shelfDepth);
-                        shelf2.position.set(width/4, yPos, depth/2 - shelfDepth/2 - thickness/2);
-                        shelf2.userData = { 
-                            type: 'shelf', 
-                            partId: `shelf-${index}-2`,
-                            basePosition: shelf2.position.clone(),
-                            explosionDirection: new THREE.Vector3(0, Math.sin(index + 1) * 0.5, Math.cos(index + 1) * 0.5),
-                            explosionAmount: 30
-                        };
-                        wardrobeGroup.add(shelf2);
-                    }
-                });
+                }));
             }
-            
+
             // Create doors based on configuration
             generate3DDoors();
             
