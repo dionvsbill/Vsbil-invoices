@@ -857,6 +857,39 @@ export function attachInvoiceImport(app) {
     }
   });
 
+  const launchInvoiceFromSupport = detail => {
+    const instructions = String(detail?.instructions || "").trim().slice(0, 4000);
+    if (instructions.length < 8) {
+      app.showToast("The invoice request needs a little more detail. Please describe the customer and items.", "warning");
+      return;
+    }
+    openAICreator();
+    if (aiInstructions) aiInstructions.value = instructions;
+    if (aiFeedback) aiFeedback.textContent = "Request received from Vsbil Live Support. Preparing your invoice…";
+    if (detail?.autoGenerate !== false) {
+      window.setTimeout(() => {
+        if (aiGenerateButton && !aiGenerateButton.disabled) aiGenerateButton.click();
+      }, 180);
+    }
+  };
+
+  window.addEventListener("vsbil:open-ai-invoice", event => {
+    launchInvoiceFromSupport(event.detail || {});
+  });
+
+  // A request originating from the dedicated Support page is carried to the
+  // dashboard, where the existing secure invoice-assistant flow prepares it.
+  const supportInvoiceParams = new URLSearchParams(window.location.search);
+  if (supportInvoiceParams.get("vsbilCreateInvoice") === "1") {
+    const instructions = supportInvoiceParams.get("instructions") || "";
+    supportInvoiceParams.delete("vsbilCreateInvoice");
+    supportInvoiceParams.delete("instructions");
+    const cleanSearch = supportInvoiceParams.toString();
+    window.history.replaceState({}, document.title,
+      window.location.pathname + (cleanSearch ? "?" + cleanSearch : "") + window.location.hash);
+    window.setTimeout(() => launchInvoiceFromSupport({ instructions, autoGenerate: true }), 350);
+  }
+
   window.addEventListener("vsbil:ai-invoice-ready", event => {
     const invoice = event.detail || {};
     const items = Array.isArray(invoice.items) ? invoice.items : [];
