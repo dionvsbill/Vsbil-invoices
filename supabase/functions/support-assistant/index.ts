@@ -454,8 +454,8 @@ Deno.serve(async (req: Request) => {
         "If the answer is not supported by the available knowledge, say what is not confirmed and offer live support. Never invent prices, plan limits, account details, or actions.",
         "Return ONLY JSON with reply, handoff and reason.",
         "This answer is temporary for this user's search. Do not write or suggest publishing it as a global FAQ.",
-        "VERIFIED HELP CONTENT:\\n" + (knowledge || "No published FAQ or help articles are available."),
-      ].join("\\n\\n");
+        "VERIFIED HELP CONTENT:\n" + (knowledge || "No published FAQ or help articles are available."),
+      ].join("\n\n");
       const history = [{ role: "user", content: question }];
       try {
         let answer;
