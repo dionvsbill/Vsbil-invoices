@@ -1572,7 +1572,7 @@
             </div>
             
             <div class="sidebar-nav">
-                <a href="#" class="nav-item active" id="dashboardLink">
+                <a href="./index.html" class="nav-item active" id="dashboardLink">
                     <svg class="nav-icon">
                         <use href="#menu-icon"></use>
                     </svg>
@@ -2433,6 +2433,82 @@
         </div>
     </section>
     
+    <!-- Add Achievement Modal -->
+    <section id="achievementCreateModal" class="modal hidden" aria-labelledby="achievementCreateTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="achievementCreateTitle">Add Achievement</h3>
+                <button type="button" class="modal-close" onclick="hideModal('achievementCreateModal')" aria-label="Close">×</button>
+            </div>
+            <form id="achievementCreateForm" class="modal-body">
+                <div class="form-group">
+                    <label for="newAchievementTitle">Achievement title *</label>
+                    <input id="newAchievementTitle" class="form-control" maxlength="140" required placeholder="e.g. Certified Electrical Technician">
+                </div>
+                <div class="form-group">
+                    <label for="newAchievementType">Type</label>
+                    <select id="newAchievementType" class="form-control">
+                        <option value="achievement">Achievement</option>
+                        <option value="award">Award</option>
+                        <option value="certification">Certification</option>
+                        <option value="education">Education</option>
+                        <option value="publication">Publication</option>
+                        <option value="speaking">Speaking</option>
+                        <option value="client">Client milestone</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="newAchievementDate">Date</label>
+                    <input type="date" id="newAchievementDate" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="newAchievementDescription">Description (optional)</label>
+                    <textarea id="newAchievementDescription" class="form-control" rows="3" maxlength="1000" placeholder="Add a short explanation…"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="hideModal('achievementCreateModal')">Cancel</button>
+                    <button type="submit" id="saveAchievementBtn" class="btn-primary">Save Achievement</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Add Office Location Modal -->
+    <section id="locationCreateModal" class="modal hidden" aria-labelledby="locationCreateTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="locationCreateTitle">Add Office Location</h3>
+                <button type="button" class="modal-close" onclick="hideModal('locationCreateModal')" aria-label="Close">×</button>
+            </div>
+            <form id="locationCreateForm" class="modal-body">
+                <div class="form-group">
+                    <label for="newLocationName">Location name</label>
+                    <input id="newLocationName" class="form-control" maxlength="120" placeholder="e.g. Main Office">
+                </div>
+                <div class="form-group">
+                    <label for="newLocationAddress">Address *</label>
+                    <textarea id="newLocationAddress" class="form-control" rows="2" maxlength="500" required placeholder="Enter the full business address"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="newLocationPhone">Phone</label>
+                    <input id="newLocationPhone" type="tel" class="form-control" maxlength="40" placeholder="Business phone">
+                </div>
+                <div class="form-group">
+                    <label for="newLocationEmail">Email</label>
+                    <input id="newLocationEmail" type="email" class="form-control" maxlength="160" placeholder="Business email">
+                </div>
+                <div class="form-group">
+                    <label for="newLocationHours">Opening hours</label>
+                    <input id="newLocationHours" class="form-control" maxlength="160" placeholder="e.g. Mon–Fri, 8:00 AM–5:00 PM">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="hideModal('locationCreateModal')">Cancel</button>
+                    <button type="submit" id="saveLocationBtn" class="btn-primary">Save Location</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
     <!-- Share Portfolio Modal -->
     <section id="sharePortfolioModal" class="modal hidden">
         <div class="modal-content">
