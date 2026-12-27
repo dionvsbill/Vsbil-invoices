@@ -1,4 +1,4 @@
-import { aiSupport } from './ai-support-client.js';
+import { aiSupport, openInvoiceFromSupport } from './ai-support-client.js';
 import { supabase } from './supabase.js';
 
 (() => {
@@ -150,8 +150,13 @@ import { supabase } from './supabase.js';
       input.value='';
       addMessage(result.user_message);
       if(result.assistant_message)addMessage(result.assistant_message);
+      if(result.action?.type==='create_invoice'){
+        showNote('Opening the AI invoice creator with your request…');
+        openInvoiceFromSupport(result.action.instructions);
+        return;
+      }
       if(result.handoff||result.human_queue)showNote('Your message is saved. A human support teammate can continue here.');
-      else showNote('Message sent · Your chat history is saved.');
+      else showNote('Message sent · Your chat history is saved.'+(Number.isFinite(result.remaining)?' '+result.remaining+' AI requests left today.':''));
       await refreshHistory(conversation.id);
     }catch(error){removeTyping();if(!input.value)input.value=pendingText;showNote(error.message||'Message could not be sent. Please try again.');}
     finally{removeTyping();busy=false;send.disabled=false;input.focus();}
