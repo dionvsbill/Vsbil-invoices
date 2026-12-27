@@ -373,7 +373,7 @@ RESPONSE RULES
     "Return ONLY valid JSON with keys reply (string), handoff (boolean), reason (short string), action (object or null). If the user clearly asks you to create, make, prepare or generate an invoice, set action to {type:\"create_invoice\",instructions:\"the complete invoice description from the conversation\"}. Do not use this action for questions about how to create an invoice.",
     productGuide,
     "Relevant published help articles:\\n" + (knowledge || "No matching published help articles were found."),
-  ].join("\\n\\n");
+  ].join("\n\n");
 
   const recent = history.slice(-12);
   try {
