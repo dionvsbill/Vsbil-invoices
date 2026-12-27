@@ -2114,6 +2114,7 @@ header .tagline{font-size:.9rem}
             // Create materials
             const baseMaterial = new THREE.MeshLambertMaterial({map:woodTexture,color:0xffffff,transparent:false});
             const edgeMaterial = new THREE.MeshLambertMaterial({color:colors.edge});
+            window.vsCabinetWoodMaterial = baseMaterial;
             
             // Helper function to create a panel with edge banding
             function createPanel(width, height, thickness, isEdge = false) {
@@ -2287,11 +2288,7 @@ header .tagline{font-size:.9rem}
             const doorStyle = wardrobeConfig.doorStyle;
             const thickness = wardrobeConfig.materialThickness;
             
-            const doorMaterial = new THREE.MeshLambertMaterial({ 
-                color: 0x1abc9c,
-                transparent: true,
-                opacity: 0.8
-            });
+            const doorMaterial = window.vsCabinetWoodMaterial || new THREE.MeshLambertMaterial({color:0x1abc9c});
             
             if (doorConfig === 'single') {
                 const doorWidth = width - 40; // 20mm gap on each side
@@ -2387,8 +2384,8 @@ header .tagline{font-size:.9rem}
                 else if(mode==='both'&&drawerCount>1)positions=Array.from({length:drawerCount},(_,i)=>Math.round(i*(height-drawerHeight)/(drawerCount-1)));
                 else positions=Array.from({length:drawerCount},(_,i)=>i*drawerHeight);
             }
-            const frontMaterial=new THREE.MeshLambertMaterial({color:0xd0a875});
-            const boxMaterial=new THREE.MeshLambertMaterial({color:0xa77d52});
+            const frontMaterial=window.vsCabinetWoodMaterial||new THREE.MeshLambertMaterial({color:0xd0a875});
+            const boxMaterial=window.vsCabinetWoodMaterial||new THREE.MeshLambertMaterial({color:0xa77d52});
             for(let i=0;i<drawerCount;i++){
                 const bottom=positions[i],centerY=bottom+drawerHeight/2,drawerWidth=width-40,drawerDepth=Math.max(100,depth-70);
                 const tray=new THREE.Group();tray.userData={type:'drawer_tray',partId:`drawer-tray-${i}`,isOpen:false};
