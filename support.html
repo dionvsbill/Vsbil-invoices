@@ -1724,6 +1724,10 @@
 .chat-send-btn{width:40px;height:40px;min-width:40px;border-radius:12px;background:#087caf;color:#fff}
 #requestHumanBtn,#switchToAIBtn{margin-bottom:3px}
 @media(max-width:600px){.live-chat-widget{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}.chat-header{padding-top:max(13px,env(safe-area-inset-top))}.chat-input-area{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+
+/* Saved conversation navigation */
+#supportChatHistory{max-width:145px;min-width:95px;padding:8px 7px;border:1px solid #d8e1e9;border-radius:9px;background:#fff;color:#263747;font-size:11px}
+@media(max-width:440px){#supportChatHistory{max-width:105px}.chat-header-actions{gap:5px}#newSupportChatBtn{padding:8px 7px;font-size:11px}}
 </style>
 
   <style id="vsbil-branded-modal-headers">
@@ -1996,7 +2000,7 @@
                     <p id="chatStatus">Connecting...</p>
                 </div>
             </div>
-            <div class="chat-header-actions"><button type="button" id="newSupportChatBtn" title="Start a new conversation"><i class="fas fa-plus"></i> New chat</button><button class="chat-close" id="chatCloseBtn">
+            <div class="chat-header-actions"><select id="supportChatHistory" aria-label="Saved conversations"><option value="">Chat history</option></select><button type="button" id="newSupportChatBtn" title="Start a new conversation"><i class="fas fa-plus"></i> New chat</button><button class="chat-close" id="chatCloseBtn">
                 <i class="fas fa-times"></i>
             </button></div>
         </div>
@@ -2486,6 +2490,7 @@
                 document.getElementById('chatLauncher').addEventListener('click', () => this.toggleChat());
                 document.getElementById('chatCloseBtn').addEventListener('click', () => this.closeChat());
                 document.getElementById('newSupportChatBtn')?.addEventListener('click', () => this.startLiveChat());
+                document.getElementById('supportChatHistory')?.addEventListener('change', e => { if (e.target.value) this.switchChatConversation(e.target.value); });
                 document.getElementById('chatSendBtn').addEventListener('click', () => this.sendChatMessage());
                 document.getElementById('requestHumanBtn')?.addEventListener('click', () => this.transferToAdmin());
                 document.getElementById('switchToAIBtn')?.addEventListener('click', () => this.switchBackToAI());
@@ -3559,15 +3564,53 @@
 
             async checkExistingChats() {
                 try {
-                    const conversation = await aiSupport.resumeConversation();
-                    if (conversation) {
-                        this.currentChatSession = conversation.id;
-                        this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
-                        this.showChatNotification('You have an active support conversation. Click to continue.');
+                    const conversations = await aiSupport.listConversations();
+                    const select = document.getElementById('supportChatHistory');
+                    if (select) {
+                        select.replaceChildren();
+                        const first = document.createElement('option');
+                        first.value = '';
+                        first.textContent = conversations.length ? 'Chat history' : 'No chats yet';
+                        select.append(first);
+                        conversations.forEach(row => {
+                            const option = document.createElement('option');
+                            option.value = row.id;
+                            option.dataset.status = row.status || 'open';
+                            option.dataset.needsHuman = row.needs_human ? '1' : '0';
+                            option.textContent = (row.subject || 'Support chat') + ' · ' + new Date(row.last_message_at || row.created_at).toLocaleDateString();
+                            select.append(option);
+                        });
+                    }
+                    const chosen = conversations.find(row => ['open','waiting_admin'].includes(row.status)) || conversations[0];
+                    if (chosen) {
+                        this.currentChatSession = chosen.id;
+                        if (select) select.value = chosen.id;
+                        this.setChatMode(chosen.needs_human || chosen.status === 'waiting_admin' ? 'human' : 'ai');
+                        this.showChatNotification('Your saved support chats are ready. Open the chat to continue.');
                     }
                 } catch (error) {
                     console.error('Error checking existing support conversations:', error);
+                    try {
+                        const conversation = await aiSupport.resumeConversation();
+                        if (conversation) {
+                            this.currentChatSession = conversation.id;
+                            this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
+                        }
+                    } catch (_) {}
                 }
+            }
+
+            async switchChatConversation(conversationId) {
+                if (this.chatSubscription) {
+                    aiSupport.unsubscribe(this.chatSubscription);
+                    this.chatSubscription = null;
+                }
+                const select = document.getElementById('supportChatHistory');
+                const option = select?.selectedOptions?.[0];
+                this.currentChatSession = conversationId;
+                this.setChatMode(option?.dataset.needsHuman === '1' || option?.dataset.status === 'waiting_admin' ? 'human' : 'ai');
+                this.openChat();
+                this.subscribeToChat();
             }
 
             async startLiveChat(isPremium = false) {
@@ -3576,6 +3619,14 @@
                     this.currentChatSession = conversation.id;
                     const messageArea = document.getElementById('chatMessages');
                     if (messageArea) messageArea.replaceChildren();
+                    const history = await aiSupport.listConversations();
+                    const select = document.getElementById('supportChatHistory');
+                    if (select) {
+                        select.replaceChildren();
+                        const first = document.createElement('option');first.value='';first.textContent='Chat history';select.append(first);
+                        history.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.dataset.status=row.status||'open';option.dataset.needsHuman=row.needs_human?'1':'0';option.textContent=(row.subject||'Support chat')+' · '+new Date(row.last_message_at||row.created_at).toLocaleDateString();select.append(option);});
+                        select.value=conversation.id;
+                    }
                     this.setChatMode(conversation.needs_human || conversation.status === 'waiting_admin' ? 'human' : 'ai');
                     this.openChat();
                     this.subscribeToChat();
