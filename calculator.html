@@ -1491,9 +1491,9 @@
         // =============================================
         function updateWardrobeConfig() {
             // Get values from inputs
-            wardrobeConfig.width = parseInt(wardrobeWidthInput.value) || 1800;
-            wardrobeConfig.height = parseInt(wardrobeHeightInput.value) || 2400;
-            wardrobeConfig.depth = parseInt(wardrobeDepthInput.value) || 600;
+            wardrobeConfig.width = Math.round((parseFloat(wardrobeWidthInput.value) || 1800) * unitConversion[currentUnit]);
+            wardrobeConfig.height = Math.round((parseFloat(wardrobeHeightInput.value) || 2400) * unitConversion[currentUnit]);
+            wardrobeConfig.depth = Math.round((parseFloat(wardrobeDepthInput.value) || 600) * unitConversion[currentUnit]);
             wardrobeConfig.materialThickness = parseInt(materialThicknessSelect.value) || 16;
             wardrobeConfig.dividerCount = parseInt(dividerCountInput.value) || 1;
             wardrobeConfig.shelfCount = parseInt(shelfCountInput.value) || 3;
@@ -1505,8 +1505,8 @@
             if (dividerPositionsInput.value.trim()) {
                 wardrobeConfig.dividerPositions = dividerPositionsInput.value
                     .split(',')
-                    .map(pos => parseInt(pos.trim()))
-                    .filter(pos => !isNaN(pos));
+                    .map(pos => Math.round(parseFloat(pos.trim()) * unitConversion[currentUnit]))
+                    .filter(pos => Number.isFinite(pos));
             } else {
                 wardrobeConfig.dividerPositions = [];
             }
@@ -1534,10 +1534,12 @@
             const heightInUnit = wardrobeConfig.height / conversionFactor;
             const depthInUnit = wardrobeConfig.depth / conversionFactor;
             
-            // Update inputs
-            wardrobeWidthInput.value = Math.round(widthInUnit);
-            wardrobeHeightInput.value = Math.round(heightInUnit);
-            wardrobeDepthInput.value = Math.round(depthInUnit);
+            // Inputs are displayed in the selected unit; stored dimensions remain millimetres.
+            wardrobeWidthInput.value = Number(widthInUnit.toFixed(2));
+            wardrobeHeightInput.value = Number(heightInUnit.toFixed(2));
+            wardrobeDepthInput.value = Number(depthInUnit.toFixed(2));
+            dividerPositionsInput.value = (wardrobeConfig.dividerPositions || []).map(v => Number((v / conversionFactor).toFixed(2))).join(', ');
+            shelfPositionsInput.value = (wardrobeConfig.shelfPositions || []).map(v => Number((v / conversionFactor).toFixed(2))).join(', ');
         }
         
         function updateCurrentDimensionsDisplay() {
@@ -3262,6 +3264,7 @@
                     
                     // Update UI
                     updatePartsList();
+                    convertWardrobeDimensions();
                     updateCurrentDimensionsDisplay();
                     
                 } catch (error) {
