@@ -36,7 +36,7 @@ function splitFreeRect(f,used){
  const side={x:used.x+used.w,y:f.y,w:f.x+f.w-(used.x+used.w),h:used.h};
  // Choose the guillotine split that leaves the larger minimum usable remnant dimension.
  const vertical=[right,bottom],horizontal=[side,below];
- const quality=list=>list.reduce((sum,r)=>sum+(r.w>0&&r.h>0?Math.min(r.w,r.h)*Math.max(r.w,r.h):0),0);
+ const quality=list=>list.reduce((sum,r)=>sum+(r.w>0&&r.h>0?Math.min(r.w,r.h)**2:0),0);
  return quality(vertical)>=quality(horizontal)?vertical:horizontal;
 }
 function place(part,bin,kerf){
@@ -194,5 +194,7 @@ function exportPlans(){
 document.addEventListener("DOMContentLoaded",function(){
  addAI();const b=document.createElement("button");b.type="button";b.className="btn btn-success";b.textContent="Print / Export measured sheet plans";b.onclick=exportPlans;$("sheets-container")?.parentElement?.appendChild(b);
  window.calculateCuts=calculateCuts;
+ const cutButton=$("calculate-cuts-btn");
+ cutButton?.addEventListener("click",event=>{event.preventDefault();event.stopImmediatePropagation();calculateCuts();},true);
 });
 })();
