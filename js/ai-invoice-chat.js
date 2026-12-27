@@ -10,6 +10,24 @@ if (modal && supabase) {
   const titleEl = modal.querySelector("#aiChatTitle");
   const status = modal.querySelector("#aiChatStatus");
   const useInvoice = modal.querySelector("#aiChatUseInvoice");
+  const progress = modal.querySelector("#aiChatProgress");
+  const progressTitle = modal.querySelector("#aiChatProgressTitle");
+  const progressMessage = modal.querySelector("#aiChatProgressMessage");
+  let progressTimer = null;
+  const showProgress = (title = "Preparing your invoice", message = "Vsbil AI is checking the details. Please wait.") => {
+    if (!progress) return;
+    clearTimeout(progressTimer);
+    progressTitle.textContent = title;
+    progressMessage.textContent = message;
+    progress.classList.add("open");
+    progress.setAttribute("aria-hidden", "false");
+  };
+  const hideProgress = () => {
+    if (!progress) return;
+    clearTimeout(progressTimer);
+    progress.classList.remove("open");
+    progress.setAttribute("aria-hidden", "true");
+  };
   let conversations = [];
   let active = null;
   let busy = false;
@@ -101,8 +119,8 @@ if (modal && supabase) {
       actions.className = "ai-chat-message-actions";
       const react = document.createElement("button");
       react.type = "button";
-      react.textContent = message.reaction ? message.reaction + " · React" : "React";
-      react.title = "React to this message";
+      react.textContent = message.reaction || "React";
+      react.title = "Double-tap a message to react with a heart, or tap React to choose another reaction";
       const picker = document.createElement("span");
       picker.className = "ai-chat-reaction-picker";
       ["👍","❤️","😂","🎉","🙏","😮",""].forEach(emoji => {
@@ -118,6 +136,19 @@ if (modal && supabase) {
       });
       picker.hidden = true;
       react.addEventListener("click", () => { picker.hidden = !picker.hidden; });
+      let lastTap = 0;
+      const heartReact = async () => {
+        message.reaction = message.reaction === "❤️" ? "" : "❤️";
+        try { await save(); renderMessages(); } catch (error) { setStatus("Reaction could not be saved: " + error.message, "error"); }
+      };
+      bubble.addEventListener("dblclick", event => {
+        if (!event.target.closest("button")) heartReact();
+      });
+      bubble.addEventListener("touchend", event => {
+        const now = Date.now();
+        if (now - lastTap < 320) { event.preventDefault(); heartReact(); }
+        lastTap = now;
+      }, { passive: false });
       actions.append(react, picker);
       bubble.appendChild(actions);
       messagesEl.appendChild(bubble);
@@ -168,6 +199,7 @@ if (modal && supabase) {
     setStatus("Vsbil AI is reviewing your conversation…");
     try {
       await save();
+      showProgress("Preparing your invoice", "Vsbil AI is checking the customer, items, quantities and prices. Please wait.");
       const transcript = active.messages.slice(-14).map(message => (message.role === "user" ? "USER: " : "ASSISTANT: ") + message.content).join("\n").slice(-3650);
       const instructions = "Use this invoice conversation history. Later user messages correct or add to earlier details. Ask one concise question if a required customer, description, quantity or unit price is missing. Never invent values. Conversation:\n" + transcript;
       const { data, error } = await supabase.functions.invoke("invoice-assistant", { body: { instructions } });
@@ -182,19 +214,35 @@ if (modal && supabase) {
         active.invoice_payload = data.invoice;
         const summary = data.invoice.items.map(item => "• " + item.item + " — " + item.qty + (item.qty_unit ? " " + item.qty_unit : "") + " × GH₵" + Number(item.price).toFixed(2)).join("\n");
         active.messages.push({ role: "assistant", content: "I have enough details to prepare this invoice for " + data.invoice.customer_name + ".\n\n" + summary + "\n\nCheck the details, then choose “Use this invoice” to review the calculated totals in the invoice form.", created_at: new Date().toISOString(), reaction: "" });
-        setStatus("Invoice details are ready. The invoice has not been saved yet.", "success");
+        setStatus("Invoice details are ready. Opening the invoice editor…", "success");
       } else {
         active.messages.push({ role: "assistant", content: data.question || "Please provide any missing item details so I can prepare the invoice.", created_at: new Date().toISOString(), reaction: "" });
         setStatus("Reply with the missing details, or correct anything above.");
       }
       await save();
       renderMessages();
+      if (active.invoice_payload) {
+        showProgress("Invoice ready", "Your invoice details are ready. Opening the editable invoice form…");
+        const spinner = progress?.querySelector(".ai-chat-progress-spinner");
+        if (spinner) spinner.style.display = "none";
+        progressTitle.textContent = "Invoice ready";
+        progressMessage.textContent = "Opening the invoice editor so you can review every detail before saving.";
+        progressTimer = setTimeout(() => {
+          hideProgress();
+          window.dispatchEvent(new CustomEvent("vsbil:ai-invoice-ready", { detail: active.invoice_payload }));
+          hide();
+        }, 700);
+      } else {
+        hideProgress();
+      }
     } catch (error) {
+      hideProgress();
       active.messages.push({ role: "assistant", content: "I couldn't complete that request: " + (error.message || "Please try again."), created_at: new Date().toISOString(), reaction: "" });
       try { await save(); } catch (_) {}
       renderMessages();
       setStatus(error.message || "AI request failed.", "error");
     } finally {
+      if (!active?.invoice_payload) hideProgress();
       busy = false;
       send.disabled = false;
       input.disabled = false;
