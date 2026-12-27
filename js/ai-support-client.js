@@ -4,7 +4,17 @@ async function invoke(action, payload = {}) {
   const { data, error } = await supabase.functions.invoke('support-assistant', {
     body: { action, ...payload }
   });
-  if (error) throw new Error(error.message || 'Support service is unavailable.');
+  if (error) {
+    let message = error.message || 'Support service is unavailable.';
+    const response = error.context instanceof Response ? error.context : null;
+    if (response) {
+      try {
+        const payload = await response.clone().json();
+        message = payload?.error || payload?.message || message;
+      } catch (_) {}
+    }
+    throw new Error(message);
+  }
   if (!data || data.error) throw new Error(data?.error || 'Support service returned an invalid response.');
   return data;
 }
@@ -37,6 +47,10 @@ export const aiSupport = {
 
   async sendMessage(conversationId, message) {
     return invoke('message', { conversation_id: conversationId, message });
+  },
+
+  async askFAQ(question) {
+    return invoke('faq_answer', { question });
   },
 
   async requestHuman(conversationId) {
@@ -96,3 +110,19 @@ export const aiSupport = {
     return invoke('bootstrap_admin');
   }
 };
+
+
+export function openInvoiceFromSupport(instructions) {
+  const description = String(instructions || '').trim().slice(0, 4000);
+  if (description.length < 8) throw new Error('Please provide more invoice details first.');
+  if (document.getElementById('aiInvoiceComposer')) {
+    window.dispatchEvent(new CustomEvent('vsbil:open-ai-invoice', {
+      detail: { instructions: description, autoGenerate: true, source: 'live-support' }
+    }));
+    return;
+  }
+  const target = new URL('./index.html', window.location.href);
+  target.searchParams.set('vsbilCreateInvoice', '1');
+  target.searchParams.set('instructions', description);
+  window.location.assign(target.toString());
+}
