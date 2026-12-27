@@ -1497,7 +1497,7 @@
 @keyframes vsbilSpin{to{transform:rotate(360deg)}}@keyframes vsbilFadeIn{from{opacity:0}to{opacity:1}}
 #aiInvoiceChatModal{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,18,30,.58);backdrop-filter:blur(5px)}
 #aiInvoiceChatModal.show{display:flex;animation:vsbilFadeIn .18s ease-out}
-#aiInvoiceChatModal .ai-chat-shell{width:min(980px,100%);height:min( min(760px, calc(100dvh - 32px)), 760px);display:grid;grid-template-columns:260px minmax(0,1fr);overflow:hidden;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172033);box-shadow:0 24px 80px rgba(0,0,0,.3)}
+#aiInvoiceChatModal .ai-chat-shell{width:min(980px,100%);height:min(760px, calc(100dvh - 32px));display:grid;grid-template-columns:260px minmax(0,1fr);overflow:hidden;border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,#172033);box-shadow:0 24px 80px rgba(0,0,0,.3)}
 #aiInvoiceChatModal .ai-chat-sidebar{display:flex;flex-direction:column;min-width:0;background:var(--sidebar-bg,#f5f7fb);border-right:1px solid var(--border-color,#e5e7eb)}
 #aiInvoiceChatModal .ai-chat-sidebar-head{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-color,#e5e7eb)}
 #aiInvoiceChatModal .ai-chat-list{overflow:auto;padding:10px;flex:1}
@@ -1521,7 +1521,7 @@
 #aiInvoiceChatModal #aiChatStatus{font-size:12px;color:var(--text-light);padding:5px 16px;min-height:28px}
 #aiInvoiceChatModal #aiChatStatus[data-kind="error"]{color:#dc2626}
 #aiInvoiceChatModal #aiChatStatus[data-kind="success"]{color:#059669}
-.ai-chat-empty{padding:12px;color:var(--text-light);font-size:13px}
+.ai-chat-empty{padding:12px;color:var(--text-light);font-size:13px}\n#aiInvoiceChatModal .ai-chat-reaction-picker{display:inline-flex;gap:3px;padding:4px 6px;margin-left:6px;border:1px solid var(--border-color,#cbd5e1);border-radius:20px;background:var(--card-bg,#fff)}\n#aiInvoiceChatModal .ai-chat-reaction-picker button{border:0;background:transparent;padding:3px 5px;border-radius:12px;font-size:15px;color:inherit}\n#aiInvoiceChatModal .ai-chat-reaction-picker button:hover{background:rgba(0,134,202,.12)}
 @media(max-width:650px){#aiInvoiceChatModal{padding:0}#aiInvoiceChatModal .ai-chat-shell{width:100%;height:100dvh;max-height:100dvh;border-radius:0;grid-template-columns:112px minmax(0,1fr)}#aiInvoiceChatModal .ai-chat-sidebar-head{padding:10px;flex-direction:column;align-items:stretch}#aiInvoiceChatModal .ai-chat-sidebar-head strong{font-size:12px}#aiInvoiceChatModal .ai-chat-thread-open{font-size:11px;padding:8px}#aiInvoiceChatModal .ai-chat-thread-delete{font-size:16px;padding:4px}#aiInvoiceChatModal .ai-chat-header{padding:12px}#aiInvoiceChatModal .ai-chat-messages{padding:12px}#aiInvoiceChatModal .ai-chat-message{max-width:94%}#aiInvoiceChatModal .ai-chat-composer{padding:10px}}
 </style>
 </head>
