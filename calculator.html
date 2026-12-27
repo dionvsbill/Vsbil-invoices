@@ -1137,6 +1137,7 @@
         window.getCabinetParts = () => parts;
         window.setCabinetParts = value => { parts = Array.isArray(value) ? value : []; };
         window.getWardrobeConfig = () => wardrobeConfig;
+        window.toCurrentUnit = value => value / unitConversion[currentUnit];
         let currentProject = null;
         let isWireframe = false;
         let isExplodedView = false;
