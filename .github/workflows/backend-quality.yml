@@ -24,6 +24,7 @@ jobs:
         run: |
           node --input-type=module --check < js/ai-support-client.js
           node --input-type=module --check < js/home-support-widget.js
+          node --input-type=module -e "import fs from 'node:fs'; import {spawnSync} from 'node:child_process'; for (const file of ['support.html','user.html','index.html']) { const html=fs.readFileSync(file,'utf8'); const blocks=[...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)]; for (let i=0;i<blocks.length;i++) { if (!blocks[i][1].trim()) continue; const result=spawnSync(process.execPath,['--input-type=module','--check'],{input:blocks[i][1],encoding:'utf8'}); if (result.status!==0) { console.error(file+' inline script '+i+' failed'); process.stderr.write(result.stderr||''); process.exit(result.status||1); } } }"
       - name: Check Auth and invoice client syntax
         run: |
           for file in js/supabase.js js/auth-service.js js/app.js js/apps.js js/invoice-import.js js/reports.js js/support-service.js js/shared-card.js js/view.js js/admin-preview.js js/admin-guard.js js/adminsupport.js js/superadmin-users.js js/users.js js/admin-chat-loader.js js/admin-ban-lifts.js js/admin-reset-requests.js js/admin-banner.js; do
