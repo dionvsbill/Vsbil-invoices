@@ -1133,6 +1133,9 @@
         
         let parts = [];
         let cutLayouts = [];
+        // Read-only bridges for the modular cutting optimizer.
+        window.getCabinetParts = () => parts;
+        window.getWardrobeConfig = () => wardrobeConfig;
         let currentProject = null;
         let isWireframe = false;
         let isExplodedView = false;
@@ -3273,5 +3276,6 @@
         window.addEventListener('DOMContentLoaded', init);
         window.addEventListener('beforeunload', saveToLocalStorage);
     </script>
+    <script src="./js/cabinet-cut-optimizer.js"></script>
 </body>
 </html>
